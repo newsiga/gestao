@@ -9,6 +9,7 @@ function topo(string $titulo, string $ativo): void
         'casas' => ['obras-casas.php', 'Casas'],
         'fornecedores' => ['obras-fornecedores.php', 'Fornecedores'],
         'vendas' => ['obras-vendas.php', 'Vendas'],
+        'relatorios' => ['obras-relatorios.php', 'Relatórios'],
         'parametros' => ['obras-parametros.php', 'Parâmetros'],
     ];
     ?>

@@ -32,6 +32,7 @@ Controle das casas que o Felipe e o Paulinho constroem em São Bento do Una (pro
 | `obras-fornecedores.php` | Lojas e prestadores, com total comprado e a pagar |
 | `obras-vendas.php` | Negociações: interessado → documentação → crédito aprovado → contrato → registro → recebido |
 | `obras-parametros.php` | Valores padrão das previsões |
+| `obras-relatorios.php` | Gráficos: orçado × realizado por casa, gasto por categoria (com rateio do lote), gasto acumulado por semana e maiores fornecedores. Cada gráfico tem a tabela com os números. Dados em `relatorios-dados.php` |
 | `calculos.php` | Regra de custo e resultado (usada pelo painel e pela tela de casas) |
 | `anexos.php`, `*-anexo.php` | Comprovantes dos lançamentos (foto ou PDF, até 10 MB). Arquivos em `~/obras-anexos`, fora do Git e da pasta pública; só abrem com login, por `baixar-anexo.php`. A foto é reduzida no navegador antes de subir |
 | `api.php` | Base dos endpoints JSON (login, helpers de POST) |
