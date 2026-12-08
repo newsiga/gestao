@@ -76,6 +76,42 @@ async function postar(url, dados) {
   return d;
 }
 
+/* Envia um arquivo (multipart) junto com campos simples. */
+async function enviarArquivo(url, campos, arquivo) {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(campos)) fd.append(k, v ?? '');
+  fd.append('arquivo', arquivo, arquivo.name);
+  const r = await fetch(url, { method: 'POST', body: fd, credentials: 'same-origin' });
+  if (r.status === 401) { location.href = '/login.php'; throw new Error('sessão'); }
+  let d = {};
+  try { d = await r.json(); } catch (e) { /* resposta não-JSON */ }
+  if (!r.ok || !d.sucesso) throw new Error(mensagemErro(d) || 'Falha no envio.');
+  return d;
+}
+
+/* Foto grande vira JPEG de até 1600 px antes de subir. PDF e formatos que o
+   navegador não abre (HEIC no Chrome, por exemplo) vão como estão. */
+async function comprimirImagem(arquivo) {
+  if (!/^image\/(jpeg|png|webp)$/.test(arquivo.type) || arquivo.size < 600 * 1024) return arquivo;
+  try {
+    const img = await createImageBitmap(arquivo);
+    const escala = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * escala);
+    canvas.height = Math.round(img.height * escala);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(ok => canvas.toBlob(ok, 'image/jpeg', 0.8));
+    if (!blob || blob.size >= arquivo.size) return arquivo;
+    return new File([blob], arquivo.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch (e) {
+    return arquivo;
+  }
+}
+
+function tamanhoLegivel(bytes) {
+  return bytes >= 1048576 ? num(bytes / 1048576, 1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+}
+
 function mensagemErro(d) {
   if (!d) return 'Falha na comunicação com o servidor.';
   return (d.erro || 'Falha no servidor.') + (d.detalhes ? ': ' + d.detalhes.join(' ') : '') + (d.detalhe ? ' (' + d.detalhe + ')' : '');

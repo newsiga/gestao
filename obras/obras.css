@@ -83,6 +83,12 @@ tfoot td{font-weight:700; background:#faf9f6;}
 .modal-acoes{display:flex; gap:8px; justify-content:flex-end; margin-top:8px; flex-wrap:wrap;}
 .modal-acoes .esq{margin-right:auto;}
 
+.anexos-lista{display:flex; flex-direction:column; gap:6px;}
+.anexo-item{display:flex; align-items:center; gap:10px; background:var(--white); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:13px;}
+.anexo-item a{color:var(--forest); font-weight:600; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.anexo-item .pendente{flex:1; color:var(--muted);}
+.anexo-item button{background:none; border:none; color:var(--red); cursor:pointer; font-size:12.5px; font-weight:600;}
+
 .erro{background:var(--red-soft); color:var(--red); padding:10px 14px; border-radius:8px; font-size:13px; margin-bottom:14px;}
 .aviso{background:var(--amber-soft); color:var(--amber); padding:10px 14px; border-radius:8px; font-size:13px; margin-bottom:16px;}
 .toast{position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--forest); color:var(--white); padding:12px 20px; border-radius:10px; font-size:13.5px; font-weight:600; z-index:60; display:none;}

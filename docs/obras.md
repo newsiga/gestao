@@ -33,6 +33,7 @@ Controle das casas que o Felipe e o Paulinho constroem em São Bento do Una (pro
 | `obras-vendas.php` | Negociações: interessado → documentação → crédito aprovado → contrato → registro → recebido |
 | `obras-parametros.php` | Valores padrão das previsões |
 | `calculos.php` | Regra de custo e resultado (usada pelo painel e pela tela de casas) |
+| `anexos.php`, `*-anexo.php` | Comprovantes dos lançamentos (foto ou PDF, até 10 MB). Arquivos em `~/obras-anexos`, fora do Git e da pasta pública; só abrem com login, por `baixar-anexo.php`. A foto é reduzida no navegador antes de subir |
 | `api.php` | Base dos endpoints JSON (login, helpers de POST) |
 | `layout.php`, `obras.css`, `obras.js` | Menu, estilo e helpers de tela comuns |
 
@@ -50,5 +51,10 @@ Login: usuários em `OBRAS_USUARIOS` no `config-obras.php` (Felipe e Paulinho). 
 - Cotação: 3 preços por item antes da compra, com histórico de preço por material.
 - Orçado × realizado por etapa (orçamento detalhado por etapa, não só o total).
 - Projeção de caixa: quanto falta gastar e quando entra o dinheiro da Caixa.
-- Anexo de nota e comprovante de PIX nos lançamentos.
 - Importar a planilha da casa 193 do Tio Marcos como referência de custo.
+
+## Mudanças de banco
+
+O `obras-schema.sql` sempre tem o schema completo. Mudanças aplicadas depois da instalação:
+
+- **2026-12-08:** tabela `anexos` (comprovantes). Comando: o `CREATE TABLE anexos` do `obras-schema.sql`.

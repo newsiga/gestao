@@ -22,7 +22,8 @@ if (!empty($_GET['de']))  { $where[] = 'l.data >= ?'; $args[] = $_GET['de']; }
 if (!empty($_GET['ate'])) { $where[] = 'l.data <= ?'; $args[] = $_GET['ate']; }
 
 $sql = "
-    SELECT l.*, f.nome AS fornecedor_nome, c.nome AS casa_nome, lo.nome AS lote_nome
+    SELECT l.*, f.nome AS fornecedor_nome, c.nome AS casa_nome, lo.nome AS lote_nome,
+           (SELECT COUNT(*) FROM anexos a WHERE a.lancamento_id = l.id) AS qtd_anexos
     FROM lancamentos l
     JOIN lotes lo ON lo.id = l.lote_id
     LEFT JOIN casas c ON c.id = l.casa_id

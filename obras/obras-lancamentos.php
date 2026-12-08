@@ -56,6 +56,13 @@ topo('Lançamentos', 'lancamentos');
         <div class="field"><label>Quem pagou</label><select name="pago_por" id="l-pagopor"></select></div>
         <div class="field"><label>Forma</label><select name="forma_pagamento" id="l-forma"></select></div>
       </div>
+      <div class="field">
+        <label>Comprovantes <span class="sub-linha">(foto ou PDF)</span></label>
+        <div id="anexos-lista" class="anexos-lista"></div>
+        <label class="btn sec peq" style="margin-top:6px; display:inline-block; font-size:12.5px; font-weight:700; margin-bottom:0">+ Anexar comprovante
+          <input type="file" id="anexo-input" accept="image/*,application/pdf" multiple hidden>
+        </label>
+      </div>
       <div class="modal-acoes">
         <button type="button" class="btn perigo esq" id="btn-excluir" onclick="excluir()">Excluir</button>
         <button type="button" class="btn sec" onclick="fecharModal('modal-lanc')">Cancelar</button>
@@ -153,7 +160,7 @@ function render(filtrandoCasa) {
       : `<span class="pill verde">Pago</span>${l.pago_por ? `<div class="sub-linha">${esc(ROTULOS.pagoPor[l.pago_por])}</div>` : ''}`;
     return `<tr class="clicavel" onclick="editar(${l.id})">
       <td>${dataBr(l.data)}</td>
-      <td>${esc(l.descricao)}<div class="sub-linha">${esc(l.fornecedor_nome || '')}${qtd ? ' · ' + qtd : ''}</div></td>
+      <td>${esc(l.descricao)}${Number(l.qtd_anexos) ? ` <span title="${l.qtd_anexos} comprovante(s)">📎</span>` : ''}<div class="sub-linha">${esc(l.fornecedor_nome || '')}${qtd ? ' · ' + qtd : ''}</div></td>
       <td class="esconde-cel">${destino}</td>
       <td class="esconde-cel">${esc(ROTULOS.categoria[l.categoria])}<div class="sub-linha">${esc(ROTULOS.etapa[l.etapa])}</div></td>
       <td class="num">${brl(l.valor_total)}${parte}</td>
@@ -194,7 +201,75 @@ function abrirForm(l) {
   form.valor_total.value = decimalParaMoeda(l.valor_total);
   document.getElementById('modal-titulo').textContent = l.id ? 'Editar lançamento' : 'Lançar gasto';
   document.getElementById('btn-excluir').style.display = l.id ? '' : 'none';
+  prepararAnexos(l.id);
   abrirModal('modal-lanc');
+}
+
+/* ---------- comprovantes ---------- */
+// Lançamento já salvo: envia na hora. Lançamento novo: guarda e envia depois de salvar.
+let anexosSalvos = [], anexosPendentes = [], anexosLancId = null;
+
+async function prepararAnexos(id) {
+  anexosLancId = id || null;
+  anexosSalvos = [];
+  anexosPendentes = [];
+  renderAnexos();
+  if (!id) return;
+  try {
+    anexosSalvos = (await getJson('listar-anexos.php?lancamento_id=' + id)).anexos;
+    renderAnexos();
+  } catch (e) { erroNoModal('modal-lanc', e.message); }
+}
+
+function renderAnexos() {
+  const box = document.getElementById('anexos-lista');
+  const salvos = anexosSalvos.map(a => `
+    <div class="anexo-item">${a.tipo === 'application/pdf' ? '📄' : '🖼️'}
+      <a href="baixar-anexo.php?id=${a.id}" target="_blank" rel="noopener">${esc(a.nome_original)}</a>
+      <span class="sub-linha">${tamanhoLegivel(a.tamanho)}</span>
+      <button type="button" onclick="excluirAnexo(${a.id})">remover</button>
+    </div>`);
+  const pendentes = anexosPendentes.map((f, i) => `
+    <div class="anexo-item">⏳ <span class="pendente">${esc(f.name)} · vai junto ao salvar</span>
+      <button type="button" onclick="anexosPendentes.splice(${i}, 1); renderAnexos()">remover</button>
+    </div>`);
+  box.innerHTML = salvos.concat(pendentes).join('') || '<div class="sub-linha">Nenhum comprovante.</div>';
+}
+
+async function enviarAnexos(lancamentoId, arquivos) {
+  const falhas = [];
+  for (const f of arquivos) {
+    try { await enviarArquivo('enviar-anexo.php', { lancamento_id: lancamentoId }, f); }
+    catch (e) { falhas.push(`${f.name}: ${e.message}`); }
+  }
+  return falhas;
+}
+
+document.getElementById('anexo-input').addEventListener('change', async ev => {
+  const input = ev.target;
+  const arquivos = await Promise.all([...input.files].map(comprimirImagem));
+  input.value = '';
+  if (!arquivos.length) return;
+  if (!anexosLancId) {
+    anexosPendentes.push(...arquivos);
+    renderAnexos();
+    return;
+  }
+  document.getElementById('anexos-lista').insertAdjacentHTML('beforeend', '<div class="sub-linha">Enviando...</div>');
+  const falhas = await enviarAnexos(anexosLancId, arquivos);
+  await prepararAnexos(anexosLancId);
+  if (falhas.length) erroNoModal('modal-lanc', falhas.join(' | '));
+  else toast('Comprovante anexado.');
+  carregar();
+});
+
+async function excluirAnexo(id) {
+  if (!confirm('Remover este comprovante?')) return;
+  try {
+    await postar('excluir-anexo.php', { id });
+    await prepararAnexos(anexosLancId);
+    carregar();
+  } catch (e) { erroNoModal('modal-lanc', e.message); }
 }
 
 function novoLancamento() {
@@ -220,7 +295,19 @@ async function salvar(ev) {
   }
   document.getElementById('btn-salvar').disabled = true;
   try {
-    await postar('salvar-lancamento.php', dados);
+    const r = await postar('salvar-lancamento.php', dados);
+    if (anexosPendentes.length) {
+      const falhas = await enviarAnexos(r.id, anexosPendentes);
+      anexosPendentes = [];
+      if (falhas.length) {
+        // O lançamento foi salvo; mantém a janela aberta para tentar de novo
+        form.elements['id'].value = r.id;
+        await prepararAnexos(r.id);
+        erroNoModal('modal-lanc', 'Lançamento salvo, mas o comprovante não subiu: ' + falhas.join(' | '));
+        carregar();
+        return;
+      }
+    }
     fecharModal('modal-lanc');
     toast('Lançamento salvo.');
     carregar();

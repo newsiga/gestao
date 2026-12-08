@@ -66,6 +66,20 @@ CREATE TABLE lancamentos (
     INDEX idx_lanc_data (data)
 );
 
+-- Comprovantes dos lançamentos. O arquivo fica fora da pasta pública
+-- (~/obras-anexos); aqui só o nome gerado e os dados para exibir.
+CREATE TABLE anexos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    lancamento_id INT NOT NULL,
+    nome_original VARCHAR(255) NOT NULL,
+    arquivo VARCHAR(64) NOT NULL,
+    tipo VARCHAR(100) NOT NULL,
+    tamanho INT NOT NULL,
+    enviado_por VARCHAR(50) NULL,
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (lancamento_id) REFERENCES lancamentos(id) ON DELETE CASCADE
+);
+
 CREATE TABLE vendas (
     id INT AUTO_INCREMENT PRIMARY KEY,
     casa_id INT NOT NULL,

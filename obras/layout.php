@@ -20,8 +20,8 @@ function topo(string $titulo, string $ativo): void
 <title>GV Construções — <?= htmlspecialchars($titulo) ?></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="obras.css?v=2">
-<script src="obras.js?v=2"></script>
+<link rel="stylesheet" href="obras.css?v=3">
+<script src="obras.js?v=3"></script>
 </head>
 <body>
 <nav>
