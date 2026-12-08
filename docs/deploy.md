@@ -19,6 +19,10 @@ O subdomínio aponta direto para `~/repos/gestao/crm`. Deploy = um `git pull`.
 ssh -p 2222 hgnew010@br396.hostgator.com.br "cd repos/gestao && git pull"
 ```
 
+## Obras (obras.newsiga.com.br)
+
+Mesmo modelo do CRM: o subdomínio aponta direto para `~/repos/gestao/obras`. Deploy = o mesmo `git pull`. Instalação e configuração em `docs/obras.md`.
+
 ## Área do cliente (newsiga.com.br/area-do-cliente)
 
 `public_html/area-do-cliente` é um **link simbólico** para `~/repos/gestao/site/area-do-cliente`. Deploy = um `git pull` (o link já aponta pro conteúdo atualizado, não precisa de mais nada).
@@ -56,6 +60,7 @@ ssh -p 2222 hgnew010@br396.hostgator.com.br "cd repos/gestao && git pull && rsyn
 ```
 gestao/
 ├── crm/                     → crm.newsiga.com.br (aponta direto)
+├── obras/                   → obras.newsiga.com.br (aponta direto)
 ├── site/
 │   ├── area-do-cliente/     → newsiga.com.br/area-do-cliente (link simbólico)
 │   └── institucional/       → newsiga.com.br (copiado via rsync)
@@ -69,6 +74,7 @@ Ficam só no servidor, fora do Git (listados no `.gitignore`):
 | Sistema | Arquivo no servidor |
 |---|---|
 | CRM (inclui as constantes `MCP_*` do conector MCP, ver `docs/conector-mcp.md`) | `~/repos/gestao/config-crm.php` |
+| Obras (banco e usuários; modelo em `docs/obras-config.example.php`) | `~/repos/gestao/config-obras.php` |
 | Área do cliente (banco) | `~/repos/gestao/site/area-do-cliente/config.php` |
 | Área do cliente (Movidesk) | `~/repos/gestao/private/newsiga-movidesk.php` |
 

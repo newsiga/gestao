@@ -1,6 +1,8 @@
 crm/error_log
 crm/vendor/
 config-crm.php
+config-obras.php
+obras/error_log
 site/area-do-cliente/config.php
 private/newsiga-movidesk.php
 .claude/settings.local.json
