@@ -17,16 +17,16 @@ function topo(string $titulo, string $ativo): void
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Obras — <?= htmlspecialchars($titulo) ?></title>
+<title>GV Construções — <?= htmlspecialchars($titulo) ?></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="obras.css?v=1">
-<script src="obras.js?v=1"></script>
+<link rel="stylesheet" href="obras.css?v=2">
+<script src="obras.js?v=2"></script>
 </head>
 <body>
 <nav>
   <div class="wrap">
-    <a class="logo" href="obras-painel.php">obras<span>.valencacosta</span></a>
+    <a class="logo" href="obras-painel.php">GV Construções<span>obras</span></a>
     <div class="nav-links">
       <?php foreach ($links as $chave => [$url, $rotulo]): ?>
         <a href="<?= $url ?>"<?= $chave === $ativo ? ' class="active"' : '' ?>><?= $rotulo ?></a>

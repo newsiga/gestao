@@ -5,7 +5,7 @@ const ROTULOS = {
   etapa: { fundacao: 'Fundação', alvenaria: 'Alvenaria', laje_coberta: 'Laje / coberta', instalacoes: 'Instalações', acabamento: 'Acabamento', documentacao: 'Documentação', geral: 'Geral' },
   statusCasa: { planejada: 'Planejada', em_obra: 'Em obra', pronta: 'Pronta', vendida: 'Vendida', recebida: 'Recebida' },
   estagio: { interessado: 'Interessado', documentacao: 'Documentação', credito_aprovado: 'Crédito aprovado', contrato_assinado: 'Contrato assinado', registrado: 'Registrado', recebido: 'Recebido', desistiu: 'Desistiu' },
-  pagoPor: { felipe: 'Felipe', paulinho: 'Paulinho', empresa: 'ValencaCosta' },
+  pagoPor: { felipe: 'Felipe', paulinho: 'Paulinho', empresa: 'Empresa' },
   statusLanc: { a_pagar: 'A pagar', pago: 'Pago' },
 };
 
@@ -78,7 +78,7 @@ async function postar(url, dados) {
 
 function mensagemErro(d) {
   if (!d) return 'Falha na comunicação com o servidor.';
-  return (d.erro || 'Falha no servidor.') + (d.detalhes ? ': ' + d.detalhes.join(' ') : '');
+  return (d.erro || 'Falha no servidor.') + (d.detalhes ? ': ' + d.detalhes.join(' ') : '') + (d.detalhe ? ' (' + d.detalhe + ')' : '');
 }
 
 /* Lê os campos [name] de um formulário. Campos .moeda viram decimal. */

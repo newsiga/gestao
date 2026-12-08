@@ -31,12 +31,12 @@ if (esta_logado()) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Obras — Login</title>
+<title>GV Construções — Login</title>
 <link rel="stylesheet" href="obras.css">
 </head>
 <body class="login-body">
   <div class="login-box">
-    <div class="logo">obras<span>.valencacosta</span></div>
+    <div class="logo">GV Construções<span>obras</span></div>
     <div class="sub">Acesso restrito aos sócios.</div>
     <?php if ($erro): ?><div class="erro"><?= htmlspecialchars($erro) ?></div><?php endif; ?>
     <form method="POST">
