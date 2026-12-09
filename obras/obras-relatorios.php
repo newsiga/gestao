@@ -34,7 +34,7 @@ topo('Relatórios', 'relatorios');
   .hit:hover .barra-h, .pilha > div:hover{filter:brightness(0.92);}
 
   .viz svg text{font-family:var(--font-ui); font-size:11.5px; fill:var(--ink-2);}
-  .tooltip{position:fixed; pointer-events:none; background:var(--ink-1); color:#fff; font-size:12.5px; line-height:1.45; padding:8px 11px; border-radius:8px; z-index:70; display:none; max-width:260px; font-variant-numeric:tabular-nums;}
+  .tooltip{position:fixed; pointer-events:none; background:#191919; color:#fff; box-shadow:0 4px 14px rgba(0,0,0,.25); font-size:12.5px; line-height:1.45; padding:8px 11px; border-radius:8px; z-index:70; display:none; max-width:260px; font-variant-numeric:tabular-nums;}
   .tooltip b{font-weight:700;}
   details.tabela{margin-top:12px;}
   details.tabela summary{cursor:pointer; font-size:12.5px; font-weight:600; color:var(--ink-2);}
