@@ -10,11 +10,18 @@ try {
     $db = getDb();
     $casas = calcular_casas($db);
 
-    // Quem colocou dinheiro: só lançamentos pagos, por sócio
+    // Quem colocou dinheiro na obra: só lançamentos pagos, por sócio.
+    // Abate do terreno fica fora do acerto 50/50: quem pagou recebe de volta
+    // no repasse do lote à família.
     $aportes = ['felipe' => 0.0, 'valencacosta' => 0.0, 'sem_info' => 0.0];
-    foreach ($db->query("SELECT COALESCE(pago_por,'sem_info') AS quem, SUM(valor_total) AS total FROM lancamentos WHERE status='pago' GROUP BY quem") as $r) {
-        $aportes[$r['quem']] = (float) $r['total'];
+    $reembolsoTerreno = ['felipe' => 0.0, 'valencacosta' => 0.0, 'sem_info' => 0.0];
+    foreach ($db->query("SELECT categoria = 'terreno' AS terreno, COALESCE(pago_por,'sem_info') AS quem, SUM(valor_total) AS total FROM lancamentos WHERE status='pago' GROUP BY terreno, quem") as $r) {
+        if ($r['terreno']) $reembolsoTerreno[$r['quem']] = (float) $r['total'];
+        else $aportes[$r['quem']] = (float) $r['total'];
     }
+
+    // Gasto total direto no banco (a soma das casas arredonda o rateio do lote)
+    $gastoTotal = (float) $db->query("SELECT COALESCE(SUM(valor_total),0) FROM lancamentos WHERE categoria <> 'terreno'")->fetchColumn();
 
     $aPagar = $db->query("
         SELECT l.id, l.data, l.descricao, l.valor_total, f.nome AS fornecedor,
@@ -45,6 +52,8 @@ try {
         'usuario' => nome_usuario_atual(),
         'casas' => $casas,
         'aportes' => $aportes,
+        'reembolso_terreno' => $reembolsoTerreno,
+        'gasto_total' => round($gastoTotal, 2),
         'a_pagar' => $aPagar,
         'por_etapa' => $porEtapa,
         'por_categoria' => $porCategoria,
