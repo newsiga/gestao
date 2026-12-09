@@ -5,7 +5,10 @@
  *
  * - Custo de obra da casa = lançamentos da própria casa + a parte dela nos
  *   lançamentos do lote (casa_id nulo), rateados igualmente entre as
- *   casas do lote. Comissão e imposto ficam separados.
+ *   casas do lote. Comissão, imposto e terreno ficam separados.
+ * - Terreno (categoria 'terreno', ex.: IPTU da família pago pela sociedade)
+ *   não é custo: abate do valor do terreno a repassar à família, com o
+ *   mesmo rateio do lote.
  * - Comissão prevista = Paulinho Rocha (valor fixo) + Fabrício (% do
  *   financiado). Se já foi lançado mais que o previsto, vale o lançado.
  * - Imposto previsto = % sobre a venda; mesma regra do lançado.
@@ -42,7 +45,7 @@ function calcular_casas(PDO $db): array
     }
 
     // Totais por casa (diretos) e por lote (a ratear), separados por grupo
-    $grupo = "CASE WHEN categoria IN ('comissao','imposto') THEN categoria ELSE 'obra' END";
+    $grupo = "CASE WHEN categoria IN ('comissao','imposto','terreno') THEN categoria ELSE 'obra' END";
     $diretos = [];
     foreach ($db->query("SELECT casa_id, $grupo AS grupo, SUM(valor_total) AS total, SUM(CASE WHEN status='a_pagar' THEN valor_total ELSE 0 END) AS a_pagar FROM lancamentos WHERE casa_id IS NOT NULL GROUP BY casa_id, grupo") as $r) {
         $diretos[$r['casa_id']][$r['grupo']] = $r;
@@ -73,7 +76,8 @@ function calcular_casas(PDO $db): array
         $custoObra = $soma('obra', 'total');
         $comissaoLancada = $soma('comissao', 'total');
         $impostoLancado = $soma('imposto', 'total');
-        $aPagar = $soma('obra', 'a_pagar') + $soma('comissao', 'a_pagar') + $soma('imposto', 'a_pagar');
+        $terrenoAbatido = $soma('terreno', 'total');
+        $aPagar = $soma('obra', 'a_pagar') + $soma('comissao', 'a_pagar') + $soma('imposto', 'a_pagar') + $soma('terreno', 'a_pagar');
 
         $venda = $vendas[$id] ?? null;
         $valorVenda = (float) ($venda['valor_venda'] ?? 0) ?: $p['preco_venda'];
@@ -116,6 +120,8 @@ function calcular_casas(PDO $db): array
             'imposto_lancado' => round($impostoLancado, 2),
             'imposto_previsto' => $impostoPrevisto,
             'terreno' => $terreno,
+            'terreno_abatido' => round($terrenoAbatido, 2),
+            'terreno_a_repassar' => round(max(0, $terreno - $terrenoAbatido), 2),
             'valor_venda' => $valorVenda,
             'valor_financiado' => $financiado,
             'venda_estagio' => $venda['estagio'] ?? null,

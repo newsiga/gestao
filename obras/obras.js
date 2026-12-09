@@ -1,7 +1,7 @@
 /* Helpers comuns das telas do sistema de Obras. */
 
 const ROTULOS = {
-  categoria: { material: 'Material', mao_de_obra: 'Mão de obra', servico: 'Serviço', documentacao: 'Documentação', comissao: 'Comissão', imposto: 'Imposto', outros: 'Outros' },
+  categoria: { material: 'Material', mao_de_obra: 'Mão de obra', servico: 'Serviço', documentacao: 'Documentação', comissao: 'Comissão', imposto: 'Imposto', terreno: 'Terreno (abate do lote)', outros: 'Outros' },
   etapa: { fundacao: 'Fundação', alvenaria: 'Alvenaria', laje_coberta: 'Laje / coberta', instalacoes: 'Instalações', acabamento: 'Acabamento', documentacao: 'Documentação', geral: 'Geral' },
   statusCasa: { planejada: 'Planejada', em_obra: 'Em obra', pronta: 'Pronta', vendida: 'Vendida', recebida: 'Recebida' },
   estagio: { interessado: 'Interessado', documentacao: 'Documentação', credito_aprovado: 'Crédito aprovado', contrato_assinado: 'Contrato assinado', registrado: 'Registrado', recebido: 'Recebido', desistiu: 'Desistiu' },

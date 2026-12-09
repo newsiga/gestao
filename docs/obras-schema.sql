@@ -40,6 +40,8 @@ CREATE TABLE fornecedores (
 
 -- Cada gasto. casa_id nulo = gasto do lote inteiro, rateado igualmente
 -- entre as casas do lote (ex.: sapata das duas casas feita junto).
+-- categoria 'terreno' = conta da família paga pela sociedade (ex.: IPTU atrasado):
+-- não é custo de obra, abate do valor do terreno a repassar.
 -- pago_por = de onde saiu o dinheiro (acerto 50/50 entre os sócios: Felipe e ValencaCosta).
 CREATE TABLE lancamentos (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -47,7 +49,7 @@ CREATE TABLE lancamentos (
     lote_id INT NOT NULL,
     casa_id INT NULL,
     fornecedor_id INT NULL,
-    categoria ENUM('material','mao_de_obra','servico','documentacao','comissao','imposto','outros') NOT NULL,
+    categoria ENUM('material','mao_de_obra','servico','documentacao','comissao','imposto','terreno','outros') NOT NULL,
     etapa ENUM('fundacao','alvenaria','laje_coberta','instalacoes','acabamento','documentacao','geral') NOT NULL DEFAULT 'geral',
     descricao VARCHAR(255) NOT NULL,
     quantidade DECIMAL(10,2) NULL,

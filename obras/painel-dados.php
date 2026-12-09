@@ -30,7 +30,7 @@ try {
     $porEtapa = $db->query("
         SELECT etapa, SUM(valor_total) AS total
         FROM lancamentos
-        WHERE categoria NOT IN ('comissao','imposto')
+        WHERE categoria NOT IN ('comissao','imposto','terreno')
         GROUP BY etapa
     ")->fetchAll();
 

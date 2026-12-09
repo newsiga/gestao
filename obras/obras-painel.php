@@ -30,7 +30,8 @@ function render(d) {
   const resultadoAtivas = ativas.reduce((s, c) => s + c.resultado_previsto, 0);
   const terrenoPendente = casas
     .filter(c => (c.status === 'recebida' || c.venda_estagio === 'recebido') && !c.terreno_repassado_em)
-    .reduce((s, c) => s + c.terreno, 0);
+    .reduce((s, c) => s + c.terreno_a_repassar, 0);
+  const terrenoAbatido = casas.reduce((s, c) => s + c.terreno_abatido, 0);
 
   // Acerto 50/50: cada sócio deveria ter colocado metade do que os dois colocaram
   const fe = d.aportes.felipe || 0, pa = d.aportes.valencacosta || 0;
@@ -44,14 +45,14 @@ function render(d) {
 
   let html = `
     <div class="cards">
-      <div class="card"><div class="rot">Gasto até agora</div><div class="val">${brl(gastoTotal)}</div><div class="sub">todas as casas, pago + a pagar</div></div>
+      <div class="card"><div class="rot">Gasto até agora</div><div class="val">${brl(gastoTotal)}</div><div class="sub">todas as casas, pago + a pagar${terrenoAbatido > 0 ? '; fora ' + brl(terrenoAbatido) + ' abatidos do terreno' : ''}</div></div>
       <div class="card"><div class="rot">A pagar</div><div class="val ${aPagar > 0 ? 'neg' : ''}">${brl(aPagar)}</div><div class="sub">${d.a_pagar.length} lançamento(s)</div></div>
       <div class="card"><div class="rot">Resultado previsto (casas iniciadas)</div><div class="val ${resultadoAtivas < 0 ? 'neg' : ''}">${brl(resultadoAtivas)}</div><div class="sub">${brl(resultadoAtivas / 2)} para cada sócio</div></div>
       <div class="card"><div class="rot">Aportes dos sócios</div><div class="val" style="font-size:16px">Felipe ${brl(fe)}<br>VCosta ${brl(pa)}</div><div class="sub">${esc(acerto)}${d.aportes.sem_info ? ' Sem "quem pagou": ' + brl(d.aportes.sem_info) + '.' : ''}</div></div>
     </div>`;
 
   if (terrenoPendente > 0) {
-    html += `<div class="aviso" style="margin-top:16px">Terreno a repassar à família (casas já recebidas): <strong>${brl(terrenoPendente)}</strong>. Registre a data do repasse na tela Casas.</div>`;
+    html += `<div class="aviso" style="margin-top:16px">Terreno a repassar à família (casas já recebidas): <strong>${brl(terrenoPendente)}</strong>, já descontado o que foi abatido (IPTU etc.). Registre a data do repasse na tela Casas.</div>`;
   }
 
   html += `<h2>Casas</h2><div class="panel"><table>

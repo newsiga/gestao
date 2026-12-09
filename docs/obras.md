@@ -8,6 +8,7 @@ Controle das casas que o Felipe e o Paulinho constroem em São Bento do Una (pro
 - Sociedade 50/50 entre Felipe e a **ValencaCosta** (empresa do Paulinho, que paga boa parte das despesas). Todo gasto pago registra **quem pagou** (`pago_por`: `felipe` ou `valencacosta`); o painel mostra quanto cada um colocou e quanto um deve ao outro para igualar. O Paulinho continua com login próprio.
 - **Gasto do lote** (`casa_id` nulo) é dividido igualmente entre as casas do lote. Ex.: a sapata das duas casas é feita junto, na obra da primeira.
 - Terreno: R$ 40 mil por lote, ou seja, **R$ 20 mil por casa**, repassado à família depois da venda (`casas.terreno_repassado_em`).
+- **Abate do terreno** (categoria `terreno`): conta da família paga pela sociedade, como IPTU atrasado do lote. Não é custo de obra (fica fora do gasto, do gasto por etapa e dos relatórios); abate do valor a repassar à família, com o mesmo rateio do lote. Entra no acerto entre os sócios pelo "quem pagou". O resultado previsto não muda, porque o terreno já é descontado cheio.
 - Paulinho Rocha: R$ 6 mil por casa (acompanhamento da obra e venda).
 - Fabrício (correspondente Caixa): 2,5% do valor financiado; a Caixa financia 80% do preço.
 - Imposto da ValencaCosta sobre a venda: parâmetro `imposto_venda_pct`, a confirmar com o contador (começa em 0).
@@ -65,4 +66,9 @@ O `obras-schema.sql` sempre tem o schema completo. Mudanças aplicadas depois da
   ALTER TABLE lancamentos MODIFY pago_por ENUM('felipe','paulinho','empresa','valencacosta') NULL;
   UPDATE lancamentos SET pago_por = 'valencacosta' WHERE pago_por IN ('paulinho','empresa');
   ALTER TABLE lancamentos MODIFY pago_por ENUM('felipe','valencacosta') NULL;
+  ```
+- **2026-12-09:** categoria `terreno` (abate do lote) nos lançamentos. Comando (antes do deploy):
+
+  ```sql
+  ALTER TABLE lancamentos MODIFY categoria ENUM('material','mao_de_obra','servico','documentacao','comissao','imposto','terreno','outros') NOT NULL;
   ```

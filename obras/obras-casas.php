@@ -92,7 +92,7 @@ function render() {
         <td class="num">${brl(c.custo_obra)}</td>
         <td class="num esconde-cel">${brl(c.orcamento)}<div class="sub-linha">${num(c.pct_orcamento || 0, 1)}%</div></td>
         <td class="esconde-cel sub-linha">${c.data_inicio ? dataBr(c.data_inicio) + (c.data_fim ? ' a ' + dataBr(c.data_fim) : '') : '—'}<div>${diasDeObra(c)}</div></td>
-        <td class="esconde-cel sub-linha">${brl(c.terreno)}<div>${c.terreno_repassado_em ? 'repassado em ' + dataBr(c.terreno_repassado_em) : 'não repassado'}</div></td>
+        <td class="esconde-cel sub-linha">${brl(c.terreno)}${c.terreno_abatido > 0 ? `<div>abatido ${brl(c.terreno_abatido)} · falta ${brl(c.terreno_a_repassar)}</div>` : ''}<div>${c.terreno_repassado_em ? 'repassado em ' + dataBr(c.terreno_repassado_em) : 'não repassado'}</div></td>
         <td><a class="btn sec peq" href="obras-lancamentos.php?casa_id=${c.id}" onclick="event.stopPropagation()">gastos</a></td>
       </tr>`;
     }

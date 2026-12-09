@@ -5,6 +5,7 @@
  * - categorias: gasto de cada casa por categoria, já com o rateio do lote;
  * - semanas: gasto por semana (segunda-feira) e acumulado;
  * - fornecedores: os que mais receberam.
+ * Lançamentos da categoria 'terreno' ficam fora: abatem o terreno, não são custo.
  */
 require_once __DIR__ . '/api.php';
 require_once __DIR__ . '/calculos.php';
@@ -20,7 +21,7 @@ try {
     $categorias = [];
     foreach ($casas as $c) $categorias[$c['id']] = [];
 
-    foreach ($db->query('SELECT casa_id, lote_id, categoria, SUM(valor_total) AS total FROM lancamentos GROUP BY casa_id, lote_id, categoria') as $r) {
+    foreach ($db->query("SELECT casa_id, lote_id, categoria, SUM(valor_total) AS total FROM lancamentos WHERE categoria <> 'terreno' GROUP BY casa_id, lote_id, categoria") as $r) {
         $valor = (float) $r['total'];
         if ($r['casa_id'] !== null) {
             $categorias[$r['casa_id']][$r['categoria']] = ($categorias[$r['casa_id']][$r['categoria']] ?? 0) + $valor;
@@ -44,7 +45,7 @@ try {
     $acumulado = 0.0;
     $st = $db->query("
         SELECT DATE_SUB(data, INTERVAL WEEKDAY(data) DAY) AS semana, SUM(valor_total) AS total
-        FROM lancamentos GROUP BY semana ORDER BY semana
+        FROM lancamentos WHERE categoria <> 'terreno' GROUP BY semana ORDER BY semana
     ");
     foreach ($st as $r) {
         $acumulado += (float) $r['total'];
@@ -54,6 +55,7 @@ try {
     $fornecedores = $db->query("
         SELECT f.nome, SUM(l.valor_total) AS total, COUNT(*) AS qtd
         FROM lancamentos l JOIN fornecedores f ON f.id = l.fornecedor_id
+        WHERE l.categoria <> 'terreno'
         GROUP BY f.id, f.nome
         ORDER BY total DESC
         LIMIT 10
