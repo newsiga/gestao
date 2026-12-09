@@ -1,6 +1,6 @@
 Options -Indexes
 
 # Arquivos auxiliares que não são páginas nem endpoints
-<FilesMatch "^(db|auth|api|layout|calculos|anexos)\.php$">
+<FilesMatch "^(db|auth|api|layout|calculos|anexos|cotacao-comum)\.php$">
     Require all denied
 </FilesMatch>

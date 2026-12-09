@@ -13,6 +13,7 @@ Controle das casas que o Felipe e o Paulinho constroem em São Bento do Una (pro
 - Fabrício (correspondente Caixa): 2,5% do valor financiado; a Caixa financia 80% do preço.
 - Imposto da ValencaCosta sobre a venda: parâmetro `imposto_venda_pct`, a confirmar com o contador (começa em 0).
 - Todos esses valores ficam na tabela `parametros` (tela Parâmetros). Casa e negociação podem ter valor próprio.
+- **Cotação:** lista de itens (pode ser colada do WhatsApp, um por linha) e o preço unitário de cada loja, com frete, prazo, forma de pagamento e foto do orçamento. O comparativo mostra o total "tudo numa loja só" e o "melhor preço de cada item" (frete contado uma vez por loja usada). Escolhida a loja de cada item, **fechar** cria um lançamento **a pagar** por loja (itens + frete, categoria Material, lote/casa e etapa da cotação, `lancamentos.cotacao_id`). **Reabrir** apaga esses lançamentos, desde que nenhum tenha sido pago.
 
 ## Cálculo do resultado previsto (`obras/calculos.php`)
 
@@ -30,6 +31,7 @@ Controle das casas que o Felipe e o Paulinho constroem em São Bento do Una (pro
 | `obras-painel.php` | Resumo: gasto, a pagar, resultado por casa, acerto entre sócios, gasto por etapa |
 | `obras-lancamentos.php` | Gastos: filtro por casa/lote/categoria/fornecedor/período, lançar, editar, dar baixa |
 | `obras-casas.php` | Lotes e casas: situação, datas, orçamento, terreno |
+| `obras-cotacoes.php`, `obras-cotacao.php` | Lista de cotações e a cotação: itens, lojas, comparativo, escolha e fechamento. Endpoints `*-cotacao.php`, `cotacao-dados.php`, `listar-cotacoes.php`, `escolher-vencedores.php`; helpers em `cotacao-comum.php`. Fotos dos orçamentos em `cotacao_anexos`, na mesma pasta dos comprovantes |
 | `obras-fornecedores.php` | Lojas e prestadores, com total comprado e a pagar |
 | `obras-vendas.php` | Negociações: interessado → documentação → crédito aprovado → contrato → registro → recebido |
 | `obras-parametros.php` | Valores padrão das previsões |
@@ -50,7 +52,7 @@ Login: usuários em `OBRAS_USUARIOS` no `config-obras.php` (Felipe e Paulinho). 
 
 ## Próximos passos (fase 2)
 
-- Cotação: 3 preços por item antes da compra, com histórico de preço por material.
+- Cotação, etapa 2: cadastro de materiais com histórico de preço (último preço pago e em qual loja) e aviso quando o preço vier acima do último.
 - Orçado × realizado por etapa (orçamento detalhado por etapa, não só o total).
 - Projeção de caixa: quanto falta gastar e quando entra o dinheiro da Caixa.
 - Importar a planilha da casa 193 do Tio Marcos como referência de custo.
@@ -71,4 +73,10 @@ O `obras-schema.sql` sempre tem o schema completo. Mudanças aplicadas depois da
 
   ```sql
   ALTER TABLE lancamentos MODIFY categoria ENUM('material','mao_de_obra','servico','documentacao','comissao','imposto','terreno','outros') NOT NULL;
+  ```
+- **2026-12-09:** cotações. Comando (antes do deploy): os cinco `CREATE TABLE` de cotação do `obras-schema.sql` (`cotacoes`, `cotacao_lojas`, `cotacao_itens`, `cotacao_precos`, `cotacao_anexos`, nessa ordem) e depois:
+
+  ```sql
+  ALTER TABLE lancamentos ADD COLUMN cotacao_id INT NULL,
+    ADD CONSTRAINT fk_lanc_cotacao FOREIGN KEY (cotacao_id) REFERENCES cotacoes(id) ON DELETE SET NULL;
   ```

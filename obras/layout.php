@@ -6,6 +6,7 @@ function topo(string $titulo, string $ativo): void
     $links = [
         'painel' => ['obras-painel.php', 'Painel'],
         'lancamentos' => ['obras-lancamentos.php', 'Lançamentos'],
+        'cotacoes' => ['obras-cotacoes.php', 'Cotações'],
         'casas' => ['obras-casas.php', 'Casas'],
         'fornecedores' => ['obras-fornecedores.php', 'Fornecedores'],
         'vendas' => ['obras-vendas.php', 'Vendas'],

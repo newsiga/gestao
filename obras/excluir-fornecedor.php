@@ -13,6 +13,11 @@ try {
     if ((int) $st->fetch()['total'] > 0) {
         responder(['erro' => 'Este fornecedor tem lançamentos. Marque como inativo em vez de excluir.'], 422);
     }
+    $st = $db->prepare('SELECT COUNT(*) FROM cotacao_lojas WHERE fornecedor_id = ?');
+    $st->execute([$id]);
+    if ((int) $st->fetchColumn() > 0) {
+        responder(['erro' => 'Este fornecedor está em cotações. Marque como inativo em vez de excluir.'], 422);
+    }
     $db->prepare('DELETE FROM fornecedores WHERE id = ?')->execute([$id]);
     responder(['sucesso' => true]);
 } catch (Throwable $e) {

@@ -38,6 +38,71 @@ CREATE TABLE fornecedores (
     criado_em DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Cotações: uma lista de itens, os preços de cada loja e o vencedor de
+-- cada item. Ao fechar, vira um lançamento "a pagar" por loja vencedora.
+CREATE TABLE cotacoes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(150) NOT NULL,
+    lote_id INT NOT NULL,
+    casa_id INT NULL,
+    etapa ENUM('fundacao','alvenaria','laje_coberta','instalacoes','acabamento','documentacao','geral') NOT NULL DEFAULT 'geral',
+    status ENUM('aberta','fechada') NOT NULL DEFAULT 'aberta',
+    observacao TEXT NULL,
+    criado_por VARCHAR(50) NULL,
+    fechada_em DATE NULL,
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (lote_id) REFERENCES lotes(id),
+    FOREIGN KEY (casa_id) REFERENCES casas(id)
+);
+
+CREATE TABLE cotacao_lojas (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    cotacao_id INT NOT NULL,
+    fornecedor_id INT NOT NULL,
+    frete DECIMAL(12,2) NOT NULL DEFAULT 0,
+    prazo VARCHAR(100) NULL,
+    forma_pagamento VARCHAR(100) NULL,
+    observacao TEXT NULL,
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_cotacao_loja (cotacao_id, fornecedor_id),
+    FOREIGN KEY (cotacao_id) REFERENCES cotacoes(id) ON DELETE CASCADE,
+    FOREIGN KEY (fornecedor_id) REFERENCES fornecedores(id)
+);
+
+CREATE TABLE cotacao_itens (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    cotacao_id INT NOT NULL,
+    descricao VARCHAR(255) NOT NULL,
+    unidade VARCHAR(20) NULL,
+    quantidade DECIMAL(10,2) NOT NULL DEFAULT 1,
+    ordem INT NOT NULL DEFAULT 0,
+    loja_vencedora_id INT NULL,
+    FOREIGN KEY (cotacao_id) REFERENCES cotacoes(id) ON DELETE CASCADE,
+    FOREIGN KEY (loja_vencedora_id) REFERENCES cotacao_lojas(id) ON DELETE SET NULL
+);
+
+CREATE TABLE cotacao_precos (
+    loja_id INT NOT NULL,
+    item_id INT NOT NULL,
+    preco_unitario DECIMAL(12,2) NOT NULL,
+    PRIMARY KEY (loja_id, item_id),
+    FOREIGN KEY (loja_id) REFERENCES cotacao_lojas(id) ON DELETE CASCADE,
+    FOREIGN KEY (item_id) REFERENCES cotacao_itens(id) ON DELETE CASCADE
+);
+
+-- Foto ou PDF do orçamento de cada loja (mesma pasta dos comprovantes).
+CREATE TABLE cotacao_anexos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    loja_id INT NOT NULL,
+    nome_original VARCHAR(255) NOT NULL,
+    arquivo VARCHAR(64) NOT NULL,
+    tipo VARCHAR(100) NOT NULL,
+    tamanho INT NOT NULL,
+    enviado_por VARCHAR(50) NULL,
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (loja_id) REFERENCES cotacao_lojas(id) ON DELETE CASCADE
+);
+
 -- Cada gasto. casa_id nulo = gasto do lote inteiro, rateado igualmente
 -- entre as casas do lote (ex.: sapata das duas casas feita junto).
 -- categoria 'terreno' = conta da família paga pela sociedade (ex.: IPTU atrasado):
@@ -60,11 +125,13 @@ CREATE TABLE lancamentos (
     forma_pagamento VARCHAR(50) NULL,
     pago_por ENUM('felipe','valencacosta') NULL,
     lancado_por VARCHAR(50) NULL,
+    cotacao_id INT NULL,
     criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
     atualizado_em DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (lote_id) REFERENCES lotes(id),
     FOREIGN KEY (casa_id) REFERENCES casas(id),
     FOREIGN KEY (fornecedor_id) REFERENCES fornecedores(id),
+    FOREIGN KEY (cotacao_id) REFERENCES cotacoes(id) ON DELETE SET NULL,
     INDEX idx_lanc_data (data)
 );
 
