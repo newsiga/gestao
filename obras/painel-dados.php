@@ -11,7 +11,7 @@ try {
     $casas = calcular_casas($db);
 
     // Quem colocou dinheiro: só lançamentos pagos, por sócio
-    $aportes = ['felipe' => 0.0, 'paulinho' => 0.0, 'empresa' => 0.0, 'sem_info' => 0.0];
+    $aportes = ['felipe' => 0.0, 'valencacosta' => 0.0, 'sem_info' => 0.0];
     foreach ($db->query("SELECT COALESCE(pago_por,'sem_info') AS quem, SUM(valor_total) AS total FROM lancamentos WHERE status='pago' GROUP BY quem") as $r) {
         $aportes[$r['quem']] = (float) $r['total'];
     }

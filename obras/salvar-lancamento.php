@@ -19,7 +19,7 @@ $unitario = post_decimal('valor_unitario');
 $total = post_decimal('valor_total');
 $status = post_opcao('status', ['a_pagar', 'pago']) ?? 'pago';
 $dataPagamento = post_data('data_pagamento');
-$pagoPor = post_opcao('pago_por', ['felipe', 'paulinho', 'empresa']);
+$pagoPor = post_opcao('pago_por', ['felipe', 'valencacosta']);
 
 if ($quantidade !== null && $unitario !== null) {
     $total = round($quantidade * $unitario, 2);

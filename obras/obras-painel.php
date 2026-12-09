@@ -33,13 +33,13 @@ function render(d) {
     .reduce((s, c) => s + c.terreno, 0);
 
   // Acerto 50/50: cada sócio deveria ter colocado metade do que os dois colocaram
-  const fe = d.aportes.felipe || 0, pa = d.aportes.paulinho || 0;
+  const fe = d.aportes.felipe || 0, pa = d.aportes.valencacosta || 0;
   const metade = (fe + pa) / 2;
   let acerto = 'Os dois colocaram o mesmo valor.';
   if (Math.abs(fe - metade) >= 0.01) {
     acerto = fe > metade
-      ? `Paulinho deve ${brl(fe - metade)} ao Felipe para igualar.`
-      : `Felipe deve ${brl(pa - metade)} ao Paulinho para igualar.`;
+      ? `A ValencaCosta deve ${brl(fe - metade)} ao Felipe para igualar.`
+      : `Felipe deve ${brl(pa - metade)} à ValencaCosta para igualar.`;
   }
 
   let html = `
@@ -47,7 +47,7 @@ function render(d) {
       <div class="card"><div class="rot">Gasto até agora</div><div class="val">${brl(gastoTotal)}</div><div class="sub">todas as casas, pago + a pagar</div></div>
       <div class="card"><div class="rot">A pagar</div><div class="val ${aPagar > 0 ? 'neg' : ''}">${brl(aPagar)}</div><div class="sub">${d.a_pagar.length} lançamento(s)</div></div>
       <div class="card"><div class="rot">Resultado previsto (casas iniciadas)</div><div class="val ${resultadoAtivas < 0 ? 'neg' : ''}">${brl(resultadoAtivas)}</div><div class="sub">${brl(resultadoAtivas / 2)} para cada sócio</div></div>
-      <div class="card"><div class="rot">Aportes dos sócios</div><div class="val" style="font-size:16px">Felipe ${brl(fe)}<br>Paulinho ${brl(pa)}</div><div class="sub">${esc(acerto)}${d.aportes.empresa ? ' Pago pela empresa: ' + brl(d.aportes.empresa) + '.' : ''}${d.aportes.sem_info ? ' Sem "quem pagou": ' + brl(d.aportes.sem_info) + '.' : ''}</div></div>
+      <div class="card"><div class="rot">Aportes dos sócios</div><div class="val" style="font-size:16px">Felipe ${brl(fe)}<br>ValencaCosta ${brl(pa)}</div><div class="sub">${esc(acerto)}${d.aportes.sem_info ? ' Sem "quem pagou": ' + brl(d.aportes.sem_info) + '.' : ''}</div></div>
     </div>`;
 
   if (terrenoPendente > 0) {

@@ -5,7 +5,7 @@ exigir_post();
 
 $id = post_int('id');
 $data = post_data('data_pagamento') ?? date('Y-m-d');
-$pagoPor = post_opcao('pago_por', ['felipe', 'paulinho', 'empresa']);
+$pagoPor = post_opcao('pago_por', ['felipe', 'valencacosta']);
 
 if (!$id) responder(['erro' => 'Lançamento inválido.'], 422);
 if ($pagoPor === null) responder(['erro' => 'Informe quem pagou.'], 422);

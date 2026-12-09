@@ -40,7 +40,7 @@ CREATE TABLE fornecedores (
 
 -- Cada gasto. casa_id nulo = gasto do lote inteiro, rateado igualmente
 -- entre as casas do lote (ex.: sapata das duas casas feita junto).
--- pago_por = de onde saiu o dinheiro (acerto 50/50 entre os sócios).
+-- pago_por = de onde saiu o dinheiro (acerto 50/50 entre os sócios: Felipe e ValencaCosta).
 CREATE TABLE lancamentos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     data DATE NOT NULL,
@@ -56,7 +56,7 @@ CREATE TABLE lancamentos (
     status ENUM('a_pagar','pago') NOT NULL DEFAULT 'pago',
     data_pagamento DATE NULL,
     forma_pagamento VARCHAR(50) NULL,
-    pago_por ENUM('felipe','paulinho','empresa') NULL,
+    pago_por ENUM('felipe','valencacosta') NULL,
     lancado_por VARCHAR(50) NULL,
     criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
     atualizado_em DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

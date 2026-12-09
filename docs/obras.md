@@ -5,7 +5,7 @@ Controle das casas que o Felipe e o Paulinho constroem em São Bento do Una (pro
 ## Regras de negócio
 
 - 3 lotes de 10x20, duas casas por lote (5x20, 2 quartos, 64,97 m²). Uma casa só começa depois que a anterior é vendida.
-- Sociedade 50/50 entre Felipe e Paulinho. Todo gasto pago registra **quem pagou** (`pago_por`); o painel mostra quanto cada um colocou e quanto um deve ao outro para igualar.
+- Sociedade 50/50 entre Felipe e a **ValencaCosta** (empresa do Paulinho, que paga boa parte das despesas). Todo gasto pago registra **quem pagou** (`pago_por`: `felipe` ou `valencacosta`); o painel mostra quanto cada um colocou e quanto um deve ao outro para igualar. O Paulinho continua com login próprio.
 - **Gasto do lote** (`casa_id` nulo) é dividido igualmente entre as casas do lote. Ex.: a sapata das duas casas é feita junto, na obra da primeira.
 - Terreno: R$ 40 mil por lote, ou seja, **R$ 20 mil por casa**, repassado à família depois da venda (`casas.terreno_repassado_em`).
 - Paulinho Rocha: R$ 6 mil por casa (acompanhamento da obra e venda).
@@ -59,3 +59,10 @@ Login: usuários em `OBRAS_USUARIOS` no `config-obras.php` (Felipe e Paulinho). 
 O `obras-schema.sql` sempre tem o schema completo. Mudanças aplicadas depois da instalação:
 
 - **2026-12-08:** tabela `anexos` (comprovantes). Comando: o `CREATE TABLE anexos` do `obras-schema.sql`.
+- **2026-12-09:** sócio do acerto passa a ser a ValencaCosta no lugar do Paulinho; a opção "Empresa" foi absorvida por ela. Comando (antes do deploy):
+
+  ```sql
+  ALTER TABLE lancamentos MODIFY pago_por ENUM('felipe','paulinho','empresa','valencacosta') NULL;
+  UPDATE lancamentos SET pago_por = 'valencacosta' WHERE pago_por IN ('paulinho','empresa');
+  ALTER TABLE lancamentos MODIFY pago_por ENUM('felipe','valencacosta') NULL;
+  ```
