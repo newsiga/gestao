@@ -38,8 +38,8 @@ function render(d) {
   let acerto = 'Os dois colocaram o mesmo valor.';
   if (Math.abs(fe - metade) >= 0.01) {
     acerto = fe > metade
-      ? `A ValencaCosta deve ${brl(fe - metade)} ao Felipe para igualar.`
-      : `Felipe deve ${brl(pa - metade)} à ValencaCosta para igualar.`;
+      ? `A VCosta deve ${brl(fe - metade)} ao Felipe para igualar.`
+      : `Felipe deve ${brl(pa - metade)} à VCosta para igualar.`;
   }
 
   let html = `
@@ -47,7 +47,7 @@ function render(d) {
       <div class="card"><div class="rot">Gasto até agora</div><div class="val">${brl(gastoTotal)}</div><div class="sub">todas as casas, pago + a pagar</div></div>
       <div class="card"><div class="rot">A pagar</div><div class="val ${aPagar > 0 ? 'neg' : ''}">${brl(aPagar)}</div><div class="sub">${d.a_pagar.length} lançamento(s)</div></div>
       <div class="card"><div class="rot">Resultado previsto (casas iniciadas)</div><div class="val ${resultadoAtivas < 0 ? 'neg' : ''}">${brl(resultadoAtivas)}</div><div class="sub">${brl(resultadoAtivas / 2)} para cada sócio</div></div>
-      <div class="card"><div class="rot">Aportes dos sócios</div><div class="val" style="font-size:16px">Felipe ${brl(fe)}<br>ValencaCosta ${brl(pa)}</div><div class="sub">${esc(acerto)}${d.aportes.sem_info ? ' Sem "quem pagou": ' + brl(d.aportes.sem_info) + '.' : ''}</div></div>
+      <div class="card"><div class="rot">Aportes dos sócios</div><div class="val" style="font-size:16px">Felipe ${brl(fe)}<br>VCosta ${brl(pa)}</div><div class="sub">${esc(acerto)}${d.aportes.sem_info ? ' Sem "quem pagou": ' + brl(d.aportes.sem_info) + '.' : ''}</div></div>
     </div>`;
 
   if (terrenoPendente > 0) {

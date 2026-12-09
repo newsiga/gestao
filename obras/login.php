@@ -32,7 +32,7 @@ if (esta_logado()) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GV Construções — Login</title>
-<link rel="stylesheet" href="obras.css">
+<link rel="stylesheet" href="obras.css?v=<?= filemtime(__DIR__ . '/obras.css') ?>">
 </head>
 <body class="login-body">
   <div class="login-box">
