@@ -195,7 +195,7 @@ CREATE TABLE apontamentos (
 CREATE TABLE chamado_historico (
     id INT AUTO_INCREMENT PRIMARY KEY,
     chamado_id INT NOT NULL,
-    campo ENUM('status','responsavel','servico','categoria','urgencia','cobrar_cliente') NOT NULL,
+    campo ENUM('status','responsavel','servico','categoria','urgencia','cobrar_cliente','apontamento') NOT NULL,
     valor_anterior VARCHAR(150) NULL,
     valor_novo VARCHAR(150) NULL,
     autor_id INT NULL,

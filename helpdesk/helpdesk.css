@@ -173,6 +173,34 @@ a.hoje .hoje-r { font-size: 13px; font-weight: 600; margin-top: 6px; }
 .tl-evento { align-items: center; font-size: 13px; color: #33434E; }
 .tl-ponto { width: 12px; height: 12px; margin: 0 auto; border-radius: 50%; background: #fff; border: 2px solid #9AA7B0; box-shadow: 0 0 0 4px var(--fundo); }
 
+/* Apontamento de horas */
+button.link.perigo { color: var(--erro); }
+.tk-apontar { margin: 0 18px; display: flex; flex-direction: column; gap: 10px; }
+.tk-apontar fieldset { border: 1px solid var(--borda); border-radius: 10px; padding: 12px 14px; margin: 0; background: #F8FAFB; min-width: 0; }
+.ap-campos { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; }
+.ap-campos label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--suave); }
+.ap-campos input, .ap-campos select { font: inherit; font-size: 14px; color: var(--texto); padding: 8px 10px; border: 1px solid #C5D0D6; border-radius: 8px; min-height: 42px; background: #fff; }
+.ap-campos .ap-tipo { flex: 1 1 160px; }
+.ap-dur { font-weight: 700; color: var(--primaria); min-height: 42px; display: flex; align-items: center; }
+.ap-dur.erro { color: var(--erro); font-weight: 600; font-size: 13px; }
+.ap-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ap-lista li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; }
+.ap-lista li .link { margin-left: auto; font-size: 13px; }
+.ap-form { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--borda); }
+.ap-form-tit { font-size: 13px; font-weight: 600; }
+.ap-form-bot { display: flex; justify-content: flex-end; gap: 8px; }
+.tl-dir { display: flex; align-items: center; gap: 10px; }
+.tl-relogio { background: none; border: 1px solid transparent; border-radius: 8px; width: 36px; height: 36px; font-size: 17px; cursor: pointer; color: var(--suave); }
+.tl-relogio:hover { background: #fff; border-color: var(--borda); }
+.tl-horas { padding: 10px 18px 12px; border-top: 1px solid var(--linha); background: #F8FAFB; }
+.tl-card.interna .tl-horas { background: #FFFBEF; }
+.tk-horas h2 { margin: 0; }
+.tk-horas > .tk-rot-linha { margin-bottom: 10px; }
+.tk-porcons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.tk-porcons li { display: flex; justify-content: space-between; gap: 8px; }
+.tk-porcons li.total { border-top: 1px solid var(--linha); padding-top: 8px; margin-top: 2px; }
+.tk-horas .ap-campos label { flex: 1 1 120px; }
+
 @media (max-width: 980px) {
   .tk-grade { grid-template-columns: minmax(0, 1fr); }
   .tk-dica { margin-left: 0; width: 100%; padding: 0 12px 10px; }

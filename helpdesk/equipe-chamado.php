@@ -14,10 +14,66 @@ const ehAdmin = <?= eh_admin() ? 'true' : 'false' ?>;
 const euId = <?= (int) usuario()['id'] ?>;
 let dados = null, op = null;
 let interna = false;
+let apontar = false;        // bloco de apontamento aberto no campo de resposta
+let formApAberto = null;    // id da ação com o formulário de apontamento aberto, ou 'avulso'
 const ver = { publicas: true, internas: true, historico: false };
 
+/* ---------- Apontamento de horas ---------- */
+const dois = n => String(n).padStart(2, '0');
+function hojeIso() { const d = new Date(); return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`; }
+function agoraHm() { const d = new Date(); return `${dois(d.getHours())}:${dois(d.getMinutes())}`; }
+function fmtMin(m) { m = Number(m) || 0; return Math.floor(m / 60) + 'h' + dois(m % 60); }
+function duracao(ini, fim) {
+  if (!/^\d\d:\d\d$/.test(ini || '') || !/^\d\d:\d\d$/.test(fim || '')) return null;
+  const [h1, m1] = ini.split(':').map(Number), [h2, m2] = fim.split(':').map(Number);
+  return (h2 * 60 + m2) - (h1 * 60 + m1);
+}
+
+function camposAp(pref) {
+  if (!op.tipos_hora.length) {
+    return `<div class="aviso erro">Nenhum tipo de hora cadastrado. ${ehAdmin ? 'Cadastre em <a href="admin-cadastros.php">Cadastros › Tipos de hora</a>.' : 'Peça ao administrador para cadastrar.'}</div>`;
+  }
+  const ultimo = localStorage.getItem('hd_tipo_hora');
+  const padrao = op.tipos_hora.some(t => String(t.id) === ultimo) ? ultimo : (op.tipos_hora.length === 1 ? op.tipos_hora[0].id : '');
+  return `<div class="ap-campos">
+    <label>Data<input type="date" name="${pref}data" value="${hojeIso()}" max="${hojeIso()}" required></label>
+    <label>Início<input type="time" name="${pref}inicio" required></label>
+    <label>Fim<input type="time" name="${pref}fim" value="${agoraHm()}" required></label>
+    <label class="ap-tipo">Tipo de hora<select name="${pref}tipo_hora_id" required>${opcoes(op.tipos_hora, padrao, 'Escolha')}</select></label>
+    <output class="ap-dur" aria-live="polite"></output>
+  </div>`;
+}
+
+function htmlListaAp(lista) {
+  if (!lista.length) return '';
+  return '<ul class="ap-lista">' + lista.map(ap => `<li>
+      <span class="ap-ic" aria-hidden="true">⏱</span>
+      <strong>${fmtMin(ap.minutos)}</strong>
+      <span>${dataHora(ap.data)} · ${String(ap.inicio || '').slice(0, 5)}–${String(ap.fim || '').slice(0, 5)}</span>
+      <span class="suave">${esc(ap.tipo_hora)} · ${esc(ap.consultor)}</span>
+      ${ehAdmin || Number(ap.consultor_id) === euId ? `<button type="button" class="link perigo" data-ap-excluir="${ap.id}">Excluir</button>` : ''}
+    </li>`).join('') + '</ul>';
+}
+
+function htmlFormAp(acaoId) {
+  return `<form class="ap-form" data-acao="${acaoId}">
+    <div class="ap-form-tit">Novo apontamento${acaoId === 'avulso' ? ' (sem ação)' : ''}</div>
+    ${camposAp('')}
+    ${op.tipos_hora.length ? `<div class="ap-form-bot"><button type="button" class="btn sec" data-ap-cancelar>Cancelar</button><button type="submit" class="btn">Salvar apontamento</button></div>` : ''}
+  </form>`;
+}
+
+function atualizarDuracao(caixa) {
+  const ini = caixa.querySelector('input[name$="inicio"]')?.value, fim = caixa.querySelector('input[name$="fim"]')?.value;
+  const out = caixa.querySelector('.ap-dur');
+  if (!out) return;
+  const m = duracao(ini, fim);
+  out.textContent = m === null ? '' : m > 0 ? '= ' + fmtMin(m) : 'Fim antes do início';
+  out.classList.toggle('erro', m !== null && m <= 0);
+}
+
 const STATUS_EQUIPE = { novo: 'Novo', em_atendimento: 'Em atendimento', aguardando: 'Aguardando » Retorno do cliente', resolvido: 'Resolvido', cancelado: 'Cancelado' };
-const NOMES_CAMPO = { status: 'Status', responsavel: 'Responsável', servico: 'Serviço', categoria: 'Categoria', urgencia: 'Urgência', cobrar_cliente: 'Cobrar do cliente' };
+const NOMES_CAMPO = { status: 'Status', responsavel: 'Responsável', servico: 'Serviço', categoria: 'Categoria', urgencia: 'Urgência', cobrar_cliente: 'Cobrar do cliente', apontamento: 'Apontamento' };
 
 function iniciais(nome) {
   const p = String(nome || '?').trim().split(/\s+/);
@@ -35,14 +91,26 @@ function htmlAcao(a, n) {
       <header class="tl-cab">
         <div><strong>${esc(a.autor || 'Sistema')}</strong> <span class="tl-data">${dataHora(a.criado_em)}</span>
           <div class="tl-tipo">${rotulo}${via ? ' · ' + via : ''}</div></div>
-        <span class="tl-num" title="Ação nº ${n}">${n}</span>
+        <div class="tl-dir">
+          ${a.da_equipe && dados.chamado.status !== 'cancelado' ? `<button type="button" class="tl-relogio" data-ap-acao="${a.id}" title="Apontar horas nesta ação" aria-label="Apontar horas na ação ${n}">⏱</button>` : ''}
+          <span class="tl-num" title="Ação nº ${n}">${n}</span>
+        </div>
       </header>
       <div class="tl-corpo">${a.texto_html}${htmlAnexos(a.anexos)}</div>
+      ${(() => { const aps = (dados.apontamentos || []).filter(ap => Number(ap.acao_id) === Number(a.id));
+                 return aps.length || formApAberto === a.id ? `<div class="tl-horas">${htmlListaAp(aps)}${formApAberto === a.id ? htmlFormAp(a.id) : ''}</div>` : ''; })()}
     </article>
   </div>`;
 }
 
 function htmlEvento(h) {
+  if (h.campo === 'apontamento') {
+    return `<div class="tl-item tl-evento">
+      <div class="tl-ponto" aria-hidden="true"></div>
+      <div><strong>${esc(h.motivo || 'Apontamento')}:</strong> ${esc(h.valor_novo || h.valor_anterior || '')}
+        <span class="suave"> · ${esc(h.autor)}, ${dataHora(h.criado_em)}</span></div>
+    </div>`;
+  }
   const de = h.valor_anterior ? ` alterado de <strong>${esc(h.valor_anterior)}</strong> para` : ' definido como';
   return `<div class="tl-item tl-evento">
     <div class="tl-ponto" aria-hidden="true"></div>
@@ -79,6 +147,12 @@ function render() {
   const c = dados.chamado;
   const totalMin = (dados.apontamentos || []).reduce((s, a) => s + Number(a.minutos), 0);
   const nInternas = dados.acoes.filter(a => !Number(a.publica)).length;
+  const somas = {};
+  (dados.apontamentos || []).forEach(ap => { somas[ap.consultor] = (somas[ap.consultor] || 0) + Number(ap.minutos); });
+  const porConsultor = Object.entries(somas).sort((a, b) => b[1] - a[1]);
+  const avulsos = (dados.apontamentos || []).filter(ap => !ap.acao_id);
+  const rascunho = document.getElementById('txtAcao')?.value || '';
+  const apAntes = [...document.querySelectorAll("#apCampos [name]")].map(e => [e.name, e.value]);
   const fechado = c.status === 'fechado';
   document.getElementById('conteudo').innerHTML = `
     <div class="tk-barra">
@@ -125,8 +199,15 @@ function render() {
           <div><dt>Aberto em</dt><dd>${dataHora(c.criado_em)}</dd></div>
           <div><dt>Última ação</dt><dd>${dataHora(c.ultima_acao_em || c.criado_em)}</dd></div>
           <div><dt>Ações</dt><dd>${dados.acoes.length}${nInternas ? ` (${nInternas} interna${nInternas > 1 ? 's' : ''})` : ''}</dd></div>
-          <div><dt>Horas apontadas</dt><dd>${(totalMin / 60).toFixed(2).replace('.', ',')} h</dd></div>
         </dl></div>
+        <div class="cartao tk-horas">
+          <div class="tk-rot-linha"><h2>Horas</h2>${c.status !== 'cancelado' ? '<button type="button" class="link" data-ap-acao="avulso">+ Apontar sem ação</button>' : ''}</div>
+          ${porConsultor.length ? `<ul class="tk-porcons">${porConsultor.map(([nome, m]) => `<li><span>${esc(nome)}</span><strong>${fmtMin(m)}</strong></li>`).join('')}
+             <li class="total"><span>Total${Number(c.cobrar_cliente) ? '' : ' (fora da fatura)'}</span><strong>${fmtMin(totalMin)}</strong></li></ul>`
+             : '<div class="suave">Nenhuma hora apontada.</div>'}
+          ${avulsos.length ? `<div class="tk-rot" style="margin-top:12px">Sem ação vinculada</div>${htmlListaAp(avulsos)}` : ''}
+          ${formApAberto === 'avulso' ? htmlFormAp('avulso') : ''}
+        </div>
       </aside>
 
       <section class="tk-principal">
@@ -142,7 +223,11 @@ function render() {
             <span class="suave tk-dica">${interna ? 'Só a equipe vê. O cliente não recebe nada.' : 'O cliente vê no portal e recebe por e-mail.'}</span>
           </div>
           <label class="sr" for="txtAcao">Texto da ação</label>
-          <textarea id="txtAcao" name="texto" rows="5" required placeholder="${interna ? 'Anotação interna…' : 'Escreva a resposta ao cliente…'}"></textarea>
+          <textarea id="txtAcao" name="texto" rows="5" required placeholder="${interna ? 'Anotação interna…' : 'Escreva a resposta ao cliente…'}">${esc(rascunho)}</textarea>
+          <div class="tk-apontar">
+            <label class="check"><input type="checkbox" id="chkApontar" ${apontar ? 'checked' : ''}> <span>Apontar horas nesta ação</span></label>
+            <fieldset id="apCampos" class="${apontar ? '' : 'oculto'}" ${apontar ? '' : 'disabled'}><legend class="sr">Apontamento</legend>${camposAp('ap_')}</fieldset>
+          </div>
           <div class="tk-rodape">
             <label class="tk-anexar"><input type="file" id="arquivos" multiple aria-label="Anexar arquivos"><span aria-hidden="true">📎</span> <span id="nArquivos">Anexar arquivos</span></label>
             <div class="tk-enviar">
@@ -168,6 +253,9 @@ function render() {
         <div class="tl">${linhaDoTempo()}</div>
       </section>
     </div>`;
+  const fsAp = document.getElementById("apCampos");
+  if (fsAp) { apAntes.forEach(([n, v]) => { const el = fsAp.querySelector(`[name="${n}"]`); if (el) el.value = v; }); atualizarDuracao(fsAp); }
+  raiz.querySelectorAll(".ap-form").forEach(atualizarDuracao);
 }
 
 async function carregar() {
@@ -184,11 +272,23 @@ const msg = document.getElementById('msg');
 
 raiz.addEventListener('click', ev => {
   const t = ev.target;
-  if (t.dataset.tipo) {
-    const texto = document.getElementById('txtAcao')?.value || '';
-    interna = t.dataset.tipo === 'interna';
+  if (t.dataset.tipo) { interna = t.dataset.tipo === 'interna'; render(); return; }
+  const abrirAp = t.closest('[data-ap-acao]');
+  if (abrirAp) {
+    const alvo = abrirAp.dataset.apAcao === 'avulso' ? 'avulso' : Number(abrirAp.dataset.apAcao);
+    formApAberto = formApAberto === alvo ? null : alvo;
     render();
-    document.getElementById('txtAcao').value = texto;
+    raiz.querySelector('.ap-form input[name="inicio"]')?.focus();
+    return;
+  }
+  if (t.closest('[data-ap-cancelar]')) { formApAberto = null; render(); return; }
+  const excluir = t.closest('[data-ap-excluir]');
+  if (excluir) {
+    if (!confirm('Excluir este apontamento? A exclusão fica registrada no histórico do chamado.')) return;
+    excluir.disabled = true;
+    postar('excluir-apontamento.php', { id: excluir.dataset.apExcluir })
+      .then(() => { msg.classList.add('oculto'); return carregar(); })
+      .catch(e => { alerta(msg, e.message); excluir.disabled = false; });
     return;
   }
   if (t.id === 'btnParaMim') {
@@ -211,6 +311,14 @@ raiz.addEventListener('change', async ev => {
   } else if (t.dataset.ver) {
     ver[t.dataset.ver] = t.checked;
     document.querySelector('.tl').innerHTML = linhaDoTempo();
+  } else if (t.id === 'chkApontar') {
+    apontar = t.checked;
+    const fs = document.getElementById('apCampos');
+    fs.disabled = !apontar;
+    fs.classList.toggle('oculto', !apontar);
+    if (apontar) { atualizarDuracao(fs); fs.querySelector('input[name="ap_inicio"]')?.focus(); }
+  } else if (t.name && /tipo_hora_id$/.test(t.name) && t.value) {
+    localStorage.setItem('hd_tipo_hora', t.value);
   } else if (t.id === 'arquivos') {
     const n = t.files.length;
     document.getElementById('nArquivos').textContent = n ? `${n} arquivo${n > 1 ? 's' : ''} selecionado${n > 1 ? 's' : ''}` : 'Anexar arquivos';
@@ -226,6 +334,11 @@ raiz.addEventListener('change', async ev => {
   }
 });
 
+raiz.addEventListener('input', ev => {
+  const caixa = ev.target.closest('.ap-campos');
+  if (caixa) atualizarDuracao(caixa);
+});
+
 raiz.addEventListener('submit', async ev => {
   ev.preventDefault();
   const form = ev.target;
@@ -233,10 +346,25 @@ raiz.addEventListener('submit', async ev => {
   if (botao) { botao.disabled = true; botao.dataset.txt = botao.textContent; botao.textContent = 'Salvando…'; }
   try {
     if (form.id === 'formAcao') {
-      await postar('salvar-acao.php', {
+      const campos = {
         chamado_id: id, texto: form.texto.value, publica: interna ? 0 : 1,
         novo_status: form.novo_status.value, arquivos: [...document.getElementById('arquivos').files],
+      };
+      if (apontar) {
+        const f = new FormData(form);
+        Object.assign(campos, { apontar: 1, ap_data: f.get('ap_data'), ap_inicio: f.get('ap_inicio'), ap_fim: f.get('ap_fim'), ap_tipo_hora_id: f.get('ap_tipo_hora_id') });
+      }
+      await postar('salvar-acao.php', campos);
+      form.texto.value = '';
+      apontar = false;
+      document.getElementById('apCampos')?.remove();   // o próximo apontamento começa com data e hora novas
+    } else if (form.classList.contains('ap-form')) {
+      const f = new FormData(form);
+      await postar('salvar-apontamento.php', {
+        chamado_id: id, acao_id: form.dataset.acao === 'avulso' ? '' : form.dataset.acao,
+        data: f.get('data'), inicio: f.get('inicio'), fim: f.get('fim'), tipo_hora_id: f.get('tipo_hora_id'),
       });
+      formApAberto = null;
     } else if (form.id === 'formClass') {
       const f = new FormData(form);
       const campos = { chamado_id: id, servico_id: f.get('servico_id'), categoria_id: f.get('categoria_id'), urgencia: f.get('urgencia'),

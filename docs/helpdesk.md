@@ -129,10 +129,31 @@ Prazos: a definir com a equipe.
 | `admin-cadastros.php` | Usuários, empresas, departamentos, equipes, serviços, categorias, tipos de hora e parâmetros |
 | `listar-*`, `salvar-*`, `atualizar-chamado.php`, `chamado-dados.php`, `painel-dados.php`, `responder-resolucao.php` | Endpoints JSON |
 | `anexos.php`, `baixar-anexo.php` | Upload e download protegido dos anexos |
+| `apontamentos.php`, `salvar-apontamento.php`, `excluir-apontamento.php` | Apontamento de horas (fase 2) |
+| `cron-status.php` | Prazos automáticos de status (fase 2), só pela linha de comando |
 
 O texto das ações é gravado como HTML gerado pelo sistema (texto escapado, quebras em `<br>`). Na migração, o HTML vindo do Movidesk precisa ser higienizado antes de gravar.
 
-Pendente para as próximas fases: apontamento de horas e cron de prazos (fase 2); e-mails, webhook de entrada, links de Concordo / Não concordo e recuperação de senha (fase 3); cadastro de avisos do mural.
+## Apontamento de horas (fase 2)
+
+Base da fatura (CRM) e do pagamento dos consultores, por isso as regras são rígidas:
+
+- Cada apontamento tem data, início, fim e tipo de hora. A duração é calculada (fim − início). Passou da meia-noite: dois apontamentos.
+- A data não pode ser futura.
+- O consultor não pode ter dois apontamentos que se sobrepõem, em nenhum chamado. O sistema recusa e diz em qual chamado está o outro.
+- O apontamento é sempre de quem está logado. Ele pode ser feito junto com a ação ("Apontar horas nesta ação"), depois pelo relógio de qualquer ação da equipe, ou sem ação, pela lateral.
+- O consultor exclui só os próprios apontamentos; o admin exclui qualquer um. Não há edição: exclui e lança de novo.
+- Inclusão e exclusão vão para o histórico do chamado (campo `apontamento`), visível só para a equipe.
+- O nome do tipo de hora precisa ser igual ao do Movidesk (`workTypeName`), porque o CRM usa esse nome na franquia e na taxa por tipo de hora.
+- Chamado cancelado não recebe apontamento.
+
+Migração do banco: `docs/helpdesk-migracao-002.sql` (acrescenta `apontamento` ao campo do histórico).
+
+## Prazos automáticos (fase 2)
+
+`cron-status.php` roda de hora em hora pelo cron da Hostgator e aplica as duas regras de prazo da tabela de status, com os dias de `prazo_aguardando_dias` e `prazo_fechamento_dias` (dias corridos; 0 desliga a regra). Cada chamado é relido com trava antes de mudar, para não atropelar uma resposta do cliente que chegou no meio. O autor no histórico é "Sistema". Com `--simular`, só lista o que faria.
+
+Pendente para as próximas fases: e-mails, webhook de entrada, links de Concordo / Não concordo e recuperação de senha (fase 3); cadastro de avisos do mural.
 
 ## Instalação da homologação (uma vez)
 
@@ -151,6 +172,10 @@ Pendente para as próximas fases: apontamento de horas e cron de prazos (fase 2)
    Os demais usuários são criados pela tela Cadastros.
 4. **Subdomínio:** no cPanel, criar `helpdesk.newsiga.com.br` com raiz em `~/repos/gestao/helpdesk`. No Cloudflare, registro `A` `helpdesk` → `108.167.188.154`, só DNS, sem proxy (mesmo modelo de `obras`). O AutoSSL emite o certificado.
 5. **Deploy:** o código fica no `main`. Depois de cada push, rodar o `git pull` de sempre (ver `docs/deploy.md`).
-6. **Limite de upload:** conferir se `upload_max_filesize` e `post_max_size` do PHP comportam o `anexo_max_mb` (20 MB). Se não, ajustar em *Selecionar versão do PHP* › *Opções* no cPanel.
+6. **Fase 2 (uma vez):**
+   1. *phpMyAdmin* › banco `hgnew010_helpdesk` › aba *SQL* › colar `docs/helpdesk-migracao-002.sql` › *Executar*.
+   2. *Cadastros › Tipos de hora*: cadastrar os tipos com o mesmo nome do Movidesk.
+   3. cPanel › *Cron Jobs*, a cada hora (minuto 0): `php /home/hgnew010/repos/gestao/helpdesk/cron-status.php >> /home/hgnew010/helpdesk-cron.log 2>&1`. Antes, rodar uma vez no Terminal com `--simular` para ver o que ele faria.
+7. **Limite de upload:** conferir se `upload_max_filesize` e `post_max_size` do PHP comportam o `anexo_max_mb` (20 MB). Se não, ajustar em *Selecionar versão do PHP* › *Opções* no cPanel.
 
 **Antes da produção:** apagar os chamados de teste da homologação, porque a migração traz os chamados do Movidesk com o número original e o `AUTO_INCREMENT` precisa partir do maior número migrado + 1.

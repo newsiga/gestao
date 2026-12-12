@@ -80,7 +80,7 @@ try {
           'pode_responder' => !in_array($chamado['status'], ['fechado', 'cancelado'], true)];
 
     if ($equipe) {
-        $st = $db->prepare('SELECT ap.id, ap.acao_id, ap.data, ap.inicio, ap.fim, ap.minutos, t.nome AS tipo_hora, u.nome AS consultor
+        $st = $db->prepare('SELECT ap.id, ap.acao_id, ap.data, ap.inicio, ap.fim, ap.minutos, ap.consultor_id, t.nome AS tipo_hora, u.nome AS consultor
                             FROM apontamentos ap JOIN tipos_hora t ON t.id = ap.tipo_hora_id JOIN usuarios u ON u.id = ap.consultor_id
                             WHERE ap.chamado_id = ? ORDER BY ap.data, ap.inicio, ap.id');
         $st->execute([$id]);
