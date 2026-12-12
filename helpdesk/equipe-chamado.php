@@ -6,6 +6,7 @@ require_login('equipe');
 topo('Atendimento', 'tickets');
 ?>
 <div id="msg" class="oculto"></div>
+<div id="avisoSalvo" class="sr" aria-live="polite"></div>
 <div id="conteudo"><div class="vazio">Carregando…</div></div>
 
 <script>
@@ -127,6 +128,38 @@ function marcarFaltando(falta) {
   Object.keys(CAMPOS_CLASS).forEach(k => form.elements[k]?.closest('.campo')?.classList.toggle('falta', falta.includes(k)));
 }
 
+/* Triagem sem botão: cada campo da classificação é salvo assim que muda (Felipe, 12/12/2026).
+   As gravações vão em fila, para não se atropelarem. */
+let filaClass = Promise.resolve();
+function salvarClassificacao(nomes, el) {
+  const form = document.getElementById('formClass');
+  const todos = camposClassificacao();
+  const campos = {};
+  nomes.forEach(k => { campos[k] = todos[k]; });
+  filaClass = filaClass.then(async () => {
+    form.querySelector(':scope > .form-erro')?.remove();
+    try {
+      await postar('atualizar-chamado.php', { chamado_id: id, ...campos });
+      Object.entries(campos).forEach(([k, v]) => { dados.chamado[k] = v === '' ? null : v; });
+      atualizarAvisosClassificacao();
+      const caixa = el?.closest('.campo, .check');
+      if (caixa) { caixa.classList.remove('salvo'); void caixa.offsetWidth; caixa.classList.add('salvo'); setTimeout(() => caixa.classList.remove('salvo'), 1700); }
+      document.getElementById('avisoSalvo').textContent = nomes.map(k => CAMPOS_CLASS[k] || 'Cobrança').join(' e ') + ' salvo.';
+    } catch (e) {
+      erroNoForm(form, e.message);
+    }
+  });
+}
+
+/* Atualiza destaques e avisos de "não classificado" sem redesenhar a tela (preserva texto e anexos da resposta). */
+function atualizarAvisosClassificacao() {
+  const falta = faltaClassificar(dados.chamado);
+  marcarFaltando(falta);
+  if (!falta.length) { document.getElementById('alertaClass')?.remove(); document.getElementById('bloqueioClass')?.remove(); return; }
+  const b = document.getElementById('bloqueioClass');
+  if (b) b.querySelector('strong').textContent = falta.map(k => CAMPOS_CLASS[k]).join(', ');
+}
+
 /* Depois de redesenhar a tela, devolve à lateral o que o consultor já tinha escolhido sem salvar. */
 function restaurarClassificacao(antes) {
   if (!antes) return;
@@ -213,8 +246,10 @@ function render() {
         <strong>#${c.id}</strong>
       </nav>
       <label class="tk-status ${esc(c.status)}"><span class="sr">Status do ticket</span>
-        <select id="selStatusTopo" ${editavel ? '' : 'disabled'}>
-          ${editavel ? opcoesMapa(STATUS_EQUIPE, c.status) : `<option selected>${esc(c.status_rotulo)}</option>`}
+        <select id="selStatusTopo" ${editavel || c.status === 'resolvido' ? '' : 'disabled'}>
+          ${editavel ? opcoesMapa(STATUS_EQUIPE, c.status)
+            : c.status === 'resolvido' ? '<option value="resolvido" selected>Resolvido</option><option value="em_atendimento">Reabrir (Em atendimento)</option>'
+            : `<option selected>${esc(c.status_rotulo)}</option>`}
         </select>
       </label>
     </div>
@@ -232,7 +267,7 @@ function render() {
           </div>
           ${dados.copias.length ? `<div class="tk-bloco"><div class="tk-rot">Em cópia</div><div class="tk-copias">${dados.copias.map(esc).join('<br>')}</div></div>` : ''}
           <fieldset class="tk-campos" ${editavel ? '' : 'disabled'}><legend class="sr">Classificação</legend>
-          ${editavel && bloqueado ? `<div class="tk-alerta" role="status"><strong>Ticket não classificado.</strong> Preencha os campos em destaque: eles são salvos ao clicar em Enviar.</div>` : ''}
+          ${editavel && bloqueado ? `<div class="tk-alerta" id="alertaClass" role="status"><strong>Ticket não classificado.</strong> Preencha os campos em destaque. Cada campo é salvo assim que você escolhe.</div>` : ''}
           <label class="campo${cls('servico_id')}">Serviço<select name="servico_id">${opcoes(op.servicos, c.servico_id, '—')}</select></label>
           <div class="tk-par">
             <label class="campo${cls('categoria_id')}">Categoria<select name="categoria_id">${opcoes(op.categorias, c.categoria_id, '—')}</select></label>
@@ -273,7 +308,7 @@ function render() {
             <button type="button" role="tab" data-tipo="interna" aria-selected="${interna}" class="${interna ? 'ativa' : ''}">Interna</button>
             <span class="suave tk-dica">${interna ? 'Só a equipe vê. O cliente não recebe nada.' : 'O cliente vê no portal e recebe por e-mail.'}</span>
           </div>
-          ${bloqueado ? `<div class="tk-bloqueio" role="status">Ticket ainda não classificado. Preencha na lateral <strong>${esc(nomesFalta)}</strong>: a classificação é salva junto com esta ação.</div>` : ''}
+          ${bloqueado ? `<div class="tk-bloqueio" id="bloqueioClass" role="status">Ticket ainda não classificado. Preencha na lateral: <strong>${esc(nomesFalta)}</strong>.</div>` : ''}
           <label class="sr" for="txtAcao">Texto da ação</label>
           <textarea id="txtAcao" name="texto" rows="5" required placeholder="${interna ? 'Anotação interna…' : 'Escreva a resposta ao cliente…'}">${esc(rascunho)}</textarea>
           <div class="tk-apontar">
@@ -292,7 +327,7 @@ function render() {
               <button type="submit" class="btn">Enviar</button>
             </div>
           </div>
-        </form>` : `<div class="cartao tk-travado"><strong>Ticket ${esc(c.status_rotulo.toLowerCase())}.</strong> Não aceita mais ações, apontamentos nem alterações.${c.status === 'resolvido' ? ' Se o cliente responder ou não concordar com a resolução, o ticket volta para Em atendimento.' : ''}</div>`}
+        </form>` : `<div class="cartao tk-travado"><strong>Ticket ${esc(c.status_rotulo.toLowerCase())}.</strong> Não aceita mais ações, apontamentos nem alterações.${c.status === 'resolvido' ? ' Para continuar o atendimento, reabra pelo status no topo. Se o cliente responder ou não concordar com a resolução, o ticket também volta para Em atendimento.' : c.status === 'fechado' ? ' Ticket fechado não pode ser reaberto: o cliente deve abrir um novo chamado.' : ''}</div>`}
 
         <div class="tk-visualizar" role="group" aria-label="Visualizar">
           <span>Visualizar:</span>
@@ -352,6 +387,7 @@ raiz.addEventListener('click', ev => {
     const resp = document.getElementById('selResp');
     resp.innerHTML = opcoes(consultoresDaEquipe(selEquipe.value), euId, 'Não atribuído');
     resp.value = String(euId);
+    salvarClassificacao(['equipe_id', 'responsavel_id'], resp);
   }
 });
 
@@ -360,6 +396,9 @@ raiz.addEventListener('change', async ev => {
   if (t.id === 'selEquipe') {
     const resp = document.getElementById('selResp');
     resp.innerHTML = opcoes(consultoresDaEquipe(t.value), resp.value, 'Não atribuído');
+    salvarClassificacao(['equipe_id', 'responsavel_id'], t);   // o responsável pode ter saído da lista
+  } else if (t.form?.id === 'formClass' && (CAMPOS_CLASS[t.name] || t.name === 'cobrar_cliente')) {
+    salvarClassificacao([t.name], t);
   } else if (t.dataset.ver) {
     ver[t.dataset.ver] = t.checked;
     document.querySelector('.tl').innerHTML = linhaDoTempo();
@@ -370,6 +409,13 @@ raiz.addEventListener('change', async ev => {
     document.getElementById('nArquivos').textContent = n ? `${n} arquivo${n > 1 ? 's' : ''} selecionado${n > 1 ? 's' : ''}` : 'Anexar arquivos';
   } else if (t.id === 'selStatusTopo') {
     const novo = t.value;
+    if (dados.chamado.status === 'resolvido') {
+      if (!confirm('Reabrir este ticket? Ele volta para Em atendimento.')) { t.value = 'resolvido'; return; }
+      t.disabled = true;
+      try { await postar('atualizar-chamado.php', { chamado_id: id, status: 'em_atendimento' }); msg.classList.add('oculto'); await carregar(); }
+      catch (e) { alerta(msg, e.message); t.value = 'resolvido'; t.disabled = false; }
+      return;
+    }
     if (novo === 'cancelado' && !confirm('Cancelar este chamado?')) { t.value = dados.chamado.status; return; }
     if (['aguardando', 'resolvido'].includes(novo) && !confirm(`Mudar para "${STATUS_EQUIPE[novo]}" sem escrever ao cliente?\n\nPara avisar o cliente, escreva uma ação pública e escolha o status em "Status depois".`)) {
       t.value = dados.chamado.status; return;

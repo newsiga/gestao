@@ -139,9 +139,9 @@ O texto das ações é gravado como HTML gerado pelo sistema (texto escapado, qu
 
 A equipe só registra ação, apontamento ou muda o status de um chamado com **serviço, categoria, urgência, equipe e responsável** preenchidos (decisão do Felipe, 12/12/2026). A exceção é Cancelar, para descartar chamado aberto por engano. A regra vale no servidor (`exigir_classificado()` em `comum.php`). A resposta do cliente não depende disso.
 
-O **Enviar** da ação grava a classificação da lateral junto (`classificacao.php`) e valida os cinco campos, como valida o horário. Não há botão Salvar classificação (Felipe, 12/12/2026); a mudança de status pelo topo também leva a classificação junto.
+O **Enviar** da ação grava a classificação da lateral junto (`classificacao.php`) e valida os cinco campos, como valida o horário. Para a triagem (só atribuir, sem escrever), **cada campo da lateral é salvo assim que muda**, sem botão, com um "✓ Salvo" no campo (Felipe, 12/12/2026). Na fase 3, o e-mail "consultor responsável" deve sair da fila com alguns minutos de espera, para que uma troca rápida de responsável não dispare e-mails em sequência.
 
-**Ticket travado:** a equipe só age (ação, apontamento, exclusão de apontamento, classificação, status) em chamado Novo, Em atendimento ou Aguardando (`exigir_editavel()` em `comum.php`). Em Resolvido, Fechado e Cancelado a tela fica cinza. A resposta do cliente ou o Não concordo em Resolvido reabrem o chamado como antes.
+**Ticket travado:** a equipe só age (ação, apontamento, exclusão de apontamento, classificação, status) em chamado Novo, Em atendimento ou Aguardando (`exigir_editavel()` em `comum.php`). Em Resolvido, Fechado e Cancelado a tela fica cinza. A resposta do cliente ou o Não concordo em Resolvido reabrem o chamado como antes. **Reabrir pela equipe:** consultor e admin reabrem um chamado **Resolvido** pelo status do topo (volta para Em atendimento, histórico "Reaberto pela equipe"). **Fechado e Cancelado ninguém reabre** (regra do Movidesk).
 
 **Informação comercial** (cobrar do cliente, contrato) só aparece e só é enviada ao administrador. Mudança de classificação **não vai para o histórico** (Felipe, 12/12/2026); o histórico guarda status, apontamentos, cobrança do cliente e, na fase 3, os disparos de e-mail.
 
