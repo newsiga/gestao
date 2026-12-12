@@ -112,3 +112,27 @@ function gravar_anexos(PDO $db, int $acaoId, array $lista): void
         $ins->execute([$acaoId, $a['nome'], $arquivo, $a['mime'], $a['tam']]);
     }
 }
+
+/**
+ * Grava um anexo que chegou como conteúdo (e-mail recebido pelo Postmark), não por upload.
+ * Lança InvalidArgumentException se o tipo não for aceito ou passar do limite.
+ */
+function gravar_anexo_conteudo(PDO $db, int $acaoId, string $nome, string $conteudo, int $inline = 0): void
+{
+    $maxBytes = (int) parametro('anexo_max_mb', '20') * 1024 * 1024;
+    if (strlen($conteudo) > $maxBytes) throw new InvalidArgumentException("\"$nome\" passa de " . parametro('anexo_max_mb', '20') . ' MB.');
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->buffer($conteudo) ?: 'application/octet-stream';
+    if (!isset(ANEXO_TIPOS[$mime])) throw new InvalidArgumentException("Tipo de arquivo não aceito: \"$nome\".");
+
+    $mes = date('Y-m');
+    $dir = pasta_anexos() . '/' . $mes;
+    if (!is_dir($dir) && !mkdir($dir, 0750, true) && !is_dir($dir)) {
+        throw new RuntimeException('Não foi possível criar a pasta do mês.');
+    }
+    $arquivo = $mes . '/' . bin2hex(random_bytes(16)) . '.' . ANEXO_TIPOS[$mime];
+    if (file_put_contents(pasta_anexos() . '/' . $arquivo, $conteudo) === false) {
+        throw new RuntimeException('Não foi possível gravar "' . $nome . '" no servidor.');
+    }
+    $db->prepare('INSERT INTO anexos (acao_id, nome_original, arquivo, mime, tamanho, inline) VALUES (?,?,?,?,?,?)')
+       ->execute([$acaoId, mb_substr(basename($nome), 0, 200) ?: 'arquivo', $arquivo, $mime, strlen($conteudo), $inline]);
+}

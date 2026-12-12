@@ -68,9 +68,13 @@ function formUsuario(u = {}) {
       <label class="check"><input type="checkbox" name="ve_chamados_empresa" value="1" ${Number(u.ve_chamados_empresa) ? 'checked' : ''}><span>Vê todos os chamados da empresa</span></label>
     </div>
     <div class="grade-campos" style="align-items:end">
-      <label class="campo">Senha <span class="ajuda">${u.id ? 'Em branco mantém a atual. ' : ''}Mínimo 10 caracteres.</span><input type="password" name="senha" autocomplete="new-password"></label>
+      <label class="campo">Senha <span class="ajuda">${u.id ? 'Em branco mantém a atual. ' : 'Opcional: pode deixar em branco e enviar o link de acesso. '}Mínimo 10 caracteres.</span><input type="password" name="senha" autocomplete="new-password"></label>
       <div style="display:flex;gap:8px"><button class="btn" type="submit">${u.id ? 'Salvar' : 'Incluir'}</button>${u.id ? '<button class="btn sec" type="button" id="limpar">Novo</button><button class="btn perigo" type="button" id="excluir">Excluir</button>' : ''}</div>
     </div>
+    ${u.id && u.status === 'ativo' ? `<div class="enviar-acesso">
+      <button class="btn sec" type="button" id="enviarAcesso">✉ Enviar link de acesso</button>
+      <span class="suave mini">${Number(u.tem_senha) ? 'O usuário cria uma nova senha pelo link (vale 72 h).' : 'Usuário ainda sem senha: o link permite criar a senha (vale 72 h).'}</span>
+    </div>` : ''}
   </form>`;
 }
 
@@ -165,8 +169,16 @@ document.getElementById('lista').addEventListener('click', async ev => {
   }
 });
 
-document.getElementById('formBox').addEventListener('click', ev => {
+document.getElementById('formBox').addEventListener('click', async ev => {
   if (ev.target.id === 'limpar') document.getElementById('formBox').innerHTML = formDaAba();
+  if (ev.target.id === 'enviarAcesso') {
+    const form = document.getElementById('form');
+    if (!confirm('Enviar o link de acesso para ' + form.querySelector('[name=email]').value + '?')) return;
+    ev.target.disabled = true;
+    try { const r = await postar('enviar-acesso.php', { usuario_id: form.querySelector('[name=id]').value }); alerta(msg, r.mensagem, r.modo === 'desligado' ? 'info' : 'verde'); }
+    catch (e) { alerta(msg, e.message); }
+    ev.target.disabled = false;
+  }
 });
 
 document.getElementById('formBox').addEventListener('change', ev => {

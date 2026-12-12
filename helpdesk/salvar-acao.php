@@ -17,6 +17,7 @@ require_once __DIR__ . '/api.php';
 require_once __DIR__ . '/anexos.php';
 require_once __DIR__ . '/apontamentos.php';
 require_once __DIR__ . '/classificacao.php';
+require_once __DIR__ . '/email.php';
 exigir_post();
 
 $u = usuario();
@@ -69,13 +70,15 @@ try {
         if (aguarda_cliente($chamado) || $chamado['status'] === 'resolvido') {
             mudar_status($chamado, 'em_atendimento', null, (int) $u['id'], 'Resposta do cliente');
         }
-    } elseif ($novoStatus) {
-        aplicar_status_equipe($chamado, $novoStatus, (int) $u['id']);
+    } else {
+        $token = $novoStatus ? aplicar_status_equipe($chamado, $novoStatus, (int) $u['id']) : null;
+        // Ação pública da equipe vai por e-mail: a de resolução com Concordo / Não concordo, as outras como interação
+        if ($token) notificar_resolvido($db, (int) $chamado['id'], $publica ? $acaoId : null, (int) $u['id'], $token);
+        elseif ($publica) notificar_interacao($db, (int) $chamado['id'], $acaoId, (int) $u['id']);
     }
     tocar_chamado((int) $chamado['id']);
     $db->commit();
 
-    // Fase 3: ação pública da equipe enfileira o e-mail da interação (ou o de resolução).
     responder(['sucesso' => true, 'acao_id' => $acaoId]);
 } catch (InvalidArgumentException $e) {
     if ($db->inTransaction()) $db->rollBack();

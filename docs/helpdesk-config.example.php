@@ -16,11 +16,19 @@ define('CRM_DB_NAME', 'hgnew010_crm');
 define('CRM_DB_USER', 'hgnew010_crm_leitura');
 define('CRM_DB_PASS', 'troque-esta-senha');
 
-// Postmark
+// E-mail (fase 3). EMAIL_MODO:
+//   'desligado' = nada é enviado; os e-mails ficam em E-mails › Enviados só para conferência (padrão)
+//   'teste'     = TODOS os e-mails vão para EMAIL_TESTE_PARA; nenhum cliente recebe nada
+//   'producao'  = envia para os destinatários reais
+define('EMAIL_MODO', 'desligado');
+define('EMAIL_TESTE_PARA', 'seu-email-de-teste@exemplo.com');
+// Postmark: Server API token (Servers › <servidor> › API Tokens)
 define('POSTMARK_SERVER_TOKEN', 'troque-este-token');
 define('EMAIL_REMETENTE', 'Newsiga Suporte <suporte@newsiga.com.br>');
-define('EMAIL_DOMINIO_RESPOSTA', 'helpdesk.newsiga.com.br'); // definido na fase 3
-// Usuário e senha que o Postmark usa para chamar o webhook de entrada
+// Domínio das respostas (chamado-<id>-<código>@domínio). O MX dele aponta para inbound.postmarkapp.com
+define('EMAIL_DOMINIO_RESPOSTA', 'helpdesk.newsiga.com.br');
+// Senha do webhook de entrada. URL no Postmark: https://helpdesk.newsiga.com.br/webhook-email.php?chave=<WEBHOOK_SENHA>
+// Gerar: php -r 'echo bin2hex(random_bytes(20)), PHP_EOL;'
 define('WEBHOOK_USUARIO', 'postmark');
 define('WEBHOOK_SENHA', 'troque-esta-senha');
 

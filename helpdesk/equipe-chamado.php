@@ -75,7 +75,7 @@ function atualizarDuracao(caixa) {
 }
 
 const STATUS_EQUIPE = { novo: 'Novo', em_atendimento: 'Em atendimento', aguardando: 'Aguardando » Retorno do cliente', aguardando_totvs: 'Aguardando » Chamado TOTVS', resolvido: 'Resolvido', cancelado: 'Cancelado' };
-const NOMES_CAMPO = { status: 'Status', responsavel: 'Responsável', servico: 'Serviço', categoria: 'Categoria', urgencia: 'Urgência', cobrar_cliente: 'Cobrar do cliente', apontamento: 'Apontamento' };
+const NOMES_CAMPO = { status: 'Status', responsavel: 'Responsável', servico: 'Serviço', categoria: 'Categoria', urgencia: 'Urgência', cobrar_cliente: 'Cobrar do cliente', apontamento: 'Apontamento', email: 'E-mail' };
 
 function iniciais(nome) {
   const p = String(nome || '?').trim().split(/\s+/);
@@ -188,6 +188,14 @@ function htmlEvento(h) {
       <div class="tl-ponto" aria-hidden="true"></div>
       <div><strong>${esc(h.motivo || 'Apontamento')}:</strong> ${esc(h.valor_novo || h.valor_anterior || '')}
         <span class="suave"> · ${esc(h.autor)}, ${dataHora(h.criado_em)}</span></div>
+    </div>`;
+  }
+  if (h.campo === 'email') {
+    const falhou = /^FALHOU/.test(h.motivo || '');
+    return `<div class="tl-item tl-evento ev-email${falhou ? ' falhou' : ''}">
+      <div class="tl-ponto" aria-hidden="true"></div>
+      <div><strong>✉ E-mail «${esc(h.valor_novo || '')}»</strong>${h.motivo ? ' · ' + esc(h.motivo) : ''}
+        <span class="suave"> · ${dataHora(h.criado_em)}</span></div>
     </div>`;
   }
   const de = h.valor_anterior ? ` alterado de <strong>${esc(h.valor_anterior)}</strong> para` : ' definido como';

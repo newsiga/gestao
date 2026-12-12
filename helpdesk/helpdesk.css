@@ -419,3 +419,36 @@ button.link.perigo { color: var(--erro); }
 .ranking .avatar { width: 28px; height: 28px; font-size: 11px; }
 .rk-pos { font-weight: 700; color: var(--suave); }
 .rk-pos.top { color: #1F5C3F; }
+
+/* Páginas públicas (resolução pelo e-mail, senha) */
+.publica-box { max-width: 460px; }
+.publica-titulo { margin: 0; font-size: 20px; }
+.publica-form { display: flex; flex-direction: column; gap: 14px; }
+.publica-botoes { display: flex; gap: 10px; flex-wrap: wrap; }
+.publica-botoes .btn { flex: 1; }
+
+/* Tela E-mails (admin) */
+.tabela-box.sem-borda { border: 0; border-radius: 0 0 12px 12px; }
+.acoes-linha { white-space: nowrap; }
+.acoes-linha .btn-mini + .btn-mini { margin-left: 4px; }
+.chip-fila, .chip-rec { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #EEF1EE; color: #3d4a44; }
+.chip-fila.enviado, .chip-rec.processado { background: var(--resolv-bg); color: var(--resolv); }
+.chip-fila.erro, .chip-rec.em_revisao { background: #FBE9E5; color: var(--erro); }
+.chip-fila.pendente { background: #FFF4D6; color: #7A5A00; }
+.chip-fila.suspenso, .chip-fila.cancelado, .chip-rec.descartado { background: #F0F0EE; color: #6b756f; }
+.dlg-email { border: 0; border-radius: 14px; padding: 0; width: min(760px, 96vw); max-height: 90vh; box-shadow: 0 20px 60px rgba(12,42,35,.25); }
+.dlg-email::backdrop { background: rgba(12,42,35,.45); }
+.dlg-email .dlg-cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--borda); position: sticky; top: 0; background: #fff; }
+.dlg-email #dlgCorpo { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.email-meta { font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+.email-meta .erro-txt { color: var(--erro); }
+.email-previa { width: 100%; height: 60vh; border: 1px solid var(--borda); border-radius: 8px; background: #F3F4EF; }
+.email-texto { border-left: 3px solid var(--verde-medio); background: #F6F8F5; padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 14px; }
+.email-completo { white-space: pre-wrap; font-size: 12px; max-height: 260px; overflow: auto; background: #F6F8F5; padding: 10px; border-radius: 8px; }
+.form-revisao { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--borda); padding-top: 12px; }
+.form-revisao .campo { max-width: 220px; }
+.form-revisao .botoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.tl-evento.ev-email .tl-ponto { background: #6E8FB8; }
+.tl-evento.ev-email.falhou { color: var(--erro); }
+
+.enviar-acesso { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--borda); padding-top: 12px; }

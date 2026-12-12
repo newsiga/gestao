@@ -6,6 +6,7 @@
  */
 require_once __DIR__ . '/api.php';
 require_once __DIR__ . '/anexos.php';
+require_once __DIR__ . '/email.php';
 exigir_post();
 
 $u = usuario();
@@ -71,9 +72,10 @@ try {
 
     registrar_historico($chamadoId, 'status', null, 'Novo', (int) $u['id'], eh_equipe() ? 'Aberto pela equipe' : 'Aberto pelo portal');
     gravar_anexos($db, $acaoId, $arquivos);
+    // E-mail "chamado registrado" para solicitante e cópias (entra na fila, junto com o chamado)
+    notificar_registrado($db, $chamadoId, $acaoId);
     $db->commit();
 
-    // Fase 3: enfileirar o e-mail "chamado registrado" para solicitante e cópias.
     responder(['sucesso' => true, 'id' => $chamadoId]);
 } catch (Throwable $e) {
     if (isset($db) && $db->inTransaction()) $db->rollBack();

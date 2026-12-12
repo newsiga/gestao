@@ -66,7 +66,7 @@ try {
                         WHERE h.chamado_id = ?" . ($equipe
                             // Histórico só com o que importa: status, apontamentos, cobrança (e e-mails, fase 3).
                             // Mudança de classificação não aparece (Felipe, 12/12/2026).
-                            ? " AND h.campo IN ('status','apontamento','cobrar_cliente')"
+                            ? " AND h.campo IN ('status','apontamento','cobrar_cliente','email')"
                             : " AND h.campo IN ('status','responsavel')") . '
                         ORDER BY h.criado_em, h.id');
     $st->execute([$id]);

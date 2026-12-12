@@ -58,6 +58,8 @@ Toda mudança de status, responsável ou classificação grava uma linha em `cha
 
 ## E-mail
 
+Implementado na fase 3 (12/12/2026). Detalhes de funcionamento na seção "E-mail (fase 3)", mais abaixo.
+
 **Envio:** as telas só gravam em `fila_email`; o `cron-email.php` envia pela API do Postmark, com até 5 tentativas. Destinatários: solicitante + cópias. `Reply-To: chamado-<id>-<token_resposta>@<domínio de resposta>` e `[#<id>]` no assunto. E-mail de teste nunca vai para cliente real (ver `README.md`, seção 4).
 
 **Recebimento** (`webhook-email.php`, protegido por usuário e senha do webhook no Postmark):
@@ -115,7 +117,8 @@ Prazos: a definir com a equipe.
 
 - Quem pode ver os chamados da empresa toda (hoje no Movidesk) e se isso vem na importação.
 - Lista definitiva de serviços, categorias e tipos de hora: importar do Movidesk e revisar.
-- Conta no Postmark: criação e configuração do DNS (Cloudflare) feitas pelo Felipe.
+- Conta no Postmark: criação e configuração do DNS (Cloudflare) feitas pelo Felipe (passo a passo na instalação, item 9).
+- Aviso ao consultor quando o cliente responde (pelo portal ou por e-mail): ainda não existe; avaliar na homologação.
 - Grade de horário por tipo de hora (o Movidesk permite definir dias e horas em que cada tipo vale). Adiado: por ora o consultor escolhe o tipo de hora à mão (Felipe, 12/12/2026).
 
 ## Estrutura (fase 1)
@@ -222,6 +225,44 @@ Pendente para as próximas fases: e-mails, webhook de entrada, links de Concordo
    1. *phpMyAdmin* › banco `hgnew010_helpdesk` › aba *SQL* › colar `docs/helpdesk-migracao-002.sql` › *Executar*.
    2. *Cadastros › Tipos de hora*: cadastrar os tipos com o mesmo nome do Movidesk.
    3. cPanel › *Cron Jobs*, a cada hora (minuto 0): `/usr/local/bin/php /home2/hgnew010/repos/gestao/helpdesk/cron-status.php >> /home2/hgnew010/helpdesk-cron.log 2>&1`. Antes, rodar uma vez no Terminal com `--simular` para ver o que ele faria.
-7. **Limite de upload:** conferir se `upload_max_filesize` e `post_max_size` do PHP comportam o `anexo_max_mb` (20 MB). Se não, ajustar em *Selecionar versão do PHP* › *Opções* no cPanel.
+8. **Fase 3, banco e telas (uma vez):**
+   1. *phpMyAdmin* › aba *SQL* › colar `docs/helpdesk-migracao-004.sql` › *Executar*.
+   2. No `config-helpdesk.php` do servidor, acrescentar `EMAIL_MODO` (`'desligado'`) e `EMAIL_TESTE_PARA`, como no modelo. Com o envio desligado, todo e-mail é montado e fica em *E-mails › Enviados* para conferência, sem sair.
+   3. cPanel › *Cron Jobs*, a cada minuto: `/usr/local/bin/php /home2/hgnew010/repos/gestao/helpdesk/cron-email.php >> /home2/hgnew010/helpdesk-email.log 2>&1`.
+9. **Fase 3, Postmark (quando for testar o envio de verdade):**
+   1. Criar a conta e um *Server* "Helpdesk". O recebimento (*Inbound*) exige o plano Pro.
+   2. *Sender Signatures › Domains*: adicionar `newsiga.com.br` e criar no Cloudflare os registros que o Postmark mostrar (TXT do DKIM e CNAME do Return-Path), só DNS. Não mexem no e-mail atual da Newsiga.
+   3. *Servers › Helpdesk › Settings › Inbound*: domínio de entrada `helpdesk.newsiga.com.br` e, no Cloudflare, registro `MX` `helpdesk` → `inbound.postmarkapp.com` (prioridade 10). Webhook: `https://helpdesk.newsiga.com.br/webhook-email.php?chave=<WEBHOOK_SENHA>`. Marcar *Include raw email content*: não precisa.
+   4. No `config-helpdesk.php`: `POSTMARK_SERVER_TOKEN`, `WEBHOOK_SENHA` (gerada) e `EMAIL_MODO = 'teste'`. Só passar para `'producao'` quando for liberar para clientes.
+   5. Enquanto o Postmark não aprovar a conta, ele só entrega para endereços do próprio domínio (`@newsiga.com.br`). Por isso o `EMAIL_TESTE_PARA` deve ser um e-mail `@newsiga.com.br`.
+10. **Limite de upload:** conferir se `upload_max_filesize` e `post_max_size` do PHP comportam o `anexo_max_mb` (20 MB). Se não, ajustar em *Selecionar versão do PHP* › *Opções* no cPanel.
+
+## E-mail (fase 3)
+
+**Quando sai e-mail** (sempre para o solicitante, com as pessoas em cópia em Cc; Reply-To com o endereço exclusivo do chamado e `[#id]` no assunto):
+
+| Evento | E-mail | Observação |
+|---|---|---|
+| Chamado aberto (portal ou equipe em nome do cliente) | Chamado registrado | Com a mensagem e os anexos |
+| Responsável definido ou trocado | Consultor responsável | Sai depois de `email_atribuicao_minutos` (5). Troca dentro do prazo cancela o anterior: só o último sai |
+| Ação **pública** da equipe | Interação | Prints colados vão no corpo; demais anexos anexados até 9 MB, o resto como aviso para baixar no portal. Em Aguardando » Retorno do cliente, destaca que aguarda retorno |
+| Equipe marca Resolvido (com ou sem texto) | Resolução | Botões Concordo / Não concordo, sem login. No lugar do e-mail de interação |
+| Resposta por e-mail a chamado Fechado/Cancelado | Aviso de chamado encerrado | Só com `avisar_resposta_fechado` = 1; a resposta não é gravada |
+| Admin clica "Enviar link de acesso" | Primeiro acesso | Link de criar senha, 72 h |
+| "Esqueci a senha" no login | Redefinição de senha | Link de 1 h, até 3 pedidos por hora; resposta igual exista ou não o e-mail |
+
+Não sai e-mail: ação interna, resolução automática por falta de retorno (decisão do Felipe), fechamento automático, cancelamento, resposta do cliente.
+
+**Modo de envio** (`EMAIL_MODO` no config): `desligado` (padrão; o e-mail é montado, fica como "suspenso" em *E-mails › Enviados* e vai ao histórico como "não enviado"), `teste` (tudo vai para `EMAIL_TESTE_PARA`, com o destinatário real no assunto) e `producao`. Sem token do Postmark, vale `desligado`. Com o envio desligado, o cron marca os pendentes como suspensos, para não disparar e-mail velho quando ligar.
+
+**Histórico:** cada envio, falha definitiva ou e-mail não enviado entra no histórico do chamado (`campo = 'email'`), visível só para a equipe.
+
+**Concordo / Não concordo** (`resolucao.php`): o link abre uma página de confirmação; a gravação é só no clique (POST), porque leitores de e-mail e antivírus abrem links sozinhos. Token de uso único (só o hash no banco), válido enquanto o chamado estiver Resolvido. Não concordo volta para Em atendimento e aceita um comentário opcional, gravado como ação pública.
+
+**Recebimento** (`webhook-email.php` + `email-entrada.php`): autenticação por `?chave=<WEBHOOK_SENHA>` (ou autenticação básica). Mesmo `MessageID` não grava duas vezes. Imagens pequenas em linha (< 15 KB, normalmente logotipo de assinatura) são ignoradas; anexo de tipo não aceito é citado na ação. Resposta de consultor por e-mail vai para revisão: ação da equipe tem apontamento e é feita no sistema.
+
+**Tela E-mails** (admin): *Para revisão* (gravar no chamado escolhido ou descartar), *Recebidos* e *Enviados* (prévia de cada e-mail, reenviar com erro, cancelar pendente). O painel mostra a contagem para revisão.
+
+**Senhas:** `senha_tokens.tipo` = `senha` (1 h) ou `acesso` (72 h). Um link novo invalida os anteriores. O cadastro de usuário aceita senha em branco: o admin envia o link de acesso.
 
 **Antes da produção:** apagar os chamados de teste da homologação, porque a migração traz os chamados do Movidesk com o número original e o `AUTO_INCREMENT` precisa partir do maior número migrado + 1.

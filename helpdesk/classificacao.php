@@ -42,7 +42,7 @@ function aplicar_classificacao(PDO $db, array $chamado, array $u): array
         }
         if ($novo !== ($chamado['responsavel_id'] !== null ? (int) $chamado['responsavel_id'] : null)) {
             $sets[] = 'responsavel_id = ?'; $vals[] = $novo;
-            // Fase 3: ao atribuir, e-mail "consultor responsável" para o cliente (e o disparo vai para o histórico).
+            $responsavelMudou = true;
         }
     }
 
@@ -59,5 +59,7 @@ function aplicar_classificacao(PDO $db, array $chamado, array $u): array
         $vals[] = $chamado['id'];
         $db->prepare('UPDATE chamados SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($vals);
     }
+    // E-mail "consultor responsável", com espera: troca rápida cancela o anterior (email.php)
+    if (!empty($responsavelMudou)) notificar_atribuido($db, (int) $chamado['id'], post_int('responsavel_id'));
     return carregar_chamado((int) $chamado['id']);
 }

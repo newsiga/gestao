@@ -15,6 +15,7 @@
 $PERFIL_API = 'equipe';
 require_once __DIR__ . '/api.php';
 require_once __DIR__ . '/classificacao.php';
+require_once __DIR__ . '/email.php';
 exigir_post();
 
 $u = usuario();
@@ -50,7 +51,9 @@ try {
     // Cancelar vale sem classificação (chamado aberto por engano); os demais exigem.
     if ($status && $status !== chave_status($atual)) {
         if ($status !== 'cancelado') exigir_classificado($atual);
-        aplicar_status_equipe($atual, $status, (int) $u['id']);
+        $token = aplicar_status_equipe($atual, $status, (int) $u['id']);
+        // Resolvido pelo campo Status, sem texto: e-mail de resolução sem citação
+        if ($token) notificar_resolvido($db, (int) $chamado['id'], null, (int) $u['id'], $token);
         tocar_chamado((int) $chamado['id']);
     }
 

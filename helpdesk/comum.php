@@ -126,18 +126,21 @@ function chave_status(array $c): string
 
 /**
  * Status escolhido pelo consultor. Resolvido abre o registro do
- * Concordo / Não concordo (o token vai no e-mail, fase 3).
+ * Concordo / Não concordo e devolve o token dos links do e-mail (só o hash fica no banco).
  */
-function aplicar_status_equipe(array $chamado, string $status, int $autorId): void
+function aplicar_status_equipe(array $chamado, string $status, int $autorId): ?string
 {
-    if (!array_key_exists($status, STATUS_EQUIPE)) return;
+    if (!array_key_exists($status, STATUS_EQUIPE)) return null;
     $antes = $chamado['status'];
     [$novo, $justificativa] = STATUS_EQUIPE[$status];
     mudar_status($chamado, $novo, $justificativa, $autorId);
     if ($novo === 'resolvido' && $antes !== 'resolvido') {
+        $token = bin2hex(random_bytes(24));
         getDb()->prepare('INSERT INTO aprovacoes_resolucao (chamado_id, token_hash) VALUES (?, ?)')
-            ->execute([$chamado['id'], hash('sha256', bin2hex(random_bytes(32)))]);
+            ->execute([$chamado['id'], hash('sha256', $token)]);
+        return $token;
     }
+    return null;
 }
 
 /**

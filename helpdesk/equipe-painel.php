@@ -53,10 +53,11 @@ topo('Painel', 'painel');
     <input type="search" id="buscaAcesso" class="busca-mini" placeholder="Buscar cliente…" aria-label="Buscar cliente nos acessos">
     <ul class="lista-acessos" id="acessos"></ul></section>
   <section class="cartao painel-bloco"><div class="bloco-cab"><h2>E-mails para revisão</h2></div>
-    <div id="emails"></div><div class="suave mini">Disponível na fase 3 (e-mail).</div></section>
+    <div id="emails"></div></section>
 </div>
 
 <script>
+const ehAdminPainel = <?= eh_admin() ? 'true' : 'false' ?>;
 let painel = null, listaAtual = 'meus';
 
 function kpi(rotulo, n, href, extra = '') {
@@ -124,7 +125,10 @@ function render() {
       </tr>`).join('')}</tbody></table>`;
 
   desenharAcessosPainel();
-  document.getElementById('emails').innerHTML = `<strong>${painel.emails_revisao}</strong> resposta(s) aguardando revisão`;
+  document.getElementById('emails').innerHTML = (painel.emails_revisao
+    ? `<strong>${painel.emails_revisao}</strong> resposta(s) de cliente aguardando revisão`
+    : '<span class="suave">Nenhuma resposta aguardando revisão.</span>')
+    + (ehAdminPainel ? ' · <a href="admin-emails.php">abrir E-mails</a>' : '');
 }
 
 function desenharAcessosPainel() {

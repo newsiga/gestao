@@ -1,0 +1,164 @@
+<?php
+/**
+ * Tratamento de um e-mail recebido (resposta do cliente). Usado pelo
+ * webhook-email.php (automático) e pela tela E-mails (revisão manual).
+ * Regras: docs/helpdesk.md, seção "E-mail" › "Recebimento".
+ */
+require_once __DIR__ . '/email.php';
+
+/** Remetente do payload do Postmark, em minúsculas. */
+function entrada_remetente(array $p): string
+{
+    return strtolower(trim((string) ($p['FromFull']['Email'] ?? $p['From'] ?? '')));
+}
+
+/** Todos os endereços de destino (Para, Cc, Cco e o original). */
+function entrada_destinos(array $p): array
+{
+    $lista = [];
+    if (!empty($p['OriginalRecipient'])) $lista[] = $p['OriginalRecipient'];
+    foreach (['ToFull', 'CcFull', 'BccFull'] as $campo) {
+        foreach (($p[$campo] ?? []) as $d) if (!empty($d['Email'])) $lista[] = $d['Email'];
+    }
+    return array_values(array_unique(array_map('strtolower', $lista)));
+}
+
+/** Resposta automática (fora do escritório, devolução, aviso de leitura)? */
+function entrada_automatica(array $p): bool
+{
+    $rem = entrada_remetente($p);
+    if (preg_match('/^(mailer-daemon|postmaster|no-?reply|noreply|nao-?responda)@/i', $rem)) return true;
+    foreach (($p['Headers'] ?? []) as $hd) {
+        $nome = strtolower((string) ($hd['Name'] ?? ''));
+        $valor = strtolower(trim((string) ($hd['Value'] ?? '')));
+        if ($nome === 'auto-submitted' && $valor !== 'no') return true;
+        if (in_array($nome, ['x-autoreply', 'x-autorespond'], true)) return true;
+        if ($nome === 'precedence' && in_array($valor, ['bulk', 'junk', 'auto_reply', 'list'], true)) return true;
+    }
+    return (bool) preg_match('/^\s*(resposta autom|automatic reply|auto.?reply|out of office|fora do escrit|ausente|aus[eê]ncia|f[eé]rias|read:|lida:|undeliverable|n[aã]o entregue)/iu',
+        (string) ($p['Subject'] ?? ''));
+}
+
+/** Texto da resposta, sem o histórico citado. */
+function entrada_texto(array $p): string
+{
+    $t = trim((string) ($p['StrippedTextReply'] ?? ''));
+    if ($t === '') {
+        $t = (string) ($p['TextBody'] ?? '');
+        if ($t === '' && !empty($p['HtmlBody'])) {
+            $t = html_entity_decode(strip_tags(preg_replace('#<br\s*/?>|</p>|</div>#i', "\n", $p['HtmlBody'])), ENT_QUOTES, 'UTF-8');
+        }
+        // Corta na marca do nosso e-mail e nos cabeçalhos de citação mais comuns
+        $cortes = ['/' . preg_quote(EMAIL_MARCA_RESPOSTA, '/') . '/u', '/^\s*Em .{5,120} escreveu:\s*$/mu', '/^\s*On .{5,120} wrote:\s*$/mu',
+                   '/^-{2,}\s*(Mensagem original|Original Message)\s*-{2,}/mui', '/^\s*(De|From):\s.+$/mu', '/^_{8,}\s*$/mu'];
+        foreach ($cortes as $re) {
+            if (preg_match($re, $t, $m, PREG_OFFSET_CAPTURE)) $t = substr($t, 0, $m[0][1]);
+        }
+        $t = trim(preg_replace('/^>.*$/m', '', $t));
+    }
+    return trim(preg_replace("/\n{3,}/", "\n\n", str_replace("\r", '', $t)));
+}
+
+/** Usuário ativo com o e-mail (ou null). */
+function entrada_usuario(PDO $db, string $email): ?array
+{
+    $st = $db->prepare("SELECT id, tipo, empresa_id, nome, email, ve_chamados_empresa FROM usuarios WHERE email = ? AND status = 'ativo'");
+    $st->execute([$email]);
+    return $st->fetch() ?: null;
+}
+
+/** O remetente pode responder no chamado? Solicitante, pessoa em cópia ou cliente que vê os chamados da empresa. */
+function entrada_pode_responder(PDO $db, array $c, string $email, ?array $u): bool
+{
+    if ($u && $u['tipo'] === 'cliente' && (int) $u['empresa_id'] === (int) $c['empresa_id']
+        && ($u['ve_chamados_empresa'] || (int) $u['id'] === (int) $c['solicitante_id'])) return true;
+    $st = $db->prepare('SELECT 1 FROM chamado_copias WHERE chamado_id = ? AND LOWER(email) = ?');
+    $st->execute([$c['id'], $email]);
+    return (bool) $st->fetchColumn();
+}
+
+/** Chamado pelo endereço exclusivo (token conferido) ou, na falta, pelo [#número] do assunto. [chamado|null, pelo_endereco] */
+function entrada_chamado(array $p): array
+{
+    foreach (entrada_destinos($p) as $d) {
+        if (preg_match('/^chamado-(\d+)-([a-f0-9]{10})@/', $d, $m)) {
+            $c = carregar_chamado((int) $m[1]);
+            if ($c && hash_equals($c['token_resposta'], $m[2])) return [$c, true];
+        }
+    }
+    if (preg_match('/\[#(\d+)\]/', (string) ($p['Subject'] ?? ''), $m)) {
+        $c = carregar_chamado((int) $m[1]);
+        if ($c) return [$c, false];
+    }
+    return [null, false];
+}
+
+/**
+ * Processa o e-mail $emailId (já gravado em emails_recebidos). Deve rodar dentro de uma transação.
+ * $forcarChamado: revisão manual (o administrador escolheu o chamado; pula a conferência do remetente).
+ * Devolve [status, motivo, chamado_id, acao_id].
+ */
+function processar_entrada(PDO $db, array $p, int $emailId, ?int $forcarChamado = null): array
+{
+    $rem = entrada_remetente($p);
+    if (!$forcarChamado && entrada_automatica($p)) return ['descartado', 'Resposta automática', null, null];
+
+    if ($forcarChamado) {
+        $c = carregar_chamado($forcarChamado);
+        if (!$c) return ['em_revisao', 'Chamado escolhido não existe', null, null];
+    } else {
+        [$c] = entrada_chamado($p);
+        if (!$c) return ['em_revisao', 'Chamado não identificado', null, null];
+    }
+    $cid = (int) $c['id'];
+    $u = entrada_usuario($db, $rem);
+
+    if (!$forcarChamado) {
+        if ($u && $u['tipo'] !== 'cliente') return ['em_revisao', 'Resposta de consultor por e-mail (use o sistema, com apontamento)', $cid, null];
+        if (!entrada_pode_responder($db, $c, $rem, $u)) return ['em_revisao', 'Remetente sem acesso ao chamado', $cid, null];
+    }
+
+    if (in_array($c['status'], ['fechado', 'cancelado'], true)) {
+        if ($forcarChamado) return ['em_revisao', 'Chamado encerrado não recebe mensagens', $cid, null];
+        if (parametro('avisar_resposta_fechado', '1') === '1') {
+            notificar_fechado($db, $c, $rem);
+            return ['fechado_avisado', 'Chamado ' . mb_strtolower(STATUS[$c['status']]) . ': remetente avisado', $cid, null];
+        }
+        return ['descartado', 'Chamado ' . mb_strtolower(STATUS[$c['status']]), $cid, null];
+    }
+
+    $texto = entrada_texto($p);
+    $arquivos = $p['Attachments'] ?? [];
+    if ($texto === '' && !$arquivos) return ['descartado', 'Mensagem vazia', $cid, null];
+
+    $autorId = ($u && $u['tipo'] === 'cliente') ? (int) $u['id'] : null;
+    $html = ($autorId ? '' : '<p><em>Resposta por e-mail de ' . h($rem) . '</em></p>') . texto_para_html($texto !== '' ? $texto : '(sem texto, só anexos)');
+    $db->prepare("INSERT INTO chamado_acoes (chamado_id, autor_id, publica, texto_html, origem, email_recebido_id) VALUES (?,?,1,?,'email',?)")
+       ->execute([$cid, $autorId, $html, $emailId]);
+    $acaoId = (int) $db->lastInsertId();
+
+    // Anexos: imagens pequenas em linha costumam ser logotipo de assinatura e ficam de fora
+    $recusados = [];
+    foreach ($arquivos as $a) {
+        $conteudo = base64_decode((string) ($a['Content'] ?? ''), true);
+        if ($conteudo === false || $conteudo === '') continue;
+        $inline = !empty($a['ContentID']) && strpos((string) ($a['ContentType'] ?? ''), 'image/') === 0;
+        if ($inline && strlen($conteudo) < 15 * 1024) continue;
+        try {
+            gravar_anexo_conteudo($db, $acaoId, (string) ($a['Name'] ?? 'anexo'), $conteudo, $inline ? 1 : 0);
+        } catch (InvalidArgumentException $ex) {
+            $recusados[] = $ex->getMessage();
+        }
+    }
+    if ($recusados) {
+        $db->prepare('UPDATE chamado_acoes SET texto_html = CONCAT(texto_html, ?) WHERE id = ?')
+           ->execute(['<p><em>Anexos não aceitos: ' . h(implode(' ', $recusados)) . '</em></p>', $acaoId]);
+    }
+
+    // Mesma regra da resposta pelo portal: reabre Aguardando » Retorno do cliente e Resolvido
+    if (aguarda_cliente($c) || $c['status'] === 'resolvido') {
+        mudar_status($c, 'em_atendimento', null, $autorId, 'Resposta do cliente por e-mail');
+    }
+    tocar_chamado($cid);
+    return ['processado', $forcarChamado ? 'Gravado na revisão' : null, $cid, $acaoId];
+}

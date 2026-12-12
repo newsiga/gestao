@@ -58,9 +58,11 @@ CREATE TABLE usuario_equipes (
     FOREIGN KEY (equipe_id) REFERENCES equipes(id)
 );
 
+-- tipo: 'senha' (esqueci a senha, 1 h) ou 'acesso' (primeiro acesso, 72 h)
 CREATE TABLE senha_tokens (
     id INT AUTO_INCREMENT PRIMARY KEY,
     usuario_id INT NOT NULL,
+    tipo ENUM('senha','acesso') NOT NULL DEFAULT 'senha',
     token_hash CHAR(64) NOT NULL,
     expira_em DATETIME NOT NULL,
     usado_em DATETIME NULL,
@@ -195,7 +197,7 @@ CREATE TABLE apontamentos (
 CREATE TABLE chamado_historico (
     id INT AUTO_INCREMENT PRIMARY KEY,
     chamado_id INT NOT NULL,
-    campo ENUM('status','responsavel','servico','categoria','urgencia','cobrar_cliente','apontamento') NOT NULL,
+    campo ENUM('status','responsavel','servico','categoria','urgencia','cobrar_cliente','apontamento','email') NOT NULL,
     valor_anterior VARCHAR(150) NULL,
     valor_novo VARCHAR(150) NULL,
     autor_id INT NULL,
@@ -219,31 +221,40 @@ CREATE TABLE aprovacoes_resolucao (
 -- E-mails recebidos pelo webhook do Postmark. Todo e-mail fica guardado, gravado ou não.
 CREATE TABLE emails_recebidos (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    message_id VARCHAR(190) NULL,
     remetente VARCHAR(190) NOT NULL,
     destinatario VARCHAR(190) NOT NULL,
     assunto VARCHAR(255) NULL,
     texto_resposta MEDIUMTEXT NULL,
     conteudo_bruto LONGTEXT NOT NULL,
     chamado_id INT NULL,
-    status ENUM('processado','em_revisao','descartado','fechado_avisado') NOT NULL,
+    acao_id INT NULL,
+    status ENUM('processado','em_revisao','descartado','fechado_avisado','recebendo') NOT NULL,
     motivo VARCHAR(100) NULL,
     revisado_por INT NULL,
     recebido_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY ux_emails_message (message_id),
     FOREIGN KEY (chamado_id) REFERENCES chamados(id),
     FOREIGN KEY (revisado_por) REFERENCES usuarios(id)
 );
 
 -- Fila de envio (processada pelo cron). Nada é enviado direto da tela.
+-- status: suspenso = gerado com o envio desligado (só conferência); cancelado = não sai.
+-- enviar_apos: espera (e-mail de atribuição) e intervalo entre tentativas. anexos: ids de anexos (JSON).
 CREATE TABLE fila_email (
     id INT AUTO_INCREMENT PRIMARY KEY,
     chamado_id INT NULL,
+    acao_id INT NULL,
     tipo ENUM('registrado','atribuido','interacao','resolvido','fechado_aviso','acesso','senha') NOT NULL,
     para VARCHAR(190) NOT NULL,
     cc TEXT NULL,
     assunto VARCHAR(255) NOT NULL,
     corpo_html MEDIUMTEXT NOT NULL,
     reply_to VARCHAR(190) NULL,
-    status ENUM('pendente','enviado','erro') NOT NULL DEFAULT 'pendente',
+    anexos TEXT NULL,
+    enviar_apos DATETIME NULL,
+    para_original VARCHAR(500) NULL,
+    status ENUM('pendente','enviado','erro','suspenso','cancelado') NOT NULL DEFAULT 'pendente',
     tentativas INT NOT NULL DEFAULT 0,
     erro TEXT NULL,
     postmark_id VARCHAR(64) NULL,
@@ -315,4 +326,5 @@ INSERT INTO parametros (chave, valor, descricao) VALUES
 ('prazo_aguardando_dias', '5', 'Dias corridos em Aguardando retorno até virar Resolvido (sem e-mail)'),
 ('prazo_fechamento_dias', '5', 'Dias corridos em Resolvido até virar Fechado'),
 ('anexo_max_mb', '20', 'Tamanho máximo de cada anexo'),
-('avisar_resposta_fechado', '1', 'Avisar por e-mail quem responde a chamado fechado');
+('avisar_resposta_fechado', '1', 'Avisar por e-mail quem responde a chamado fechado'),
+('email_atribuicao_minutos', '5', 'Minutos de espera antes do e-mail "consultor responsável" (troca rápida não gera dois e-mails)');

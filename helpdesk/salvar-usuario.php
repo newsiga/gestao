@@ -3,7 +3,7 @@
  * Inclui ou altera um usuário (POST, admin): id (vazio = novo), tipo, nome, email,
  * empresa_id e departamento_id (cliente), ve_chamados_empresa, equipes[] (equipe),
  * status, senha (opcional; mínimo 10 caracteres; vazia mantém a atual).
- * Fase 3: link de primeiro acesso por e-mail no lugar da senha definida pelo admin.
+ * Senha em branco é permitida: o admin envia o link de primeiro acesso (enviar-acesso.php).
  */
 $PERFIL_API = 'admin';
 require_once __DIR__ . '/api.php';

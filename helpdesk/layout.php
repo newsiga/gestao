@@ -11,6 +11,7 @@ function topo(string $titulo, string $ativo): void
             'acessos'  => ['equipe-acessos.php', 'Acessos'],
         ];
         if (eh_admin()) {
+            $links['emails'] = ['admin-emails.php', 'E-mails'];
             $links['cadastros'] = ['admin-cadastros.php', 'Cadastros'];
         }
     } else {
