@@ -121,6 +121,39 @@ function aplicar_status_equipe(array $chamado, string $status, int $autorId): vo
     }
 }
 
+/** Campos que a equipe precisa preencher antes de agir no chamado (decisão do Felipe, 12/12/2026). */
+const CAMPOS_CLASSIFICACAO = [
+    'servico_id'     => 'Serviço',
+    'categoria_id'   => 'Categoria',
+    'urgencia'       => 'Urgência',
+    'equipe_id'      => 'Equipe',
+    'responsavel_id' => 'Responsável',
+];
+
+/** Nomes dos campos de classificação ainda vazios. */
+function falta_classificar(array $chamado): array
+{
+    $falta = [];
+    foreach (CAMPOS_CLASSIFICACAO as $campo => $nome) {
+        if (empty($chamado[$campo])) $falta[] = $nome;
+    }
+    return $falta;
+}
+
+/**
+ * A equipe só registra ação, apontamento ou mudança de status (exceto cancelar)
+ * em chamado classificado. Responde 422 com os campos que faltam.
+ */
+function exigir_classificado(array $chamado): void
+{
+    $falta = falta_classificar($chamado);
+    if (!$falta) return;
+    $db = getDb();
+    if ($db->inTransaction()) $db->rollBack();
+    responder(['erro' => 'Classifique o ticket antes de registrar ações. Falta preencher: ' . implode(', ', $falta) . '.',
+               'falta_classificar' => $falta], 422);
+}
+
 /** Marca a última ação do chamado (ordena listas e painéis). */
 function tocar_chamado(int $chamadoId): void
 {

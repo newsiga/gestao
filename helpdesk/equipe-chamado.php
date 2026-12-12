@@ -92,7 +92,7 @@ function htmlAcao(a, n) {
         <div><strong>${esc(a.autor || 'Sistema')}</strong> <span class="tl-data">${dataHora(a.criado_em)}</span>
           <div class="tl-tipo">${rotulo}${via ? ' · ' + via : ''}</div></div>
         <div class="tl-dir">
-          ${a.da_equipe && dados.chamado.status !== 'cancelado' ? `<button type="button" class="tl-relogio" data-ap-acao="${a.id}" title="Apontar horas nesta ação" aria-label="Apontar horas na ação ${n}">⏱</button>` : ''}
+          ${a.da_equipe && dados.chamado.status !== 'cancelado' && !faltaClassificar(dados.chamado).length ? `<button type="button" class="tl-relogio" data-ap-acao="${a.id}" title="Apontar horas nesta ação" aria-label="Apontar horas na ação ${n}">⏱</button>` : ''}
           <span class="tl-num" title="Ação nº ${n}">${n}</span>
         </div>
       </header>
@@ -103,9 +103,22 @@ function htmlAcao(a, n) {
   </div>`;
 }
 
+/* Classificação obrigatória antes de qualquer ação da equipe (decisão do Felipe, 12/12/2026) */
+const CAMPOS_CLASS = { servico_id: 'Serviço', categoria_id: 'Categoria', urgencia: 'Urgência', equipe_id: 'Equipe', responsavel_id: 'Responsável' };
+function faltaClassificar(c) { return Object.keys(CAMPOS_CLASS).filter(k => !c[k]); }
+
+/* Mensagem de erro dentro do próprio formulário, perto de onde a pessoa está mexendo. */
+function erroNoForm(form, texto) {
+  let el = form.querySelector(':scope > .form-erro');
+  if (!el) { el = document.createElement('div'); el.className = 'form-erro'; el.setAttribute('role', 'alert'); form.appendChild(el); }
+  el.textContent = texto;
+  el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
 function htmlEvento(h) {
   if (h.campo === 'apontamento') {
-    return `<div class="tl-item tl-evento">
+    const excluido = !h.valor_novo;
+    return `<div class="tl-item tl-evento ${excluido ? 'ap-excluido' : 'ap-incluido'}">
       <div class="tl-ponto" aria-hidden="true"></div>
       <div><strong>${esc(h.motivo || 'Apontamento')}:</strong> ${esc(h.valor_novo || h.valor_anterior || '')}
         <span class="suave"> · ${esc(h.autor)}, ${dataHora(h.criado_em)}</span></div>
@@ -154,6 +167,10 @@ function render() {
   const rascunho = document.getElementById('txtAcao')?.value || '';
   const apAntes = [...document.querySelectorAll("#apCampos [name]")].map(e => [e.name, e.value]);
   const fechado = c.status === 'fechado';
+  const falta = faltaClassificar(c);
+  const bloqueado = falta.length > 0;
+  const nomesFalta = falta.map(k => CAMPOS_CLASS[k]).join(', ');
+  const cls = k => falta.includes(k) ? ' falta' : '';
   document.getElementById('conteudo').innerHTML = `
     <div class="tk-barra">
       <nav class="tk-trilha" aria-label="Localização">
@@ -181,13 +198,14 @@ function render() {
             </div>
           </div>
           ${dados.copias.length ? `<div class="tk-bloco"><div class="tk-rot">Em cópia</div><div class="tk-copias">${dados.copias.map(esc).join('<br>')}</div></div>` : ''}
-          <label class="campo">Serviço<select name="servico_id">${opcoes(op.servicos, c.servico_id, '—')}</select></label>
+          ${bloqueado ? `<div class="tk-alerta" role="status"><strong>Ticket não classificado.</strong> Preencha os campos em destaque e salve para poder agir no ticket.</div>` : ''}
+          <label class="campo${cls('servico_id')}">Serviço<select name="servico_id">${opcoes(op.servicos, c.servico_id, '—')}</select></label>
           <div class="tk-par">
-            <label class="campo">Categoria<select name="categoria_id">${opcoes(op.categorias, c.categoria_id, '—')}</select></label>
-            <label class="campo">Urgência<select name="urgencia">${opcoesMapa(URGENCIAS, c.urgencia, 'Não informada')}</select></label>
+            <label class="campo${cls('categoria_id')}">Categoria<select name="categoria_id">${opcoes(op.categorias, c.categoria_id, '—')}</select></label>
+            <label class="campo${cls('urgencia')}">Urgência<select name="urgencia">${opcoesMapa(URGENCIAS, c.urgencia, 'Não informada')}</select></label>
           </div>
-          <label class="campo">Equipe<select name="equipe_id" id="selEquipe">${opcoes(op.equipes, c.equipe_id, '—')}</select></label>
-          <div class="campo">
+          <label class="campo${cls('equipe_id')}">Equipe<select name="equipe_id" id="selEquipe">${opcoes(op.equipes, c.equipe_id, '—')}</select></label>
+          <div class="campo${cls('responsavel_id')}">
             <span class="tk-rot-linha"><label for="selResp">Responsável</label><button type="button" class="link" id="btnParaMim">Atribuir para mim</button></span>
             <select name="responsavel_id" id="selResp">${opcoes(consultoresDaEquipe(c.equipe_id), c.responsavel_id, 'Não atribuído')}</select>
           </div>
@@ -195,19 +213,20 @@ function render() {
               <span>Cobrar do cliente<br><span class="suave" style="font-size:12px">Desmarcado: horas fora da fatura; o consultor recebe.</span></span></label>` : ''}
           <button type="submit" class="btn">Salvar classificação</button>
         </form>
+        <div class="cartao tk-horas">
+          <h2>Horas</h2>
+          ${porConsultor.length ? `<ul class="tk-porcons">${porConsultor.map(([nome, m]) => `<li><span>${esc(nome)}</span><strong>${fmtMin(m)}</strong></li>`).join('')}
+             <li class="total"><span>Total${Number(c.cobrar_cliente) ? '' : ' (fora da fatura)'}</span><strong>${fmtMin(totalMin)}</strong></li></ul>`
+             : '<div class="suave">Nenhuma hora apontada.</div>'}
+          ${avulsos.length ? `<div class="tk-rot" style="margin-top:12px">Sem ação vinculada</div>${htmlListaAp(avulsos)}` : ''}
+          ${formApAberto === 'avulso' ? htmlFormAp('avulso')
+            : c.status !== 'cancelado' ? `<button type="button" class="btn sec tk-ap-avulso" data-ap-acao="avulso" ${bloqueado ? 'disabled title="Classifique o ticket primeiro"' : ''}>⏱ Apontar horas sem ação</button>` : ''}
+        </div>
         <div class="cartao"><dl class="tk-fatos">
           <div><dt>Aberto em</dt><dd>${dataHora(c.criado_em)}</dd></div>
           <div><dt>Última ação</dt><dd>${dataHora(c.ultima_acao_em || c.criado_em)}</dd></div>
           <div><dt>Ações</dt><dd>${dados.acoes.length}${nInternas ? ` (${nInternas} interna${nInternas > 1 ? 's' : ''})` : ''}</dd></div>
         </dl></div>
-        <div class="cartao tk-horas">
-          <div class="tk-rot-linha"><h2>Horas</h2>${c.status !== 'cancelado' ? '<button type="button" class="link" data-ap-acao="avulso">+ Apontar sem ação</button>' : ''}</div>
-          ${porConsultor.length ? `<ul class="tk-porcons">${porConsultor.map(([nome, m]) => `<li><span>${esc(nome)}</span><strong>${fmtMin(m)}</strong></li>`).join('')}
-             <li class="total"><span>Total${Number(c.cobrar_cliente) ? '' : ' (fora da fatura)'}</span><strong>${fmtMin(totalMin)}</strong></li></ul>`
-             : '<div class="suave">Nenhuma hora apontada.</div>'}
-          ${avulsos.length ? `<div class="tk-rot" style="margin-top:12px">Sem ação vinculada</div>${htmlListaAp(avulsos)}` : ''}
-          ${formApAberto === 'avulso' ? htmlFormAp('avulso') : ''}
-        </div>
       </aside>
 
       <section class="tk-principal">
@@ -222,10 +241,11 @@ function render() {
             <button type="button" role="tab" data-tipo="interna" aria-selected="${interna}" class="${interna ? 'ativa' : ''}">Interna</button>
             <span class="suave tk-dica">${interna ? 'Só a equipe vê. O cliente não recebe nada.' : 'O cliente vê no portal e recebe por e-mail.'}</span>
           </div>
+          ${bloqueado ? `<div class="tk-bloqueio" role="status">Para registrar ações, classifique o ticket. Falta preencher: <strong>${esc(nomesFalta)}</strong>. Use a lateral e clique em <em>Salvar classificação</em>.</div>` : ''}
           <label class="sr" for="txtAcao">Texto da ação</label>
           <textarea id="txtAcao" name="texto" rows="5" required placeholder="${interna ? 'Anotação interna…' : 'Escreva a resposta ao cliente…'}">${esc(rascunho)}</textarea>
           <div class="tk-apontar">
-            <label class="check"><input type="checkbox" id="chkApontar" ${apontar ? 'checked' : ''}> <span>Apontar horas nesta ação</span></label>
+            <label class="check"><input type="checkbox" id="chkApontar" ${apontar ? 'checked' : ''} ${bloqueado ? 'disabled' : ''}> <span>Apontar horas nesta ação</span></label>
             <fieldset id="apCampos" class="${apontar ? '' : 'oculto'}" ${apontar ? '' : 'disabled'}><legend class="sr">Apontamento</legend>${camposAp('ap_')}</fieldset>
           </div>
           <div class="tk-rodape">
@@ -238,7 +258,7 @@ function render() {
                   ${interna ? '' : '<option value="aguardando">Aguardando » Retorno do cliente</option><option value="resolvido">Resolvido</option>'}
                 </select>
               </label>
-              <button type="submit" class="btn">Enviar</button>
+              <button type="submit" class="btn" ${bloqueado ? 'disabled title="Classifique o ticket primeiro"' : ''}>Enviar</button>
             </div>
           </div>
         </form>` : `<div class="cartao suave">Ticket ${esc(c.status_rotulo.toLowerCase())}: não recebe novas ações.</div>`}
@@ -344,6 +364,7 @@ raiz.addEventListener('submit', async ev => {
   const form = ev.target;
   const botao = ev.submitter;
   if (botao) { botao.disabled = true; botao.dataset.txt = botao.textContent; botao.textContent = 'Salvando…'; }
+  form.querySelector(':scope > .form-erro')?.remove();
   try {
     if (form.id === 'formAcao') {
       const campos = {
@@ -375,7 +396,7 @@ raiz.addEventListener('submit', async ev => {
     msg.classList.add('oculto');
     await carregar();
   } catch (e) {
-    alerta(msg, e.message);
+    erroNoForm(form, e.message);
     if (botao) { botao.disabled = false; botao.textContent = botao.dataset.txt; }
   }
 });

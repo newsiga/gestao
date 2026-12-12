@@ -201,6 +201,18 @@ button.link.perigo { color: var(--erro); }
 .tk-porcons li.total { border-top: 1px solid var(--linha); padding-top: 8px; margin-top: 2px; }
 .tk-horas .ap-campos label { flex: 1 1 120px; }
 
+/* Classificação obrigatória e erros no próprio formulário */
+.tk-alerta { background: #FFF4E0; border: 1px solid #F0C987; color: #6B4300; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.45; }
+.campo.falta { color: var(--erro); }
+.campo.falta select { border: 2px solid #D9826B; background: #FFF8F6; }
+.tk-bloqueio { margin: 0 18px; background: #FFF4E0; border: 1px solid #F0C987; color: #6B4300; border-radius: 8px; padding: 10px 14px; font-size: 14px; line-height: 1.45; }
+.form-erro { background: #FBE9E5; border: 1px solid #E2B4A8; color: var(--erro); border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 500; }
+.tk-compor > .form-erro { margin: 0 18px; }
+.tk-ap-avulso { width: 100%; margin-top: 14px; }
+.tl-evento.ap-incluido .tl-ponto { border-color: #2E7D5B; background: #E3F4EC; }
+.tl-evento.ap-excluido > div:last-child { background: #FBE9E5; border: 1px solid #E8B9AD; color: #7A2615; border-radius: 8px; padding: 6px 10px; }
+.tl-evento.ap-excluido .tl-ponto { border-color: #B23A22; background: #FBE9E5; }
+
 @media (max-width: 980px) {
   .tk-grade { grid-template-columns: minmax(0, 1fr); }
   .tk-dica { margin-left: 0; width: 100%; padding: 0 12px 10px; }

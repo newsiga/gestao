@@ -83,7 +83,10 @@ try {
     // Fase 3: ao atribuir, e-mail "consultor responsável" para o cliente.
     $status = post_opcao('status', array_keys(STATUS_EQUIPE));
     if ($status) {
-        aplicar_status_equipe(carregar_chamado((int) $chamado['id']), $status, (int) $u['id']);
+        $atual = carregar_chamado((int) $chamado['id']);
+        // Cancelar vale sem classificação (chamado aberto por engano); os demais exigem
+        if ($status !== 'cancelado' && $status !== $atual['status']) exigir_classificado($atual);
+        aplicar_status_equipe($atual, $status, (int) $u['id']);
     }
 
     tocar_chamado((int) $chamado['id']);

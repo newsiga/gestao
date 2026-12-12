@@ -26,6 +26,7 @@ if ($novoStatus && $novoStatus !== 'em_atendimento' && !$publica) {
 $texto = post_texto('texto');
 $encerrado = in_array($chamado['status'], ['fechado', 'cancelado'], true);
 
+if ($equipe) exigir_classificado($chamado);
 if (!$texto) responder(['erro' => 'Escreva o texto da ação.'], 422);
 if ($encerrado && $publica) {
     responder(['erro' => $equipe ? 'Chamado encerrado: só é possível registrar ação interna.' : 'Este chamado já foi encerrado. Abra um novo chamado.'], 422);

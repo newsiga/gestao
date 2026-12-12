@@ -14,6 +14,7 @@ $u = usuario();
 $chamado = ($id = post_int('chamado_id')) ? carregar_chamado($id) : null;
 if (!$chamado) responder(['erro' => 'Chamado não encontrado.'], 404);
 if ($chamado['status'] === 'cancelado') responder(['erro' => 'Chamado cancelado não recebe apontamento.'], 422);
+exigir_classificado($chamado);
 
 $db = getDb();
 $acaoId = post_int('acao_id');
