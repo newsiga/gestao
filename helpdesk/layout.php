@@ -34,7 +34,7 @@ function topo(string $titulo, string $ativo): void
 </head>
 <body>
 <header class="topo">
-  <a class="logo" href="<?= pagina_inicial() ?>">newsiga<span><?= eh_equipe() ? 'Helpdesk · Equipe' : 'Suporte' ?></span></a>
+  <a class="logo" href="<?= pagina_inicial() ?>">newsiga<span><?= eh_equipe() ? 'Helpdesk' : 'Suporte' ?></span></a>
   <nav>
     <?php foreach ($links as $chave => [$url, $rotulo]): ?>
       <a href="<?= $url ?>"<?= $chave === $ativo ? ' class="ativo"' : '' ?>><?= $rotulo ?></a>

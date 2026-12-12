@@ -16,7 +16,7 @@ h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 12px;
 
 .topo { background: var(--topo); color: #fff; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 32px; }
 .topo .logo { color: #fff; font-weight: 800; font-size: 24px; letter-spacing: -1.5px; text-decoration: none; }
-.topo .logo span { font-weight: 500; font-size: 15px; letter-spacing: 0; color: #BFD3C9; margin-left: 6px; }
+.topo .logo span { font-weight: 500; font-size: 15px; letter-spacing: 0; color: var(--destaque); margin-left: 6px; }
 .topo nav { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; font-size: 14px; }
 .topo nav a { color: #D5E2DB; text-decoration: none; font-weight: 600; }
 .topo nav a:hover { color: #fff; }
