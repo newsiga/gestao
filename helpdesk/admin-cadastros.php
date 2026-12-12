@@ -10,7 +10,8 @@ topo('Cadastros', 'cadastros');
 
 <section class="tabela-box">
   <div class="abas" id="abas">
-    <button type="button" data-aba="usuarios" class="ativa">Usuários</button>
+    <button type="button" data-aba="usuarios" class="ativa">Usuários clientes</button>
+    <button type="button" data-aba="consultores">Equipe Newsiga</button>
     <button type="button" data-aba="empresas">Empresas</button>
     <button type="button" data-aba="departamentos">Departamentos</button>
     <button type="button" data-aba="servicos">Serviços</button>
@@ -26,11 +27,14 @@ topo('Cadastros', 'cadastros');
 
 <script>
 let aba = 'usuarios', cad = null, usuarios = [];
+/* Usuários em duas abas: clientes e equipe Newsiga (Felipe, 12/12/2026) */
+const ehAbaUsuarios = () => aba === 'usuarios' || aba === 'consultores';
+const daAba = u => (aba === 'usuarios') === (u.tipo === 'cliente');
 const msg = document.getElementById('msg');
 
 const simples = {
   empresas:      { extra: c => `<label class="campo">Id do cliente no CRM<input type="number" name="crm_cliente_id" value="${esc(c.crm_cliente_id ?? '')}"></label>`, ativo: true },
-  departamentos: { ajuda: 'Opcional. Setor do usuário dentro da empresa cliente; serve só para relatórios por setor.', extra: c => `<label class="campo">Empresa<select name="empresa_id" required>${opcoes(cad.empresas, c.empresa_id, 'Selecione')}</select></label>`, ativo: false },
+  departamentos: { ajuda: 'Setor do usuário dentro da empresa cliente. Permite mostrar ao cliente quais departamentos abrem chamados.', extra: c => `<label class="campo">Empresa<select name="empresa_id" required>${opcoes(cad.empresas, c.empresa_id, 'Selecione')}</select></label>`, ativo: false },
   servicos:      { ativo: true },
   categorias:    { ativo: true },
   tipos_hora:    { ativo: true },
@@ -48,7 +52,7 @@ function formSimples(c = {}) {
 }
 
 function formUsuario(u = {}) {
-  const tipo = u.tipo || 'cliente';
+  const tipo = u.tipo || (aba === 'consultores' ? 'consultor' : 'cliente');
   return `<form id="form" style="display:flex;flex-direction:column;gap:14px">
     <input type="hidden" name="id" value="${esc(u.id ?? '')}">
     <div class="grade-campos">
@@ -59,7 +63,7 @@ function formUsuario(u = {}) {
     </div>
     <div class="grade-campos ${tipo === 'cliente' ? '' : 'oculto'}" id="uCliente">
       <label class="campo">Empresa<select name="empresa_id" id="uEmpresa">${opcoes(cad.empresas, u.empresa_id, 'Selecione')}</select></label>
-      <label class="campo">Departamento <span class="ajuda">opcional</span><select name="departamento_id" id="uDepto">${opcoes(cad.departamentos.filter(d => String(d.empresa_id) === String(u.empresa_id)), u.departamento_id, '—')}</select></label>
+      <label class="campo">Departamento<select name="departamento_id" id="uDepto">${opcoes(cad.departamentos.filter(d => String(d.empresa_id) === String(u.empresa_id)), u.departamento_id, '—')}</select></label>
       <label class="check"><input type="checkbox" name="ve_chamados_empresa" value="1" ${Number(u.ve_chamados_empresa) ? 'checked' : ''}><span>Vê todos os chamados da empresa</span></label>
     </div>
     <div class="grade-campos" style="align-items:end">
@@ -80,12 +84,15 @@ function render() {
         <td><button class="btn sec" data-salvar-param="${esc(p.chave)}">Salvar</button></td></tr>`).join('') + '</tbody></table>';
     return;
   }
-  if (aba === 'usuarios') {
+  if (ehAbaUsuarios()) {
     form.innerHTML = formUsuario();
     const tipos = { cliente: 'Cliente', consultor: 'Consultor', admin: 'Admin' };
-    lista.innerHTML = `<table class="t"><thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Tipo</th><th scope="col">Empresa</th><th scope="col">Situação</th><th scope="col">Último acesso</th></tr></thead><tbody>` +
-      usuarios.map((u, i) => `<tr><td><a href="#" data-editar="${i}" class="assunto">${esc(u.nome)}</a></td><td>${esc(u.email)}</td><td>${tipos[u.tipo]}</td>
-        <td>${esc(u.empresa || '—')}${u.departamento ? ' » ' + esc(u.departamento) : ''}</td>
+    const clientes = aba === 'usuarios';
+    const linhasU = usuarios.map((u, i) => [u, i]).filter(([u]) => daAba(u));
+    if (!linhasU.length) { lista.innerHTML = '<div class="vazio">Nenhum cadastro.</div>'; return; }
+    lista.innerHTML = `<table class="t"><thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th>${clientes ? '<th scope="col">Empresa » Departamento</th>' : '<th scope="col">Tipo</th>'}<th scope="col">Situação</th><th scope="col">Último acesso</th></tr></thead><tbody>` +
+      linhasU.map(([u, i]) => `<tr><td><a href="#" data-editar="${i}" class="assunto">${esc(u.nome)}</a></td><td>${esc(u.email)}</td>
+        <td>${clientes ? esc(u.empresa || '—') + (u.departamento ? ' » ' + esc(u.departamento) : '') : tipos[u.tipo]}</td>
         <td>${u.status === 'ativo' ? (Number(u.tem_senha) ? 'Ativo' : 'Ativo, sem senha') : 'Bloqueado'}</td><td class="suave">${dataHora(u.ultimo_login_em, true)}</td></tr>`).join('') + '</tbody></table>';
     return;
   }
@@ -117,7 +124,7 @@ document.getElementById('lista').addEventListener('click', async ev => {
   const i = ev.target.dataset?.editar;
   if (i !== undefined) {
     ev.preventDefault();
-    document.getElementById('formBox').innerHTML = aba === 'usuarios' ? formUsuario(usuarios[i]) : formSimples(cad[aba][i]);
+    document.getElementById('formBox').innerHTML = ehAbaUsuarios() ? formUsuario(usuarios[i]) : formSimples(cad[aba][i]);
     window.scrollTo(0, 0);
   }
   const chave = ev.target.dataset?.salvarParam;
@@ -129,7 +136,7 @@ document.getElementById('lista').addEventListener('click', async ev => {
 });
 
 document.getElementById('formBox').addEventListener('click', ev => {
-  if (ev.target.id === 'limpar') document.getElementById('formBox').innerHTML = aba === 'usuarios' ? formUsuario() : formSimples();
+  if (ev.target.id === 'limpar') document.getElementById('formBox').innerHTML = ehAbaUsuarios() ? formUsuario() : formSimples();
 });
 
 document.getElementById('formBox').addEventListener('change', ev => {
@@ -154,7 +161,7 @@ document.getElementById('formBox').addEventListener('submit', async ev => {
   botoes.forEach(b => b.disabled = true);
   btn.textContent = 'Salvando…';
   try {
-    if (aba === 'usuarios') {
+    if (ehAbaUsuarios()) {
       await postar('salvar-usuario.php', dados);
     } else {
       dados.tabela = aba;

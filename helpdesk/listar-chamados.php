@@ -28,6 +28,8 @@ if (!eh_equipe()) {
     if ($aba === 'pendentes')  $where[] = "c.status IN ('novo','em_atendimento','aguardando')";
     if ($aba === 'aprovacao')  $where[] = "c.status = 'resolvido' AND $semAprovacao";
     if ($aba === 'encerrados') $where[] = "c.status IN ('resolvido','fechado','cancelado')";
+    // Card "Abertos hoje" do portal: todos os status, inclusive cancelado (Felipe, 12/12/2026)
+    if (($_GET['periodo'] ?? '') === 'hoje') $where[] = 'DATE(c.criado_em) = CURDATE()';
 } else {
     $escopo = $_GET['escopo'] ?? 'todos';
     if ($escopo === 'meus') { $where[] = 'c.responsavel_id = ?'; $params[] = $u['id']; }

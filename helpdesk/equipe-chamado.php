@@ -174,6 +174,7 @@ function restaurarClassificacao(antes) {
 function erroNoForm(form, texto) {
   let el = form.querySelector(':scope > .form-erro');
   if (!el) { el = document.createElement('div'); el.className = 'form-erro'; el.setAttribute('role', 'alert'); form.appendChild(el); }
+  el.classList.remove('form-info');
   el.textContent = texto;
   el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
@@ -403,6 +404,17 @@ raiz.addEventListener('change', async ev => {
       return;
     }
     if (novo === 'cancelado' && !confirm('Cancelar este chamado?')) { t.value = dados.chamado.status; return; }
+    // Já há texto na resposta: o status escolhido no topo vai para o "Status depois" e sai junto com a ação (Felipe, 12/12/2026)
+    const fa = document.getElementById('formAcao');
+    const opDepois = fa?.elements['novo_status']?.querySelector(`option[value="${novo}"]`);
+    if (fa && fa.elements['texto'].value.trim() && opDepois) {
+      fa.elements['novo_status'].value = novo;
+      t.value = dados.chamado.status;
+      erroNoForm(fa, `O status "${STATUS_EQUIPE[novo]}" será aplicado quando você clicar em Enviar.`);
+      fa.querySelector(':scope > .form-erro').classList.add('form-info');
+      fa.querySelector('button[type=submit]').focus();
+      return;
+    }
     if (['aguardando', 'resolvido'].includes(novo) && !confirm(`Mudar para "${STATUS_EQUIPE[novo]}" sem escrever ao cliente?\n\nPara avisar o cliente, escreva uma ação pública e escolha o status em "Status depois".`)) {
       t.value = dados.chamado.status; return;
     }

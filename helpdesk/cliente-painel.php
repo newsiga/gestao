@@ -16,9 +16,9 @@ topo('Chamados', 'painel');
 </div>
 
 <div class="cartoes">
-  <div class="cartao"><div class="rotulo">Pendentes</div><div class="numero" id="nPend">–</div><div class="suave" id="nPendDet"></div></div>
-  <div class="cartao"><div class="rotulo">Abertos hoje</div><div class="numero" id="nHoje">–</div></div>
-  <div class="cartao"><div class="rotulo">Resolvidos aguardando sua aprovação</div><div class="numero" id="nAprov">–</div><div class="suave">Concorde ou não com a solução</div></div>
+  <div class="cartao clicavel" data-ir="pendentes" role="button" tabindex="0"><div class="rotulo">Pendentes</div><div class="numero" id="nPend">–</div><div class="suave" id="nPendDet"></div></div>
+  <div class="cartao clicavel" data-ir="hoje" role="button" tabindex="0"><div class="rotulo">Abertos hoje</div><div class="numero" id="nHoje">–</div><div class="suave">Inclui cancelados</div></div>
+  <div class="cartao clicavel" data-ir="aprovacao" role="button" tabindex="0"><div class="rotulo">Resolvidos aguardando sua aprovação</div><div class="numero" id="nAprov">–</div><div class="suave">Concorde ou não com a solução</div></div>
 </div>
 
 <section class="tabela-box">
@@ -27,13 +27,14 @@ topo('Chamados', 'painel');
     <button type="button" data-aba="aprovacao">Aguardando minha aprovação</button>
     <button type="button" data-aba="encerrados">Encerrados</button>
     <button type="button" data-aba="todos">Todos</button>
+    <button type="button" class="filtro-tag oculto" id="tagHoje" title="Remover este filtro" style="margin:6px 0 6px auto;min-height:36px;padding:6px 12px">Abertos hoje ✕</button>
   </div>
   <div id="lista"><div class="vazio">Carregando…</div></div>
 </section>
 
 <script>
 avisoChamadoAberto('cliente-chamado.php');
-let aba = 'pendentes';
+let aba = 'pendentes', hoje = false;
 
 async function carregarPainel() {
   try {
@@ -49,7 +50,7 @@ async function carregarLista() {
   const box = document.getElementById('lista');
   box.innerHTML = '<div class="vazio">Carregando…</div>';
   try {
-    const d = await getJson('listar-chamados.php?aba=' + aba);
+    const d = await getJson('listar-chamados.php?' + (hoje ? 'aba=todos&periodo=hoje' : 'aba=' + aba));
     if (!d.chamados.length) { box.innerHTML = '<div class="vazio">Nenhum chamado aqui.</div>'; return; }
     box.innerHTML = `<table class="t"><thead><tr>
         <th scope="col">Nº</th><th scope="col">Assunto</th><th scope="col">Serviço · Categoria</th>
@@ -67,13 +68,29 @@ async function carregarLista() {
   }
 }
 
-document.getElementById('abas').addEventListener('click', ev => {
-  const b = ev.target.closest('button[data-aba]');
-  if (!b) return;
-  aba = b.dataset.aba;
-  document.querySelectorAll('#abas button').forEach(x => x.classList.toggle('ativa', x === b));
+function irPara(novaAba, soHoje) {
+  aba = novaAba; hoje = soHoje;
+  document.querySelectorAll('#abas button[data-aba]').forEach(x => x.classList.toggle('ativa', !hoje && x.dataset.aba === aba));
+  document.getElementById('tagHoje').classList.toggle('oculto', !hoje);
   carregarLista();
+}
+
+document.getElementById('abas').addEventListener('click', ev => {
+  if (ev.target.id === 'tagHoje') { irPara('pendentes', false); return; }
+  const b = ev.target.closest('button[data-aba]');
+  if (b) irPara(b.dataset.aba, false);
 });
+
+/* Cards clicáveis: abrem a lista correspondente (Felipe, 12/12/2026) */
+function clicouCard(ev) {
+  const c = ev.target.closest('[data-ir]');
+  if (!c || (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ')) return;
+  ev.preventDefault();
+  if (c.dataset.ir === 'hoje') irPara('todos', true); else irPara(c.dataset.ir, false);
+  document.getElementById('abas').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+document.querySelector('.cartoes').addEventListener('click', clicouCard);
+document.querySelector('.cartoes').addEventListener('keydown', clicouCard);
 
 carregarPainel();
 carregarLista();

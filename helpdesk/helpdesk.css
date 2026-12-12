@@ -212,6 +212,9 @@ button.link.perigo { color: var(--erro); }
 .tk-bloqueio { margin: 0 18px; background: #FFF4E0; border: 1px solid #F0C987; color: #6B4300; border-radius: 8px; padding: 10px 14px; font-size: 14px; line-height: 1.45; }
 .form-erro { background: #FBE9E5; border: 1px solid #E2B4A8; color: var(--erro); border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 500; }
 .tk-compor > .form-erro { margin: 0 18px; }
+.form-erro.form-info { background: var(--atend-bg); border-color: #BFDCC9; color: var(--atend); }
+.cartao.clicavel { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.cartao.clicavel:hover, .cartao.clicavel:focus-visible { border-color: var(--verde-medio); box-shadow: 0 2px 10px rgba(12,42,35,.08); outline: none; }
 .tk-ap-avulso { width: 100%; margin-top: 14px; }
 .tl-evento.ap-incluido .tl-ponto { border-color: #2E7D5B; background: #E3F4EC; }
 .tl-evento.ap-excluido > div:last-child { background: #FBE9E5; border: 1px solid #E8B9AD; color: #7A2615; border-radius: 8px; padding: 6px 10px; }
