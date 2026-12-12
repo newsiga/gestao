@@ -5,4 +5,5 @@ config-obras.php
 obras/error_log
 site/area-do-cliente/config.php
 private/newsiga-movidesk.php
-.claude/settings.local.json
+.claude/settings.local.jsonconfig-helpdesk.php
+helpdesk/error_log

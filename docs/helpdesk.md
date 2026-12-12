@@ -1,0 +1,115 @@
+# Helpdesk Newsiga (helpdesk.newsiga.com.br)
+
+Sistema de chamados que substitui o Movidesk. Especificação de 11/12/2026, a partir do escopo e do mockup aprovados pelo Felipe. **Nada implementado ainda.** Como os demais documentos de `docs/`, este é ponto de partida: o código real prevalece (ver `README.md`).
+
+Mockup das telas: https://claude.ai/artifact/V74R5B8g821jaVtj6ve5Jt
+
+## O que o Movidesk faz hoje e o sistema precisa fazer
+
+- O cliente abre chamado **só pelo portal**: serviço, categoria, assunto, mensagem, anexos e pessoas em cópia.
+- A equipe classifica, atribui (equipe » consultor), registra ações públicas ou internas e aponta horas.
+- O sistema manda e-mail a cada interação, e **o cliente responde pelo próprio e-mail**: a resposta entra no chamado.
+- Ao resolver, o cliente recebe Concordo / Não concordo.
+- As horas apontadas alimentam a fatura (CRM, fechamento mensal) e o pagamento dos consultores (fechamento de consultores).
+- Não usamos SLA, base de conhecimento, pesquisa de satisfação, chat nem abertura por e-mail ou WhatsApp.
+
+## Arquitetura
+
+| Item | Decisão |
+|---|---|
+| Pasta | `helpdesk/`, no mesmo modelo de `obras/` e `crm/` (PHP puro, PDO, endpoints JSON `listar-*`, `salvar-*`...) |
+| Endereço | `helpdesk.newsiga.com.br` (homologação e produção), raiz em `~/repos/gestao/helpdesk`. O domínio de e-mail e um eventual `suporte.newsiga.com.br` ficam para a virada de chave |
+| Banco | Próprio (`hgnew010_helpdesk`), schema em `docs/helpdesk-schema.sql` |
+| Contratos | Ficam no CRM. O helpdesk lê do banco do CRM com um usuário MySQL **só de leitura** (`clientes`, `contratos`, `fornecedores`) |
+| Configuração | `config-helpdesk.php` um nível acima de `helpdesk/`, fora do Git (entrar no `.gitignore` antes de criar). Modelo em `docs/helpdesk-config.example.php` |
+| E-mail | Postmark, plano Pro (envio pela API HTTP + recebimento por webhook). Conta e DNS (SPF, DKIM, DMARC) só na fase 3; antes disso os e-mails ficam na fila sem envio |
+| Anexos | `~/helpdesk-anexos`, fora do Git e da pasta pública; só abrem com login e permissão no chamado (mesmo padrão de `obras/baixar-anexo.php`) |
+| Rotinas | Cron da Hostgator: `cron-email.php` (a cada minuto: fila de envio) e `cron-status.php` (a cada hora: prazos automáticos) |
+
+**Por que não evoluir a Área do Cliente:** o código dela é compacto (uma linha por arquivo), o banco não tem as tabelas de chamado e as regras de valor dela estão desatualizadas. O helpdesk novo absorve o que ela faz (login de cliente, acompanhamento), e a Área do Cliente é desligada junto com o Movidesk. Os usuários de cliente dela são importados.
+
+## Perfis
+
+- **Cliente:** vê e abre os próprios chamados (ou os da empresa, com `ve_chamados_empresa`). Não vê horas, ações internas nem valores.
+- **Consultor:** painel, lista de tickets, atendimento, apontamento de horas.
+- **Admin:** tudo do consultor, mais cadastros, parâmetros, revisão de e-mails, "cobrar do cliente" e usuários.
+
+## Regras de status
+
+| Evento | Status depois | E-mail ao cliente |
+|---|---|---|
+| Cliente abre o chamado | `novo` | Chamado registrado |
+| Equipe atribui a um consultor | `em_atendimento` | Consultor responsável |
+| Consultor registra ação pública | `aguardando` (justificativa `retorno_cliente`) | Texto da ação, com imagens no corpo e anexos |
+| Ação interna | Não muda | Nenhum |
+| Cliente responde (portal ou e-mail) | `em_atendimento` | Nenhum |
+| `prazo_aguardando_dias` (5) sem resposta | `resolvido`, histórico "Encerrado por falta de interação" | Nenhum |
+| Consultor marca Resolvido | `resolvido` | Concordo / Não concordo |
+| Não concordo | `em_atendimento` | Nenhum (volta ao consultor) |
+| Concordo | Continua `resolvido` | Nenhum |
+| Cliente responde a chamado `resolvido` | `em_atendimento` (reabre) | Nenhum |
+| `prazo_fechamento_dias` (5) em `resolvido` | `fechado` | Nenhum |
+| Resposta a chamado `fechado` | Não muda; resposta **não** gravada | Aviso para abrir novo chamado (parâmetro `avisar_resposta_fechado`) |
+
+Toda mudança de status, responsável ou classificação grava uma linha em `chamado_historico`: é o que o botão **Detalhes** mostra.
+
+## E-mail
+
+**Envio:** as telas só gravam em `fila_email`; o `cron-email.php` envia pela API do Postmark, com até 5 tentativas. Destinatários: solicitante + cópias. `Reply-To: chamado-<id>-<token_resposta>@<domínio de resposta>` e `[#<id>]` no assunto. E-mail de teste nunca vai para cliente real (ver `README.md`, seção 4).
+
+**Recebimento** (`webhook-email.php`, protegido por usuário e senha do webhook no Postmark):
+
+1. Grava o e-mail inteiro em `emails_recebidos`.
+2. Ignora resposta automática (cabeçalho `Auto-Submitted`, `X-Autoreply`, remetente do próprio sistema).
+3. Acha o chamado pelo endereço (id + token); na falta dele, pelo `[#id]` do assunto.
+4. Remetente precisa ser o solicitante, uma cópia ou um usuário da mesma empresa com acesso ao chamado. Fora disso: `em_revisao`.
+5. Chamado `fechado`: não grava e, se o parâmetro estiver ligado, enfileira o aviso.
+6. Senão: grava ação pública com `origem = 'email'`, usando o `StrippedTextReply` do Postmark (texto sem o histórico citado), salva os anexos e aplica a regra de status.
+
+## Telas (do mockup)
+
+| Perfil | Tela |
+|---|---|
+| Cliente | Painel (pendentes, abertos hoje, resolvidos aguardando aprovação; abas Pendentes, Aguardando minha aprovação, Encerrados, Todos) |
+| Cliente | Novo chamado |
+| Cliente | Chamado: ações públicas, responder, Concordo / Não concordo, botão Detalhes |
+| Equipe | Painel: Meus tickets, Minha equipe, Todos (pendentes, novos, em atendimento, aguardando, abertos hoje); mural de avisos; e-mails para revisão |
+| Equipe | Tickets: filtros e colunas número, assunto, aberto em, última ação, cliente, solicitante, serviço, responsável, urgência, status, justificativa |
+| Equipe | Atendimento: ação pública/interna, apontamento de horas, classificação, responsável, cobrar do cliente, histórico |
+| Admin | Revisão de e-mails, parâmetros, cadastros (serviços, categorias, tipos de hora, equipes, empresas, usuários) |
+| Público | Login, esqueci a senha, Concordo / Não concordo (link com token, sem login) |
+
+## Integração com o CRM
+
+Hoje o CRM busca horas no Movidesk (`crm/movidesk-client.php`) para o fechamento mensal e o de consultores. **Decisão do Felipe (11/12/2026): o CRM continua lendo o Movidesk até o helpdesk ser homologado e entrar em produção.** Só então:
+
+- O CRM passa a ler `apontamentos` do helpdesk (usuário só de leitura no banco do helpdesk), com a mesma regra atual: horas por consultor e por empresa; `cobrar_cliente = 0` sai da fatura mas paga o consultor.
+- Vínculos por **id**, não mais por nome: `empresas.crm_cliente_id`, `usuarios.crm_fornecedor_id`, `chamados.crm_contrato_id`.
+- O cálculo de valor (franquia, excedente, taxa por tipo de hora), que hoje o Movidesk faz, passa a ser do CRM. A lógica de taxa diferenciada já existe em cópia no CRM e na Área do Cliente.
+
+## Migração do Movidesk
+
+Script único, rodado por fases e idempotente (usa os campos `movidesk_id`):
+
+1. Empresas, departamentos, pessoas (clientes e equipe), serviços, categorias e tipos de hora.
+2. Chamados com ações, histórico de status, apontamentos e anexos (`storage/download`, validado no chamado 9900). Respeitar o limite da API (~6 s entre chamadas).
+3. Conferência: total de horas por empresa e por mês no helpdesk = consumo do Movidesk, para os últimos 12 meses.
+
+Os chamados mantêm o número do Movidesk; os novos continuam a sequência.
+
+## Fases
+
+1. **Base:** banco, login (cliente/equipe), cadastros, abrir chamado, lista e atendimento com ações e anexos.
+2. **Horas e status:** apontamentos, histórico, regras e cron de prazos.
+3. **E-mail:** Postmark (envio e recebimento), revisão de e-mails, Concordo / Não concordo.
+4. **Piloto interno** (demandas da própria Newsiga) e **piloto com um cliente**, com o fechamento conferido à mão.
+5. **Migração** do histórico, CRM lendo os apontamentos, aviso aos clientes, novo manual de onboarding.
+6. **Desligar** Movidesk e Área do Cliente.
+
+Prazos: a definir com a equipe.
+
+## Em aberto
+
+- Quem pode ver os chamados da empresa toda (hoje no Movidesk) e se isso vem na importação.
+- Lista definitiva de serviços, categorias e tipos de hora: importar do Movidesk e revisar.
+- Conta no Postmark: criação e configuração do DNS (Cloudflare) feitas pelo Felipe.
