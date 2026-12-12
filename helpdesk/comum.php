@@ -154,6 +154,20 @@ function exigir_classificado(array $chamado): void
                'falta_classificar' => $falta], 422);
 }
 
+/**
+ * A equipe só age (ação, apontamento, classificação, status) em chamado Novo,
+ * Em atendimento ou Aguardando. Resolvido, Fechado e Cancelado ficam travados
+ * (decisão do Felipe, 12/12/2026). A resposta do cliente em Resolvido continua
+ * reabrindo o chamado.
+ */
+function exigir_editavel(array $chamado): void
+{
+    if (in_array($chamado['status'], STATUS_PENDENTES, true)) return;
+    $db = getDb();
+    if ($db->inTransaction()) $db->rollBack();
+    responder(['erro' => 'Ticket ' . mb_strtolower(STATUS[$chamado['status']] ?? $chamado['status']) . ': não aceita mais ações, apontamentos nem alterações.'], 422);
+}
+
 /** Marca a última ação do chamado (ordena listas e painéis). */
 function tocar_chamado(int $chamadoId): void
 {

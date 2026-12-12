@@ -31,7 +31,8 @@ try {
     $dados = array_merge($chamado, $st->fetch());
     $dados['status_rotulo'] = rotulo_status($chamado['status'], $chamado['justificativa']);
     unset($dados['token_resposta']);
-    if (!$equipe) unset($dados['cobrar_cliente'], $dados['crm_contrato_id']);
+    // Informação comercial (cobrança, contrato) só para o administrador (Felipe, 12/12/2026)
+    if (!eh_admin()) unset($dados['cobrar_cliente'], $dados['crm_contrato_id']);
 
     // Ações (cliente: só públicas) com o tipo do autor, para colorir as da equipe
     $st = $db->prepare('SELECT a.id, a.publica, a.texto_html, a.origem, a.criado_em, a.autor_id,
@@ -81,7 +82,8 @@ try {
 
     $r = ['sucesso' => true, 'chamado' => $dados, 'acoes' => $acoes, 'copias' => $copias,
           'historico' => $historico, 'aguardando_aprovacao' => $aguardandoAprovacao,
-          'pode_responder' => !in_array($chamado['status'], ['fechado', 'cancelado'], true)];
+          'pode_responder' => !in_array($chamado['status'], ['fechado', 'cancelado'], true),
+          'editavel' => in_array($chamado['status'], STATUS_PENDENTES, true)];
 
     if ($equipe) {
         $st = $db->prepare('SELECT ap.id, ap.acao_id, ap.data, ap.inicio, ap.fim, ap.minutos, ap.consultor_id, t.nome AS tipo_hora, u.nome AS consultor

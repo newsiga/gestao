@@ -22,6 +22,7 @@ try {
     $st->execute([$id]);
     $ap = $st->fetch();
     if (!$ap) { $db->rollBack(); responder(['erro' => 'Apontamento não encontrado.'], 404); }
+    exigir_editavel(carregar_chamado((int) $ap['chamado_id']));
     if ((int) $ap['consultor_id'] !== (int) $u['id'] && !eh_admin()) {
         $db->rollBack();
         responder(['erro' => 'Só quem apontou (ou o administrador) pode excluir este apontamento.'], 403);

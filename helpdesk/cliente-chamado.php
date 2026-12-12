@@ -6,7 +6,7 @@ if (eh_equipe()) { header('Location: /equipe-chamado.php?id=' . (int) ($_GET['id
 
 topo('Chamado', 'painel');
 ?>
-<a href="cliente-painel.php">← Voltar aos chamados</a>
+<div><a class="btn sec btn-voltar" href="cliente-painel.php"><span aria-hidden="true">←</span> Voltar aos chamados</a></div>
 
 <div id="msg" class="oculto"></div>
 <div id="conteudo"><div class="vazio">Carregando…</div></div>
@@ -14,19 +14,9 @@ topo('Chamado', 'painel');
 <script>
 const id = Number(parametroUrl('id'));
 let dados = null;
-let detalhes = false;
 
-/* Ações e (com Detalhes ligado) eventos do histórico, em ordem de data. */
 function linhaDoTempo() {
-  const itens = dados.acoes.map(a => ({ t: a.criado_em, html: htmlAcao(a) }));
-  if (detalhes) {
-    for (const h of dados.historico) {
-      const de = h.valor_anterior ? ` alterado de ${esc(h.valor_anterior)} para` : '';
-      const campo = h.campo === 'status' ? 'Status' : 'Responsável';
-      itens.push({ t: h.criado_em, html: `<div class="evento"><strong>${esc(h.autor)}</strong> · ${dataHora(h.criado_em, true)} · <strong>${campo}:</strong>${de} ${esc(h.valor_novo)}${h.motivo ? ' · <strong>' + esc(h.motivo) + '</strong>' : ''}</div>` });
-    }
-  }
-  return itens.sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0).map(i => i.html).join('');
+  return dados.acoes.map(htmlAcao).join('');
 }
 
 function htmlAcao(a) {
@@ -37,38 +27,45 @@ function htmlAcao(a) {
     <div class="texto">${a.texto_html}</div>${htmlAnexos(a.anexos)}</article>`;
 }
 
+/* Resolvido automaticamente por falta de retorno: avisa o cliente (o botão Detalhes saiu, Felipe 12/12/2026). */
+function avisoEncerramento(c) {
+  if (!['resolvido', 'fechado'].includes(c.status)) return '';
+  const auto = [...dados.historico].reverse().find(h => h.campo === 'status' && h.motivo === 'Encerrado por falta de interação');
+  return auto ? `<div class="aviso info">Este chamado foi encerrado automaticamente em ${dataHora(auto.criado_em)} por falta de retorno.</div>` : '';
+}
+
 function render() {
   const c = dados.chamado;
   const rotulo = c.status === 'aguardando' ? 'Aguardando seu retorno' : STATUS[c.status];
+  const primeiraMsg = !dados.acoes.some(a => a.da_equipe);
   document.getElementById('conteudo').innerHTML = `
-    <div class="linha-topo" style="align-items:center">
-      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-        <h1>#${c.id} · ${esc(c.assunto)}</h1>${chipStatus(c.status, rotulo)}
-      </div>
-      <button type="button" class="btn sec" id="btnDetalhes" aria-pressed="${detalhes}">${detalhes ? 'Ocultar detalhes' : 'Detalhes'}</button>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+      <h1>#${c.id} · ${esc(c.assunto)}</h1>${chipStatus(c.status, rotulo)}
     </div>
     ${dados.aguardando_aprovacao ? `<div class="aviso verde" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center">
         <div><strong>O consultor marcou este chamado como resolvido.</strong><br>Você concorda com a solução?</div>
         <div style="display:flex;gap:10px"><button class="btn verde" data-resp="concordo">Concordo</button><button class="btn perigo" data-resp="nao_concordo">Não concordo</button></div>
       </div>` : ''}
-    <div class="duas-colunas" style="margin-top:16px">
+    ${avisoEncerramento(c)}
+    <div class="duas-colunas" style="margin-top:4px">
       <div class="principal">
         ${linhaDoTempo()}
         ${dados.pode_responder ? `<form class="cartao" id="formResp" style="display:flex;flex-direction:column;gap:12px">
-            <label class="campo">Responder<textarea name="texto" rows="4" required placeholder="Escreva sua resposta."></textarea></label>
+            <label class="campo">Mensagem<textarea name="texto" rows="4" required placeholder="${primeiraMsg ? 'Acrescente informações ao seu chamado.' : 'Escreva sua mensagem.'}"></textarea></label>
             <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center">
-              <input type="file" id="arquivos" multiple>
-              <button type="submit" class="btn">Enviar resposta</button>
+              <label class="tk-anexar"><input type="file" id="arquivos" multiple aria-label="Anexar arquivos"><span aria-hidden="true">📎</span> <span id="nArquivos">Anexar arquivos</span></label>
+              <button type="submit" class="btn">Enviar mensagem</button>
             </div>
           </form>` : '<div class="aviso erro">Este chamado foi encerrado. Para continuar o atendimento, <a href="cliente-novo.php">abra um novo chamado</a>.</div>'}
       </div>
-      <aside class="lateral"><dl class="cartao info">
-        <dt>Serviço · Categoria</dt><dd>${esc([c.servico, c.categoria].filter(Boolean).join(' · ') || '—')}</dd>
-        <dt>Responsável</dt><dd>${esc(c.responsavel || 'A definir')}</dd>
-        <dt>Solicitante</dt><dd>${esc(c.solicitante)}</dd>
-        <dt>Aberto em</dt><dd>${dataHora(c.criado_em)}</dd>
-        <dt>Em cópia</dt><dd>${dados.copias.length ? dados.copias.map(esc).join('<br>') : '—'}</dd>
-      </dl></aside>
+      <aside class="lateral"><div class="cartao ficha">
+        <div><span>Serviço</span><strong>${esc(c.servico || '—')}</strong></div>
+        <div><span>Categoria</span><strong>${esc(c.categoria || '—')}</strong></div>
+        <div><span>Responsável</span><strong>${esc(c.responsavel || 'A definir')}</strong></div>
+        <div><span>Solicitante</span><strong>${esc(c.solicitante)}</strong></div>
+        <div><span>Aberto em</span><strong>${dataHora(c.criado_em)}</strong></div>
+        <div><span>Em cópia</span><strong class="leve">${dados.copias.length ? dados.copias.map(esc).join('<br>') : '—'}</strong></div>
+      </div></aside>
     </div>`;
 }
 
@@ -82,16 +79,21 @@ async function carregar() {
 }
 
 document.getElementById('conteudo').addEventListener('click', async ev => {
-  if (ev.target.id === 'btnDetalhes') { detalhes = !detalhes; render(); return; }
   const resp = ev.target.dataset?.resp;
   if (resp) {
     ev.target.disabled = true;
     try {
       await postar('responder-resolucao.php', { chamado_id: id, resposta: resp });
-      alerta(document.getElementById('msg'), resp === 'concordo' ? 'Obrigado! O chamado continua resolvido.' : 'Chamado reaberto: voltou para o consultor. Conte na resposta o que ainda não funcionou.', 'verde');
+      alerta(document.getElementById('msg'), resp === 'concordo' ? 'Obrigado! O chamado continua resolvido.' : 'Chamado reaberto: voltou para o consultor. Conte na mensagem o que ainda não funcionou.', 'verde');
       await carregar();
     } catch (e) { alerta(document.getElementById('msg'), e.message); ev.target.disabled = false; }
   }
+});
+
+document.getElementById('conteudo').addEventListener('change', ev => {
+  if (ev.target.id !== 'arquivos') return;
+  const n = ev.target.files.length;
+  document.getElementById('nArquivos').textContent = n ? `${n} arquivo${n > 1 ? 's' : ''} selecionado${n > 1 ? 's' : ''}` : 'Anexar arquivos';
 });
 
 document.getElementById('conteudo').addEventListener('submit', async ev => {
@@ -106,7 +108,6 @@ document.getElementById('conteudo').addEventListener('submit', async ev => {
   } catch (e) { alerta(document.getElementById('msg'), e.message); btn.disabled = false; }
 });
 
-if (parametroUrl('novo')) alerta(document.getElementById('msg'), 'Chamado registrado. Você será avisado quando um consultor assumir o atendimento.', 'verde');
 carregar();
 </script>
 <?php rodape(); ?>

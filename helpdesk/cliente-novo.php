@@ -6,7 +6,7 @@ require_login();
 
 topo('Novo chamado', eh_equipe() ? 'tickets' : 'novo');
 ?>
-<a href="<?= eh_equipe() ? 'equipe-tickets.php' : 'cliente-painel.php' ?>">← Voltar aos chamados</a>
+<div><a class="btn sec btn-voltar" href="<?= eh_equipe() ? 'equipe-tickets.php' : 'cliente-painel.php' ?>"><span aria-hidden="true">←</span> Voltar aos chamados</a></div>
 <h1>Novo chamado</h1>
 
 <div id="msg" class="oculto"></div>

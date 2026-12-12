@@ -139,7 +139,11 @@ O texto das ações é gravado como HTML gerado pelo sistema (texto escapado, qu
 
 A equipe só registra ação, apontamento ou muda o status de um chamado com **serviço, categoria, urgência, equipe e responsável** preenchidos (decisão do Felipe, 12/12/2026). A exceção é Cancelar, para descartar chamado aberto por engano. A regra vale no servidor (`exigir_classificado()` em `comum.php`). A resposta do cliente não depende disso.
 
-O **Enviar** da ação grava a classificação da lateral junto (`classificacao.php`), para o consultor não precisar classificar e salvar antes de responder. O botão Salvar classificação continua para reclassificar sem escrever. Mudança de classificação **não vai para o histórico** (Felipe, 12/12/2026); o histórico guarda status, apontamentos, cobrança do cliente e, na fase 3, os disparos de e-mail.
+O **Enviar** da ação grava a classificação da lateral junto (`classificacao.php`) e valida os cinco campos, como valida o horário. Não há botão Salvar classificação (Felipe, 12/12/2026); a mudança de status pelo topo também leva a classificação junto.
+
+**Ticket travado:** a equipe só age (ação, apontamento, exclusão de apontamento, classificação, status) em chamado Novo, Em atendimento ou Aguardando (`exigir_editavel()` em `comum.php`). Em Resolvido, Fechado e Cancelado a tela fica cinza. A resposta do cliente ou o Não concordo em Resolvido reabrem o chamado como antes.
+
+**Informação comercial** (cobrar do cliente, contrato) só aparece e só é enviada ao administrador. Mudança de classificação **não vai para o histórico** (Felipe, 12/12/2026); o histórico guarda status, apontamentos, cobrança do cliente e, na fase 3, os disparos de e-mail.
 
 ## Apontamento de horas (fase 2)
 

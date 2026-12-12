@@ -50,7 +50,7 @@ function htmlListaAp(lista) {
       <strong>${fmtMin(ap.minutos)}</strong>
       <span>${dataHora(ap.data)} · ${String(ap.inicio || '').slice(0, 5)}–${String(ap.fim || '').slice(0, 5)}</span>
       <span class="suave">${esc(ap.tipo_hora)} · ${esc(ap.consultor)}</span>
-      ${ehAdmin || Number(ap.consultor_id) === euId ? `<button type="button" class="link perigo" data-ap-excluir="${ap.id}">Excluir</button>` : ''}
+      ${dados.editavel && (ehAdmin || Number(ap.consultor_id) === euId) ? `<button type="button" class="link perigo" data-ap-excluir="${ap.id}">Excluir</button>` : ''}
     </li>`).join('') + '</ul>';
 }
 
@@ -91,7 +91,7 @@ function htmlAcao(a, n) {
         <div><strong>${esc(a.autor || 'Sistema')}</strong> <span class="tl-data">${dataHora(a.criado_em)}</span>
           <div class="tl-tipo">${rotulo}${via ? ' · ' + via : ''}</div></div>
         <div class="tl-dir">
-          ${a.da_equipe && dados.chamado.status !== 'cancelado' && !faltaClassificar(dados.chamado).length ? `<button type="button" class="tl-relogio" data-ap-acao="${a.id}" title="Apontar horas nesta ação" aria-label="Apontar horas na ação ${n}">⏱</button>` : ''}
+          ${a.da_equipe && dados.editavel && !faltaClassificar(dados.chamado).length ? `<button type="button" class="tl-relogio" data-ap-acao="${a.id}" title="Apontar horas nesta ação" aria-label="Apontar horas na ação ${n}">⏱</button>` : ''}
           <span class="tl-num" title="Ação nº ${n}">${n}</span>
         </div>
       </header>
@@ -199,6 +199,7 @@ function render() {
   const apAntes = [...document.querySelectorAll("#apCampos [name]")].map(e => [e.name, e.value]);
   const classAntes = document.getElementById('formClass') ? camposClassificacao() : null;
   const fechado = c.status === 'fechado';
+  const editavel = !!dados.editavel;   // só Novo, Em atendimento e Aguardando (Felipe, 12/12/2026)
   const falta = faltaClassificar(c);
   const bloqueado = falta.length > 0;
   const nomesFalta = falta.map(k => CAMPOS_CLASS[k]).join(', ');
@@ -212,8 +213,8 @@ function render() {
         <strong>#${c.id}</strong>
       </nav>
       <label class="tk-status ${esc(c.status)}"><span class="sr">Status do ticket</span>
-        <select id="selStatusTopo" ${fechado ? 'disabled' : ''}>
-          ${fechado ? '<option selected>Fechado</option>' : opcoesMapa(STATUS_EQUIPE, c.status)}
+        <select id="selStatusTopo" ${editavel ? '' : 'disabled'}>
+          ${editavel ? opcoesMapa(STATUS_EQUIPE, c.status) : `<option selected>${esc(c.status_rotulo)}</option>`}
         </select>
       </label>
     </div>
@@ -230,7 +231,8 @@ function render() {
             </div>
           </div>
           ${dados.copias.length ? `<div class="tk-bloco"><div class="tk-rot">Em cópia</div><div class="tk-copias">${dados.copias.map(esc).join('<br>')}</div></div>` : ''}
-          ${bloqueado ? `<div class="tk-alerta" role="status"><strong>Ticket não classificado.</strong> Preencha os campos em destaque: eles são salvos junto com a primeira ação.</div>` : ''}
+          <fieldset class="tk-campos" ${editavel ? '' : 'disabled'}><legend class="sr">Classificação</legend>
+          ${editavel && bloqueado ? `<div class="tk-alerta" role="status"><strong>Ticket não classificado.</strong> Preencha os campos em destaque: eles são salvos ao clicar em Enviar.</div>` : ''}
           <label class="campo${cls('servico_id')}">Serviço<select name="servico_id">${opcoes(op.servicos, c.servico_id, '—')}</select></label>
           <div class="tk-par">
             <label class="campo${cls('categoria_id')}">Categoria<select name="categoria_id">${opcoes(op.categorias, c.categoria_id, '—')}</select></label>
@@ -243,12 +245,12 @@ function render() {
           </div>
           ${ehAdmin ? `<label class="check"><input type="checkbox" name="cobrar_cliente" value="1" ${Number(c.cobrar_cliente) ? 'checked' : ''}>
               <span>Cobrar do cliente<br><span class="suave" style="font-size:12px">Desmarcado: horas fora da fatura; o consultor recebe.</span></span></label>` : ''}
-          <button type="submit" class="btn">Salvar classificação</button>
+          </fieldset>
         </form>
         <div class="cartao tk-horas">
           <h2>Horas</h2>
           ${porConsultor.length ? `<ul class="tk-porcons">${porConsultor.map(([nome, m]) => `<li><span>${esc(nome)}</span><strong>${fmtMin(m)}</strong></li>`).join('')}
-             <li class="total"><span>Total${Number(c.cobrar_cliente) ? '' : ' (fora da fatura)'}</span><strong>${fmtMin(totalMin)}</strong></li></ul>`
+             <li class="total"><span>Total${ehAdmin && !Number(c.cobrar_cliente) ? ' (fora da fatura)' : ''}</span><strong>${fmtMin(totalMin)}</strong></li></ul>`
              : '<div class="suave">Nenhuma hora apontada.</div>'}
           ${avulsos.length ? `<div class="tk-rot" style="margin-top:12px">Sem ação vinculada (testes antigos)</div>${htmlListaAp(avulsos)}` : ''}
         </div>
@@ -265,7 +267,7 @@ function render() {
           <div class="suave">${subtitulo(c)}</div>
         </div>
 
-        ${dados.pode_responder ? `<form class="cartao tk-compor ${interna ? 'interna' : ''}" id="formAcao">
+        ${editavel ? `<form class="cartao tk-compor ${interna ? 'interna' : ''}" id="formAcao">
           <div class="tk-abas" role="tablist" aria-label="Tipo de ação">
             <button type="button" role="tab" data-tipo="publica" aria-selected="${!interna}" class="${interna ? '' : 'ativa'}">Pública</button>
             <button type="button" role="tab" data-tipo="interna" aria-selected="${interna}" class="${interna ? 'ativa' : ''}">Interna</button>
@@ -290,7 +292,7 @@ function render() {
               <button type="submit" class="btn">Enviar</button>
             </div>
           </div>
-        </form>` : `<div class="cartao suave">Ticket ${esc(c.status_rotulo.toLowerCase())}: não recebe novas ações.</div>`}
+        </form>` : `<div class="cartao tk-travado"><strong>Ticket ${esc(c.status_rotulo.toLowerCase())}.</strong> Não aceita mais ações, apontamentos nem alterações.${c.status === 'resolvido' ? ' Se o cliente responder ou não concordar com a resolução, o ticket volta para Em atendimento.' : ''}</div>`}
 
         <div class="tk-visualizar" role="group" aria-label="Visualizar">
           <span>Visualizar:</span>
@@ -373,7 +375,7 @@ raiz.addEventListener('change', async ev => {
       t.value = dados.chamado.status; return;
     }
     t.disabled = true;
-    try { await postar('atualizar-chamado.php', { chamado_id: id, status: novo }); msg.classList.add('oculto'); await carregar(); }
+    try { await postar('atualizar-chamado.php', { chamado_id: id, ...(novo === 'cancelado' ? {} : camposClassificacao()), status: novo }); msg.classList.add('oculto'); await carregar(); }
     catch (e) { alerta(msg, e.message); t.value = dados.chamado.status; t.disabled = false; }
   }
 });

@@ -13,6 +13,7 @@ exigir_post();
 $u = usuario();
 $chamado = ($id = post_int('chamado_id')) ? carregar_chamado($id) : null;
 if (!$chamado) responder(['erro' => 'Chamado não encontrado.'], 404);
+exigir_editavel($chamado);
 
 $db = getDb();
 try {
