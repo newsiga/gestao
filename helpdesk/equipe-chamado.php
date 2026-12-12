@@ -104,7 +104,7 @@ function htmlAcao(a, n) {
 }
 
 /* Classificação obrigatória antes de qualquer ação da equipe (decisão do Felipe, 12/12/2026) */
-const CAMPOS_CLASS = { servico_id: 'Serviço', categoria_id: 'Categoria', urgencia: 'Urgência', equipe_id: 'Equipe', responsavel_id: 'Responsável' };
+const CAMPOS_CLASS = { servico_id: 'Serviço', categoria_id: 'Categoria', urgencia: 'Urgência', responsavel_id: 'Responsável' };
 function faltaClassificar(c) { return Object.keys(CAMPOS_CLASS).filter(k => !c[k]); }
 
 /* Hora em que o consultor abriu o ticket: vira o início sugerido do apontamento (Felipe, 12/12/2026). */
@@ -165,9 +165,7 @@ function atualizarAvisosClassificacao() {
 function restaurarClassificacao(antes) {
   if (!antes) return;
   const form = document.getElementById('formClass');
-  ['servico_id', 'categoria_id', 'urgencia', 'equipe_id'].forEach(k => { if (form.elements[k]) form.elements[k].value = antes[k]; });
-  const resp = form.elements['responsavel_id'];
-  resp.innerHTML = opcoes(consultoresDaEquipe(antes.equipe_id), antes.responsavel_id, 'Não atribuído');
+  ['servico_id', 'categoria_id', 'urgencia', 'responsavel_id'].forEach(k => { if (form.elements[k]) form.elements[k].value = antes[k]; });
   if (ehAdmin && form.elements['cobrar_cliente']) form.elements['cobrar_cliente'].checked = !!antes.cobrar_cliente;
   marcarFaltando(Object.keys(CAMPOS_CLASS).filter(k => !form.elements[k]?.value));
 }
@@ -205,11 +203,6 @@ function linhaDoTempo() {
   if (ver.historico) dados.historico.forEach((h, i) => itens.push({ t: h.criado_em, o: 10000 + i, html: htmlEvento(h) }));
   if (!itens.length) return '<div class="vazio">Nada a exibir com esses filtros.</div>';
   return itens.sort((a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : b.o - a.o).map(i => i.html).join('');
-}
-
-function consultoresDaEquipe(equipeId) {
-  if (!equipeId) return op.consultores;
-  return op.consultores.filter(c => String(c.equipes || '').split(',').includes(String(equipeId)));
 }
 
 function subtitulo(c) {
@@ -275,10 +268,9 @@ function render() {
             <label class="campo${cls('categoria_id')}">Categoria<select name="categoria_id">${opcoes(op.categorias, c.categoria_id, '—')}</select></label>
             <label class="campo${cls('urgencia')}">Urgência<select name="urgencia">${opcoesMapa(URGENCIAS, c.urgencia, 'Não informada')}</select></label>
           </div>
-          <label class="campo${cls('equipe_id')}">Equipe<select name="equipe_id" id="selEquipe">${opcoes(op.equipes, c.equipe_id, '—')}</select></label>
           <div class="campo${cls('responsavel_id')}">
             <span class="tk-rot-linha"><label for="selResp">Responsável</label><button type="button" class="link" id="btnParaMim">Atribuir para mim</button></span>
-            <select name="responsavel_id" id="selResp">${opcoes(consultoresDaEquipe(c.equipe_id), c.responsavel_id, 'Não atribuído')}</select>
+            <select name="responsavel_id" id="selResp">${opcoes(op.consultores, c.responsavel_id, 'Não atribuído')}</select>
           </div>
           ${ehAdmin ? `<label class="check"><input type="checkbox" name="cobrar_cliente" value="1" ${Number(c.cobrar_cliente) ? 'checked' : ''}>
               <span>Cobrar do cliente<br><span class="suave" style="font-size:12px">Desmarcado: horas fora da fatura; o consultor recebe.</span></span></label>` : ''}
@@ -383,23 +375,15 @@ raiz.addEventListener('click', ev => {
   if (t.id === 'btnParaMim') {
     const eu = op.consultores.find(c => Number(c.id) === euId);
     if (!eu) { alerta(msg, 'Seu usuário não está na lista de consultores ativos.'); return; }
-    const selEquipe = document.getElementById('selEquipe');
-    const minhas = String(eu.equipes || '').split(',').filter(Boolean);
-    if (selEquipe.value && !minhas.includes(selEquipe.value) && minhas.length) selEquipe.value = minhas[0];
     const resp = document.getElementById('selResp');
-    resp.innerHTML = opcoes(consultoresDaEquipe(selEquipe.value), euId, 'Não atribuído');
     resp.value = String(euId);
-    salvarClassificacao(['equipe_id', 'responsavel_id'], resp);
+    salvarClassificacao(['responsavel_id'], resp);
   }
 });
 
 raiz.addEventListener('change', async ev => {
   const t = ev.target;
-  if (t.id === 'selEquipe') {
-    const resp = document.getElementById('selResp');
-    resp.innerHTML = opcoes(consultoresDaEquipe(t.value), resp.value, 'Não atribuído');
-    salvarClassificacao(['equipe_id', 'responsavel_id'], t);   // o responsável pode ter saído da lista
-  } else if (t.form?.id === 'formClass' && (CAMPOS_CLASS[t.name] || t.name === 'cobrar_cliente')) {
+  if (t.form?.id === 'formClass' && (CAMPOS_CLASS[t.name] || t.name === 'cobrar_cliente')) {
     salvarClassificacao([t.name], t);
   } else if (t.dataset.ver) {
     ver[t.dataset.ver] = t.checked;

@@ -13,7 +13,6 @@ topo('Cadastros', 'cadastros');
     <button type="button" data-aba="usuarios" class="ativa">Usuários</button>
     <button type="button" data-aba="empresas">Empresas</button>
     <button type="button" data-aba="departamentos">Departamentos</button>
-    <button type="button" data-aba="equipes">Equipes</button>
     <button type="button" data-aba="servicos">Serviços</button>
     <button type="button" data-aba="categorias">Categorias</button>
     <button type="button" data-aba="tipos_hora">Tipos de hora</button>
@@ -31,16 +30,15 @@ const msg = document.getElementById('msg');
 
 const simples = {
   empresas:      { extra: c => `<label class="campo">Id do cliente no CRM<input type="number" name="crm_cliente_id" value="${esc(c.crm_cliente_id ?? '')}"></label>`, ativo: true },
-  departamentos: { extra: c => `<label class="campo">Empresa<select name="empresa_id" required>${opcoes(cad.empresas, c.empresa_id, 'Selecione')}</select></label>`, ativo: false },
-  equipes:       { ativo: true },
-  servicos:      { extra: c => `<label class="campo">Equipe sugerida<select name="equipe_id">${opcoes(cad.equipes, c.equipe_id, '—')}</select></label>`, ativo: true },
+  departamentos: { ajuda: 'Opcional. Setor do usuário dentro da empresa cliente; serve só para relatórios por setor.', extra: c => `<label class="campo">Empresa<select name="empresa_id" required>${opcoes(cad.empresas, c.empresa_id, 'Selecione')}</select></label>`, ativo: false },
+  servicos:      { ativo: true },
   categorias:    { ativo: true },
   tipos_hora:    { ativo: true },
 };
 
 function formSimples(c = {}) {
   const cfg = simples[aba];
-  return `<form id="form" class="grade-campos" style="align-items:end">
+  return `${cfg.ajuda ? `<p class="suave" style="margin:0 0 10px">${esc(cfg.ajuda)}</p>` : ''}<form id="form" class="grade-campos" style="align-items:end">
     <input type="hidden" name="id" value="${esc(c.id ?? '')}">
     <label class="campo">Nome<input type="text" name="nome" value="${esc(c.nome ?? '')}" required></label>
     ${cfg.extra ? cfg.extra(c) : ''}
@@ -51,7 +49,6 @@ function formSimples(c = {}) {
 
 function formUsuario(u = {}) {
   const tipo = u.tipo || 'cliente';
-  const eqs = String(u.equipes || '').split(',');
   return `<form id="form" style="display:flex;flex-direction:column;gap:14px">
     <input type="hidden" name="id" value="${esc(u.id ?? '')}">
     <div class="grade-campos">
@@ -62,12 +59,8 @@ function formUsuario(u = {}) {
     </div>
     <div class="grade-campos ${tipo === 'cliente' ? '' : 'oculto'}" id="uCliente">
       <label class="campo">Empresa<select name="empresa_id" id="uEmpresa">${opcoes(cad.empresas, u.empresa_id, 'Selecione')}</select></label>
-      <label class="campo">Departamento<select name="departamento_id" id="uDepto">${opcoes(cad.departamentos.filter(d => String(d.empresa_id) === String(u.empresa_id)), u.departamento_id, '—')}</select></label>
+      <label class="campo">Departamento <span class="ajuda">opcional</span><select name="departamento_id" id="uDepto">${opcoes(cad.departamentos.filter(d => String(d.empresa_id) === String(u.empresa_id)), u.departamento_id, '—')}</select></label>
       <label class="check"><input type="checkbox" name="ve_chamados_empresa" value="1" ${Number(u.ve_chamados_empresa) ? 'checked' : ''}><span>Vê todos os chamados da empresa</span></label>
-    </div>
-    <div class="${tipo === 'cliente' ? 'oculto' : ''}" id="uEquipe">
-      <div class="campo">Equipes</div>
-      <div style="display:flex;flex-wrap:wrap;gap:14px">${cad.equipes.map(e => `<label class="check"><input type="checkbox" name="equipes" value="${e.id}" ${eqs.includes(String(e.id)) ? 'checked' : ''}><span>${esc(e.nome)}</span></label>`).join('')}</div>
     </div>
     <div class="grade-campos" style="align-items:end">
       <label class="campo">Senha <span class="ajuda">${u.id ? 'Em branco mantém a atual. ' : ''}Mínimo 10 caracteres.</span><input type="password" name="senha" autocomplete="new-password"></label>
@@ -100,7 +93,7 @@ function render() {
   const linhas = cad[aba];
   lista.innerHTML = linhas.length ? `<table class="t"><thead><tr><th scope="col">Nome</th><th scope="col">Detalhe</th><th scope="col">Situação</th></tr></thead><tbody>` +
     linhas.map((c, i) => `<tr><td><a href="#" data-editar="${i}" class="assunto">${esc(c.nome)}</a></td>
-      <td class="suave">${esc(c.equipe || c.empresa || (c.crm_cliente_id ? 'CRM #' + c.crm_cliente_id : ''))}</td>
+      <td class="suave">${esc(c.empresa || (c.crm_cliente_id ? 'CRM #' + c.crm_cliente_id : ''))}</td>
       <td>${c.ativo === undefined || Number(c.ativo) ? 'Ativo' : 'Inativo'}</td></tr>`).join('') + '</tbody></table>' : '<div class="vazio">Nenhum cadastro.</div>';
 }
 
@@ -143,7 +136,6 @@ document.getElementById('formBox').addEventListener('change', ev => {
   if (ev.target.id === 'uTipo') {
     const cliente = ev.target.value === 'cliente';
     document.getElementById('uCliente').classList.toggle('oculto', !cliente);
-    document.getElementById('uEquipe').classList.toggle('oculto', cliente);
   }
   if (ev.target.id === 'uEmpresa') {
     document.getElementById('uDepto').innerHTML = opcoes(cad.departamentos.filter(d => String(d.empresa_id) === ev.target.value), '', '—');
@@ -154,7 +146,7 @@ document.getElementById('formBox').addEventListener('submit', async ev => {
   ev.preventDefault();
   const fd = new FormData(ev.target);
   const dados = {};
-  for (const [k, v] of fd.entries()) if (k !== 'equipes') dados[k] = v;
+  for (const [k, v] of fd.entries()) dados[k] = v;
   // Trava o formulário enquanto salva, para um segundo clique não criar cadastro repetido
   const botoes = ev.target.querySelectorAll('button');
   const btn = ev.submitter || ev.target.querySelector('button[type=submit]');
@@ -163,7 +155,6 @@ document.getElementById('formBox').addEventListener('submit', async ev => {
   btn.textContent = 'Salvando…';
   try {
     if (aba === 'usuarios') {
-      dados.equipes = fd.getAll('equipes');
       await postar('salvar-usuario.php', dados);
     } else {
       dados.tabela = aba;

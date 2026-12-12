@@ -1,14 +1,14 @@
 <?php
 /**
  * Inclui ou altera um cadastro simples (POST, admin): tabela, id (vazio = novo), nome, ativo,
- * e conforme a tabela: equipe_id (servicos), crm_cliente_id (empresas), empresa_id (departamentos),
+ * e conforme a tabela: crm_cliente_id (empresas), empresa_id (departamentos),
  * ou chave/valor (parametros).
  */
 $PERFIL_API = 'admin';
 require_once __DIR__ . '/api.php';
 exigir_post();
 
-$tabela = post_opcao('tabela', ['equipes', 'servicos', 'categorias', 'tipos_hora', 'empresas', 'departamentos', 'parametros']);
+$tabela = post_opcao('tabela', ['servicos', 'categorias', 'tipos_hora', 'empresas', 'departamentos', 'parametros']);
 if (!$tabela) responder(['erro' => 'Cadastro inválido.'], 422);
 
 try {
@@ -40,7 +40,7 @@ try {
         case 'equipes':    $colunas['ativa'] = $ativo; break;
         case 'categorias': $colunas['ativa'] = $ativo; break;
         case 'tipos_hora': $colunas['ativo'] = $ativo; break;
-        case 'servicos':   $colunas['ativo'] = $ativo; $colunas['equipe_id'] = post_int('equipe_id'); break;
+        case 'servicos':   $colunas['ativo'] = $ativo; break;
         case 'empresas':   $colunas['status'] = $ativo ? 'ativa' : 'inativa'; $colunas['crm_cliente_id'] = post_int('crm_cliente_id'); break;
         case 'departamentos':
             $colunas['empresa_id'] = post_int('empresa_id');

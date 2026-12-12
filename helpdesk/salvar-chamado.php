@@ -50,17 +50,16 @@ try {
     }
     if ($erros) responder(['erro' => implode(' ', $erros)], 422);
 
-    // Equipe sugerida pelo serviço
-    $st = $db->prepare('SELECT equipe_id FROM servicos WHERE id = ? AND ativo = 1');
+    $st = $db->prepare('SELECT id FROM servicos WHERE id = ? AND ativo = 1');
     $st->execute([$servicoId]);
     $servico = $st->fetch();
     if (!$servico) responder(['erro' => 'Serviço inválido.'], 422);
 
     $db->beginTransaction();
     $db->prepare("INSERT INTO chamados (empresa_id, departamento_id, solicitante_id, assunto, servico_id, categoria_id,
-                  equipe_id, token_resposta, origem, ultima_acao_em) VALUES (?,?,?,?,?,?,?,?,?,NOW())")
+                  token_resposta, origem, ultima_acao_em) VALUES (?,?,?,?,?,?,?,?,NOW())")
        ->execute([$solic['empresa_id'], $solic['departamento_id'], $solic['id'], $assunto, $servicoId, $categoriaId,
-                  $servico['equipe_id'], novo_token_resposta(), eh_equipe() ? 'equipe' : 'portal']);
+                  novo_token_resposta(), eh_equipe() ? 'equipe' : 'portal']);
     $chamadoId = (int) $db->lastInsertId();
 
     $db->prepare("INSERT INTO chamado_acoes (chamado_id, autor_id, publica, texto_html, origem) VALUES (?,?,1,?,?)")

@@ -1,7 +1,7 @@
 <?php
 /**
  * Classificação do chamado pela equipe: serviço, categoria, urgência,
- * equipe » responsável e (só admin) cobrar do cliente. Usada por
+ * responsável e (só admin) cobrar do cliente. Usada por
  * atualizar-chamado.php (botão Salvar classificação) e por salvar-acao.php
  * (o Enviar da ação grava a classificação junto, decisão do Felipe, 12/12/2026).
  *
@@ -20,7 +20,7 @@ function aplicar_classificacao(PDO $db, array $chamado, array $u): array
         return (bool) $st->fetchColumn();
     };
 
-    foreach (['servico_id' => ['servicos', 'Serviço'], 'categoria_id' => ['categorias', 'Categoria'], 'equipe_id' => ['equipes', 'Equipe']] as $campo => [$tabela, $nome]) {
+    foreach (['servico_id' => ['servicos', 'Serviço'], 'categoria_id' => ['categorias', 'Categoria']] as $campo => [$tabela, $nome]) {
         if (!array_key_exists($campo, $_POST)) continue;
         $novo = post_int($campo);
         if ($novo === ($chamado[$campo] !== null ? (int) $chamado[$campo] : null)) continue;

@@ -121,12 +121,15 @@ function aplicar_status_equipe(array $chamado, string $status, int $autorId): vo
     }
 }
 
-/** Campos que a equipe precisa preencher antes de agir no chamado (decisão do Felipe, 12/12/2026). */
+/**
+ * Campos que a equipe precisa preencher antes de agir no chamado (decisão do Felipe, 12/12/2026).
+ * Equipe saiu da classificação em 12/12/2026: cada consultor da Newsiga atende várias áreas,
+ * e a equipe só repetia o serviço. A coluna chamados.equipe_id fica no banco, sem uso.
+ */
 const CAMPOS_CLASSIFICACAO = [
     'servico_id'     => 'Serviço',
     'categoria_id'   => 'Categoria',
     'urgencia'       => 'Urgência',
-    'equipe_id'      => 'Equipe',
     'responsavel_id' => 'Responsável',
 ];
 

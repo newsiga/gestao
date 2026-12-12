@@ -7,7 +7,7 @@ Mockup das telas: https://claude.ai/artifact/V74R5B8g821jaVtj6ve5Jt
 ## O que o Movidesk faz hoje e o sistema precisa fazer
 
 - O cliente abre chamado **só pelo portal**: serviço, categoria, assunto, mensagem, anexos e pessoas em cópia.
-- A equipe classifica, atribui (equipe » consultor), registra ações públicas ou internas e aponta horas.
+- A equipe classifica, atribui ao consultor, registra ações públicas ou internas e aponta horas.
 - O sistema manda e-mail a cada interação, e **o cliente responde pelo próprio e-mail**: a resposta entra no chamado.
 - Ao resolver, o cliente recebe Concordo / Não concordo.
 - As horas apontadas alimentam a fatura (CRM, fechamento mensal) e o pagamento dos consultores (fechamento de consultores).
@@ -79,7 +79,7 @@ Toda mudança de status, responsável ou classificação grava uma linha em `cha
 | Equipe | Painel: Meus tickets, Minha equipe, Todos (pendentes, novos, em atendimento, aguardando, abertos hoje); mural de avisos; e-mails para revisão |
 | Equipe | Tickets: filtros e colunas número, assunto, aberto em, última ação, cliente, solicitante, serviço, responsável, urgência, status, justificativa |
 | Equipe | Atendimento: ação pública/interna, apontamento de horas, classificação, responsável, cobrar do cliente, histórico |
-| Admin | Revisão de e-mails, parâmetros, cadastros (serviços, categorias, tipos de hora, equipes, empresas, usuários) |
+| Admin | Revisão de e-mails, parâmetros, cadastros (serviços, categorias, tipos de hora, empresas, departamentos, usuários) |
 | Público | Login, esqueci a senha, Concordo / Não concordo (link com token, sem login) |
 
 ## Integração com o CRM
@@ -127,7 +127,7 @@ Prazos: a definir com a equipe.
 | `login.php`, `logout.php`, `index.php` | Acesso; `index.php` manda cada perfil para o seu painel |
 | `cliente-painel.php`, `cliente-novo.php`, `cliente-chamado.php` | Portal do cliente (a equipe usa `cliente-novo.php` para abrir em nome de um cliente) |
 | `equipe-painel.php`, `equipe-tickets.php`, `equipe-chamado.php` | Painel, lista e atendimento da equipe |
-| `admin-cadastros.php` | Usuários, empresas, departamentos, equipes, serviços, categorias, tipos de hora e parâmetros |
+| `admin-cadastros.php` | Usuários, empresas, departamentos, serviços, categorias, tipos de hora e parâmetros |
 | `listar-*`, `salvar-*`, `atualizar-chamado.php`, `chamado-dados.php`, `painel-dados.php`, `responder-resolucao.php` | Endpoints JSON |
 | `anexos.php`, `baixar-anexo.php` | Upload e download protegido dos anexos |
 | `apontamentos.php`, `salvar-apontamento.php`, `excluir-apontamento.php` | Apontamento de horas (fase 2) |
@@ -137,9 +137,11 @@ O texto das ações é gravado como HTML gerado pelo sistema (texto escapado, qu
 
 ## Classificação obrigatória
 
-A equipe só registra ação, apontamento ou muda o status de um chamado com **serviço, categoria, urgência, equipe e responsável** preenchidos (decisão do Felipe, 12/12/2026). A exceção é Cancelar, para descartar chamado aberto por engano. A regra vale no servidor (`exigir_classificado()` em `comum.php`). A resposta do cliente não depende disso.
+A equipe só registra ação, apontamento ou muda o status de um chamado com **serviço, categoria, urgência e responsável** preenchidos (decisão do Felipe, 12/12/2026). A exceção é Cancelar, para descartar chamado aberto por engano. A regra vale no servidor (`exigir_classificado()` em `comum.php`). A resposta do cliente não depende disso.
 
 O **Enviar** da ação grava a classificação da lateral junto (`classificacao.php`) e valida os cinco campos, como valida o horário. Para a triagem (só atribuir, sem escrever), **cada campo da lateral é salvo assim que muda**, sem botão, com um "✓ Salvo" no campo (Felipe, 12/12/2026). Na fase 3, o e-mail "consultor responsável" deve sair da fila com alguns minutos de espera, para que uma troca rápida de responsável não dispare e-mails em sequência.
+
+**Sem equipe (12/12/2026):** o cadastro de Equipes saiu do sistema. Na Newsiga cada consultor atende várias áreas, e a equipe só repetia o serviço. O responsável é escolhido direto entre os consultores ativos. As tabelas `equipes` e `usuario_equipes` e a coluna `chamados.equipe_id` continuam no banco, sem uso, para voltar sem migração se um dia houver times separados. **Departamento** (setor do usuário na empresa cliente) é opcional e só serve para relatórios por setor. **Serviço** é o módulo/área do Protheus.
 
 **Ticket travado:** a equipe só age (ação, apontamento, exclusão de apontamento, classificação, status) em chamado Novo, Em atendimento ou Aguardando (`exigir_editavel()` em `comum.php`). Em Resolvido, Fechado e Cancelado a tela fica cinza. A resposta do cliente ou o Não concordo em Resolvido reabrem o chamado como antes. **Reabrir pela equipe:** consultor e admin reabrem um chamado **Resolvido** pelo status do topo (volta para Em atendimento, histórico "Reaberto pela equipe"). **Fechado e Cancelado ninguém reabre** (regra do Movidesk).
 

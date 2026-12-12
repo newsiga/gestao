@@ -2,7 +2,7 @@
 /**
  * Lista de chamados (GET).
  * Cliente: aba = pendentes | aprovacao | encerrados | todos (só os que ele pode ver).
- * Equipe:  escopo = todos | meus | equipe | sem_responsavel; status = pendentes | <status> | todos;
+ * Equipe:  escopo = todos | meus | sem_responsavel; status = pendentes | <status> | todos;
  *          periodo = hoje (abertos hoje); idade = N (abertos há N dias ou mais);
  *          ordem = recentes (última ação, padrão) | antigos (abertura) | parados (última ação mais velha);
  *          empresa_id, responsavel_id, servico_id, busca; pagina (50 por página).
@@ -31,10 +31,6 @@ if (!eh_equipe()) {
 } else {
     $escopo = $_GET['escopo'] ?? 'todos';
     if ($escopo === 'meus') { $where[] = 'c.responsavel_id = ?'; $params[] = $u['id']; }
-    if ($escopo === 'equipe') {
-        $where[] = 'c.equipe_id IN (SELECT equipe_id FROM usuario_equipes WHERE usuario_id = ?)';
-        $params[] = $u['id'];
-    }
     if ($escopo === 'sem_responsavel') $where[] = 'c.responsavel_id IS NULL';
 
     $status = $_GET['status'] ?? 'pendentes';
