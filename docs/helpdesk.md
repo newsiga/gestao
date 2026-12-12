@@ -116,6 +116,7 @@ Prazos: a definir com a equipe.
 - Quem pode ver os chamados da empresa toda (hoje no Movidesk) e se isso vem na importação.
 - Lista definitiva de serviços, categorias e tipos de hora: importar do Movidesk e revisar.
 - Conta no Postmark: criação e configuração do DNS (Cloudflare) feitas pelo Felipe.
+- Grade de horário por tipo de hora (o Movidesk permite definir dias e horas em que cada tipo vale). Adiado: por ora o consultor escolhe o tipo de hora à mão (Felipe, 12/12/2026).
 
 ## Estrutura (fase 1)
 
