@@ -25,8 +25,8 @@ if (!$chamado || !pode_ver_chamado($chamado)) responder(['erro' => 'Chamado não
 
 $equipe = eh_equipe();
 $publica = $equipe ? post_bool('publica') : 1;
-$novoStatus = $equipe ? post_opcao('novo_status', ['em_atendimento', 'aguardando', 'resolvido']) : null;
-if ($novoStatus && $novoStatus !== 'em_atendimento' && !$publica) {
+$novoStatus = $equipe ? post_opcao('novo_status', ['em_atendimento', 'aguardando', 'aguardando_totvs', 'resolvido']) : null;
+if ($novoStatus && !in_array($novoStatus, ['em_atendimento', 'aguardando_totvs'], true) && !$publica) {
     responder(['erro' => 'Aguardando cliente e Resolvido exigem uma ação pública, que o cliente vê.'], 422);
 }
 $texto = post_texto('texto');
@@ -64,8 +64,9 @@ try {
     gravar_anexos($db, $acaoId, $arquivos);
 
     if (!$equipe) {
-        // Resposta do cliente reabre Aguardando e Resolvido
-        if (in_array($chamado['status'], ['aguardando', 'resolvido'], true)) {
+        // Resposta do cliente reabre Aguardando » Retorno do cliente e Resolvido.
+        // Aguardando » Chamado TOTVS continua: a espera é pela TOTVS (Felipe, 12/12/2026).
+        if (aguarda_cliente($chamado) || $chamado['status'] === 'resolvido') {
             mudar_status($chamado, 'em_atendimento', null, (int) $u['id'], 'Resposta do cliente');
         }
     } elseif ($novoStatus) {

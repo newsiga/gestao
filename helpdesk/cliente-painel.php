@@ -21,6 +21,8 @@ topo('Chamados', 'painel');
   <div class="cartao clicavel" data-ir="aprovacao" role="button" tabindex="0"><div class="rotulo">Resolvidos aguardando sua aprovação</div><div class="numero" id="nAprov">–</div><div class="suave">Concorde ou não com a solução</div></div>
 </div>
 
+<section class="mural oculto" id="mural" aria-label="Avisos da Newsiga"></section>
+
 <section class="tabela-box">
   <div class="abas" id="abas">
     <button type="button" data-aba="pendentes" class="ativa">Pendentes</button>
@@ -43,6 +45,13 @@ async function carregarPainel() {
     document.getElementById('nPendDet').textContent = `${d.novos} novo(s) · ${d.em_atendimento} em atendimento · ${d.aguardando} aguardando você`;
     document.getElementById('nHoje').textContent = d.abertos_hoje;
     document.getElementById('nAprov').textContent = d.aguardando_aprovacao;
+    // Mural de avisos da Newsiga (12/12/2026)
+    const mural = document.getElementById('mural');
+    mural.classList.toggle('oculto', !(d.avisos || []).length);
+    mural.innerHTML = (d.avisos || []).map(a => `<article class="aviso-cliente">
+        <h2>${esc(a.titulo)}</h2>${a.texto ? `<p>${esc(a.texto).replace(/\n/g, '<br>')}</p>` : ''}
+        <div class="aviso-links">${Number(a.tem_arquivo) ? `<a href="baixar-aviso.php?id=${a.id}" target="_blank" rel="noopener">📎 ${esc(a.arquivo_nome)}</a>` : ''}${a.link ? `<a href="${esc(a.link)}" target="_blank" rel="noopener">🔗 Abrir link</a>` : ''}</div>
+      </article>`).join('');
   } catch (e) { /* os números ficam com traço; a lista mostra o erro */ }
 }
 
@@ -60,7 +69,7 @@ async function carregarLista() {
         <td><a class="assunto" href="cliente-chamado.php?id=${c.id}">${esc(c.assunto)}</a></td>
         <td class="suave">${esc([c.servico, c.categoria].filter(Boolean).join(' · '))}</td>
         <td>${c.responsavel ? esc(c.responsavel) : '<span class="suave">A definir</span>'}</td>
-        <td>${chipStatus(c.status, c.status === 'aguardando' ? 'Aguardando seu retorno' : c.status_rotulo)}</td>
+        <td>${chipStatus(c.status, aguardaCliente(c) ? 'Aguardando seu retorno' : c.status_rotulo)}</td>
         <td class="suave">${dataHora(c.ultima_acao_em || c.criado_em, true)}</td>
       </tr>`).join('') + '</tbody></table>';
   } catch (e) {

@@ -104,7 +104,7 @@ CREATE TABLE chamados (
     assunto VARCHAR(255) NOT NULL,
     servico_id INT NULL,
     categoria_id INT NULL,
-    urgencia ENUM('baixa','media','alta') NULL,
+    urgencia ENUM('baixa','media','alta','urgente') NULL,
     status ENUM('novo','em_atendimento','aguardando','resolvido','fechado','cancelado') NOT NULL DEFAULT 'novo',
     justificativa VARCHAR(50) NULL,
     equipe_id INT NULL,
@@ -253,16 +253,57 @@ CREATE TABLE fila_email (
     FOREIGN KEY (chamado_id) REFERENCES chamados(id)
 );
 
--- Mural de avisos do painel da equipe.
+-- Mural de avisos aos clientes (portal). empresa_id NULL = todos os clientes.
 CREATE TABLE avisos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     titulo VARCHAR(150) NOT NULL,
     texto TEXT NULL,
+    empresa_id INT NULL,               -- NULL = todos os clientes
+    link VARCHAR(500) NULL,
+    arquivo VARCHAR(80) NULL,          -- AAAA-MM/hash.ext na pasta de anexos
+    arquivo_nome VARCHAR(200) NULL,
+    arquivo_mime VARCHAR(100) NULL,
     autor_id INT NOT NULL,
     ativo TINYINT(1) NOT NULL DEFAULT 1,
     criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (autor_id) REFERENCES usuarios(id)
+    FOREIGN KEY (autor_id) REFERENCES usuarios(id),
+    CONSTRAINT fk_avisos_empresa FOREIGN KEY (empresa_id) REFERENCES empresas(id)
 );
+
+-- Acessos dos clientes (migração 003): senha e observações criptografadas (AES-256-GCM, chave ACESSOS_CHAVE no config)
+CREATE TABLE acessos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    empresa_id INT NOT NULL,
+    titulo VARCHAR(150) NOT NULL,
+    tipo ENUM('servidor','banco','protheus','vpn','acesso_remoto','outro') NOT NULL DEFAULT 'outro',
+    endereco VARCHAR(255) NULL,
+    usuario VARCHAR(150) NULL,
+    senha_cripto TEXT NULL,
+    observacoes_cripto TEXT NULL,
+    criado_por INT NOT NULL,
+    atualizado_por INT NULL,
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em DATETIME NULL,
+    KEY ix_acessos_empresa (empresa_id),
+    FOREIGN KEY (empresa_id) REFERENCES empresas(id),
+    FOREIGN KEY (criado_por) REFERENCES usuarios(id),
+    FOREIGN KEY (atualizado_por) REFERENCES usuarios(id)
+);
+
+-- Sem chave estrangeira em acesso_id: o registro fica mesmo depois que o acesso é excluído.
+CREATE TABLE acessos_log (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    acesso_id INT NULL,
+    empresa_id INT NOT NULL,
+    usuario_id INT NOT NULL,
+    acao ENUM('ver_senha','copiar_senha','incluir','alterar','excluir') NOT NULL,
+    descricao VARCHAR(255) NULL,
+    ip VARCHAR(45) NULL,
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    KEY ix_acessos_log_empresa (empresa_id, criado_em),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+);
+
 
 CREATE TABLE parametros (
     chave VARCHAR(60) PRIMARY KEY,

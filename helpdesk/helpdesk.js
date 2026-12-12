@@ -1,8 +1,12 @@
 /* Helpers comuns das telas do Helpdesk (mesmo modelo de obras/obras.js). */
 
 const STATUS = { novo: 'Novo', em_atendimento: 'Em atendimento', aguardando: 'Aguardando', resolvido: 'Resolvido', fechado: 'Fechado', cancelado: 'Cancelado' };
-const JUSTIFICATIVAS = { retorno_cliente: 'Retorno do cliente' };
-const URGENCIAS = { baixa: 'Baixa', media: 'Média', alta: 'Alta' };
+const JUSTIFICATIVAS = { retorno_cliente: 'Retorno do cliente', chamado_totvs: 'Chamado TOTVS' };
+const URGENCIAS = { baixa: 'Baixa', media: 'Média', alta: 'Alta', urgente: 'Urgente' };
+/* Aguardando o cliente (justificativa vazia = chamados antigos, também cliente). */
+function aguardaCliente(c) { return c.status === 'aguardando' && (!c.justificativa || c.justificativa === 'retorno_cliente'); }
+/* Chave do status na tela da equipe: separa os dois Aguardando. */
+function chaveStatus(c) { return c.status === 'aguardando' && c.justificativa === 'chamado_totvs' ? 'aguardando_totvs' : c.status; }
 
 function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,7 +22,8 @@ function dataHora(iso, curto) {
 }
 
 function chipStatus(status, rotulo) {
-  return `<span class="chip ${esc(status)}">${esc(rotulo || STATUS[status] || status)}</span>`;
+  const totvs = status === 'aguardando' && /TOTVS/.test(rotulo || '');
+  return `<span class="chip ${esc(status)}${totvs ? ' totvs' : ''}">${esc(rotulo || STATUS[status] || status)}</span>`;
 }
 
 function opcoes(lista, selecionado, vazio, campoId = 'id', campoNome = 'nome') {

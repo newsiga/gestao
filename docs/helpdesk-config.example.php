@@ -29,3 +29,9 @@ define('ANEXOS_DIR', '/home/hgnew010/helpdesk-anexos');
 
 // URL pública, usada nos links dos e-mails
 define('BASE_URL', 'https://helpdesk.newsiga.com.br');
+
+// Chave dos Acessos dos clientes (senhas e observações criptografadas no banco).
+// Gerar UMA vez no Terminal do servidor:  php -r 'echo base64_encode(random_bytes(32)), PHP_EOL;'
+// Guardar uma cópia fora do servidor (cofre de senhas). Sem ela, as senhas gravadas não podem ser lidas.
+// Nunca trocar depois que houver acessos gravados.
+define('ACESSOS_CHAVE', 'cole-aqui-a-chave-gerada');

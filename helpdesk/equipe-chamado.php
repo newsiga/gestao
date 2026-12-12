@@ -74,7 +74,7 @@ function atualizarDuracao(caixa) {
   out.classList.toggle('erro', m !== null && m <= 0);
 }
 
-const STATUS_EQUIPE = { novo: 'Novo', em_atendimento: 'Em atendimento', aguardando: 'Aguardando » Retorno do cliente', resolvido: 'Resolvido', cancelado: 'Cancelado' };
+const STATUS_EQUIPE = { novo: 'Novo', em_atendimento: 'Em atendimento', aguardando: 'Aguardando » Retorno do cliente', aguardando_totvs: 'Aguardando » Chamado TOTVS', resolvido: 'Resolvido', cancelado: 'Cancelado' };
 const NOMES_CAMPO = { status: 'Status', responsavel: 'Responsável', servico: 'Serviço', categoria: 'Categoria', urgencia: 'Urgência', cobrar_cliente: 'Cobrar do cliente', apontamento: 'Apontamento' };
 
 function iniciais(nome) {
@@ -247,9 +247,9 @@ function renderTela() {
         <span>${esc(c.solicitante)}</span><span aria-hidden="true">›</span>
         <strong>#${c.id}</strong>
       </nav>
-      <label class="tk-status ${esc(c.status)}"><span class="sr">Status do ticket</span>
+      <label class="tk-status ${esc(c.status)}${chaveStatus(c) === 'aguardando_totvs' ? ' totvs' : ''}"><span class="sr">Status do ticket</span>
         <select id="selStatusTopo" ${editavel || c.status === 'resolvido' ? '' : 'disabled'}>
-          ${editavel ? opcoesMapa(STATUS_EQUIPE, c.status)
+          ${editavel ? opcoesMapa(STATUS_EQUIPE, chaveStatus(c))
             : c.status === 'resolvido' ? '<option value="resolvido" selected>Resolvido</option><option value="em_atendimento">Reabrir (Em atendimento)</option>'
             : `<option selected>${esc(c.status_rotulo)}</option>`}
         </select>
@@ -266,6 +266,7 @@ function renderTela() {
               <span>${esc(c.solicitante_email)}</span>
               <span>${esc(c.empresa)}${c.departamento ? ' » ' + esc(c.departamento) : ''}</span>
             </div>
+            <a class="tk-link-acessos" href="equipe-acessos.php?empresa_id=${c.empresa_id}" target="_blank" rel="noopener">🔑 Acessos da ${esc(c.empresa)}</a>
           </div>
           ${dados.copias.length ? `<div class="tk-bloco"><div class="tk-rot">Em cópia</div><div class="tk-copias">${dados.copias.map(esc).join('<br>')}</div></div>` : ''}
           <fieldset class="tk-campos" ${editavel ? '' : 'disabled'}><legend class="sr">Classificação</legend>
@@ -323,7 +324,9 @@ function renderTela() {
                 <select name="novo_status">
                   <option value="">Manter (${esc(c.status_rotulo)})</option>
                   <option value="em_atendimento">Em atendimento</option>
-                  ${interna ? '' : '<option value="aguardando">Aguardando » Retorno do cliente</option><option value="resolvido">Resolvido</option>'}
+                  ${interna ? '' : '<option value="aguardando">Aguardando » Retorno do cliente</option>'}
+                  <option value="aguardando_totvs">Aguardando » Chamado TOTVS</option>
+                  ${interna ? '' : '<option value="resolvido">Resolvido</option>'}
                 </select>
               </label>
               <button type="submit" class="btn">Enviar</button>
@@ -411,24 +414,24 @@ raiz.addEventListener('change', async ev => {
       catch (e) { alerta(msg, e.message); t.value = 'resolvido'; t.disabled = false; }
       return;
     }
-    if (novo === 'cancelado' && !confirm('Cancelar este chamado?')) { t.value = dados.chamado.status; return; }
+    if (novo === 'cancelado' && !confirm('Cancelar este chamado?')) { t.value = chaveStatus(dados.chamado); return; }
     // Já há texto na resposta: o status escolhido no topo vai para o "Status depois" e sai junto com a ação (Felipe, 12/12/2026)
     const fa = document.getElementById('formAcao');
     const opDepois = fa?.elements['novo_status']?.querySelector(`option[value="${novo}"]`);
     if (fa && fa.elements['texto'].value.trim() && opDepois) {
       fa.elements['novo_status'].value = novo;
-      t.value = dados.chamado.status;
+      t.value = chaveStatus(dados.chamado);
       erroNoForm(fa, `O status "${STATUS_EQUIPE[novo]}" será aplicado quando você clicar em Enviar.`);
       fa.querySelector(':scope > .form-erro').classList.add('form-info');
       fa.querySelector('button[type=submit]').focus();
       return;
     }
     if (['aguardando', 'resolvido'].includes(novo) && !confirm(`Mudar para "${STATUS_EQUIPE[novo]}" sem escrever ao cliente?\n\nPara avisar o cliente, escreva uma ação pública e escolha o status em "Status depois".`)) {
-      t.value = dados.chamado.status; return;
+      t.value = chaveStatus(dados.chamado); return;
     }
     t.disabled = true;
     try { await postar('atualizar-chamado.php', { chamado_id: id, ...(novo === 'cancelado' ? {} : camposClassificacao()), status: novo }); msg.classList.add('oculto'); await carregar(); }
-    catch (e) { alerta(msg, e.message); t.value = dados.chamado.status; t.disabled = false; }
+    catch (e) { alerta(msg, e.message); t.value = chaveStatus(dados.chamado); t.disabled = false; }
   }
 });
 

@@ -13,8 +13,14 @@ const STATUS = [
     'cancelado'      => 'Cancelado',
 ];
 const STATUS_PENDENTES = ['novo', 'em_atendimento', 'aguardando'];
-const JUSTIFICATIVAS = ['retorno_cliente' => 'Retorno do cliente'];
-const URGENCIAS = ['baixa' => 'Baixa', 'media' => 'Média', 'alta' => 'Alta'];
+const JUSTIFICATIVAS = ['retorno_cliente' => 'Retorno do cliente', 'chamado_totvs' => 'Chamado TOTVS'];
+const URGENCIAS = ['baixa' => 'Baixa', 'media' => 'Média', 'alta' => 'Alta', 'urgente' => 'Urgente'];
+/** Aguardando o cliente (justificativa vazia conta como retorno do cliente, por causa dos chamados antigos). */
+const SQL_AGUARDA_CLIENTE = "status = 'aguardando' AND (justificativa IS NULL OR justificativa = 'retorno_cliente')";
+function aguarda_cliente(array $c): bool
+{
+    return $c['status'] === 'aguardando' && in_array($c['justificativa'] ?? null, [null, 'retorno_cliente'], true);
+}
 
 /** Texto digitado vira HTML seguro (sem tags do usuário). */
 function texto_para_html(string $texto): string
@@ -97,14 +103,26 @@ function mudar_status(array $chamado, string $novo, ?string $justificativa, ?int
     );
 }
 
-/** Status que a equipe pode escolher, com a justificativa de cada um. */
+/**
+ * Status que a equipe pode escolher: chave da tela => [status, justificativa].
+ * "Aguardando » Chamado TOTVS" criado em 12/12/2026 (Felipe): espera a TOTVS,
+ * não resolve sozinho pelo prazo e a resposta do cliente não muda o status.
+ */
 const STATUS_EQUIPE = [
-    'novo'           => null,
-    'em_atendimento' => null,
-    'aguardando'     => 'retorno_cliente',
-    'resolvido'      => null,
-    'cancelado'      => null,
+    'novo'             => ['novo', null],
+    'em_atendimento'   => ['em_atendimento', null],
+    'aguardando'       => ['aguardando', 'retorno_cliente'],
+    'aguardando_totvs' => ['aguardando', 'chamado_totvs'],
+    'resolvido'        => ['resolvido', null],
+    'cancelado'        => ['cancelado', null],
 ];
+
+/** Chave de STATUS_EQUIPE que corresponde ao status atual do chamado. */
+function chave_status(array $c): string
+{
+    if ($c['status'] === 'aguardando') return ($c['justificativa'] ?? null) === 'chamado_totvs' ? 'aguardando_totvs' : 'aguardando';
+    return $c['status'];
+}
 
 /**
  * Status escolhido pelo consultor. Resolvido abre o registro do
@@ -114,8 +132,9 @@ function aplicar_status_equipe(array $chamado, string $status, int $autorId): vo
 {
     if (!array_key_exists($status, STATUS_EQUIPE)) return;
     $antes = $chamado['status'];
-    mudar_status($chamado, $status, STATUS_EQUIPE[$status], $autorId);
-    if ($status === 'resolvido' && $antes !== 'resolvido') {
+    [$novo, $justificativa] = STATUS_EQUIPE[$status];
+    mudar_status($chamado, $novo, $justificativa, $autorId);
+    if ($novo === 'resolvido' && $antes !== 'resolvido') {
         getDb()->prepare('INSERT INTO aprovacoes_resolucao (chamado_id, token_hash) VALUES (?, ?)')
             ->execute([$chamado['id'], hash('sha256', bin2hex(random_bytes(32)))]);
     }

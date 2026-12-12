@@ -79,6 +79,21 @@ function validar_uploads(): array
     return $lista;
 }
 
+/** Move um arquivo validado para a pasta do mês. Devolve o nome gravado (AAAA-MM/hash.ext). */
+function mover_upload(array $a): string
+{
+    $mes = date('Y-m');
+    $dir = pasta_anexos() . '/' . $mes;
+    if (!is_dir($dir) && !mkdir($dir, 0750, true) && !is_dir($dir)) {
+        throw new RuntimeException('Não foi possível criar a pasta do mês.');
+    }
+    $arquivo = $mes . '/' . bin2hex(random_bytes(16)) . '.' . $a['ext'];
+    if (!move_uploaded_file($a['tmp'], pasta_anexos() . '/' . $arquivo)) {
+        throw new RuntimeException('Não foi possível gravar "' . $a['nome'] . '" no servidor.');
+    }
+    return $arquivo;
+}
+
 /** Move os arquivos validados para a pasta e grava em anexos. */
 function gravar_anexos(PDO $db, int $acaoId, array $lista): void
 {

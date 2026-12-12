@@ -17,6 +17,7 @@ topo('Cadastros', 'cadastros');
     <button type="button" data-aba="servicos">Serviços</button>
     <button type="button" data-aba="categorias">Categorias</button>
     <button type="button" data-aba="tipos_hora">Tipos de hora</button>
+    <button type="button" data-aba="avisos">Avisos aos clientes</button>
     <button type="button" data-aba="parametros">Parâmetros</button>
   </div>
   <div style="padding:16px 20px;display:flex;flex-direction:column;gap:16px">
@@ -73,6 +74,27 @@ function formUsuario(u = {}) {
   </form>`;
 }
 
+/* Mural de avisos aos clientes (12/12/2026): título, texto, link e um arquivo; para todos ou uma empresa. */
+function formAviso(a = {}) {
+  return `<form id="form" style="display:flex;flex-direction:column;gap:12px">
+    <p class="suave" style="margin:0">Aparece no painel do cliente: boas-vindas, manual do portal, orientações de uso.</p>
+    <input type="hidden" name="id" value="${esc(a.id ?? '')}">
+    <div class="grade-campos">
+      <label class="campo">Título<input type="text" name="nome" value="${esc(a.titulo ?? '')}" required maxlength="150"></label>
+      <label class="campo">Para<select name="empresa_id">${opcoes(cad.empresas, a.empresa_id, 'Todos os clientes')}</select></label>
+      <label class="campo">Link <span class="ajuda">opcional</span><input type="url" name="link" value="${esc(a.link ?? '')}" placeholder="https://"></label>
+    </div>
+    <label class="campo">Texto<textarea name="texto" rows="4" maxlength="5000">${esc(a.texto ?? '')}</textarea></label>
+    <div class="grade-campos" style="align-items:end">
+      <label class="campo">Arquivo <span class="ajuda">${a.arquivo_nome ? 'Atual: ' + esc(a.arquivo_nome) + '. Escolha outro para trocar.' : 'opcional (PDF do manual, por exemplo)'}</span><input type="file" name="arquivo" id="avArquivo"></label>
+      ${a.arquivo_nome ? '<label class="check"><input type="checkbox" name="remover_arquivo" value="1"><span>Tirar o arquivo</span></label>' : ''}
+      <label class="check"><input type="checkbox" name="ativo" value="1" ${a.id === undefined || Number(a.ativo) ? 'checked' : ''}><span>Ativo (visível)</span></label>
+    </div>
+    <div style="display:flex;gap:8px"><button class="btn" type="submit">${a.id ? 'Salvar' : 'Incluir'}</button>${a.id ? '<button class="btn sec" type="button" id="limpar">Novo</button><button class="btn perigo" type="button" id="excluir">Excluir</button>' : ''}</div>
+  </form>`;
+}
+const formDaAba = item => ehAbaUsuarios() ? formUsuario(item) : aba === 'avisos' ? formAviso(item) : formSimples(item);
+
 function render() {
   const form = document.getElementById('formBox');
   const lista = document.getElementById('lista');
@@ -94,6 +116,14 @@ function render() {
       linhasU.map(([u, i]) => `<tr><td><a href="#" data-editar="${i}" class="assunto">${esc(u.nome)}</a></td><td>${esc(u.email)}</td>
         <td>${clientes ? esc(u.empresa || '—') + (u.departamento ? ' » ' + esc(u.departamento) : '') : tipos[u.tipo]}</td>
         <td>${u.status === 'ativo' ? (Number(u.tem_senha) ? 'Ativo' : 'Ativo, sem senha') : 'Bloqueado'}</td><td class="suave">${dataHora(u.ultimo_login_em, true)}</td></tr>`).join('') + '</tbody></table>';
+    return;
+  }
+  if (aba === 'avisos') {
+    form.innerHTML = formAviso();
+    lista.innerHTML = cad.avisos.length ? `<table class="t"><thead><tr><th scope="col">Título</th><th scope="col">Para</th><th scope="col">Anexo / link</th><th scope="col">Situação</th><th scope="col">Criado em</th></tr></thead><tbody>` +
+      cad.avisos.map((a, i) => `<tr><td><a href="#" data-editar="${i}" class="assunto">${esc(a.titulo)}</a></td><td>${esc(a.empresa || 'Todos os clientes')}</td>
+        <td class="suave">${[a.arquivo_nome ? '📎 ' + esc(a.arquivo_nome) : '', a.link ? '🔗 link' : ''].filter(Boolean).join(' · ') || '—'}</td>
+        <td>${Number(a.ativo) ? 'Ativo' : 'Inativo'}</td><td class="suave">${dataHora(a.criado_em, true)}</td></tr>`).join('') + '</tbody></table>' : '<div class="vazio">Nenhum aviso.</div>';
     return;
   }
   form.innerHTML = formSimples();
@@ -124,7 +154,7 @@ document.getElementById('lista').addEventListener('click', async ev => {
   const i = ev.target.dataset?.editar;
   if (i !== undefined) {
     ev.preventDefault();
-    document.getElementById('formBox').innerHTML = ehAbaUsuarios() ? formUsuario(usuarios[i]) : formSimples(cad[aba][i]);
+    document.getElementById('formBox').innerHTML = formDaAba(ehAbaUsuarios() ? usuarios[i] : cad[aba][i]);
     window.scrollTo(0, 0);
   }
   const chave = ev.target.dataset?.salvarParam;
@@ -136,7 +166,7 @@ document.getElementById('lista').addEventListener('click', async ev => {
 });
 
 document.getElementById('formBox').addEventListener('click', ev => {
-  if (ev.target.id === 'limpar') document.getElementById('formBox').innerHTML = ehAbaUsuarios() ? formUsuario() : formSimples();
+  if (ev.target.id === 'limpar') document.getElementById('formBox').innerHTML = formDaAba();
 });
 
 document.getElementById('formBox').addEventListener('change', ev => {
@@ -161,7 +191,11 @@ document.getElementById('formBox').addEventListener('submit', async ev => {
   botoes.forEach(b => b.disabled = true);
   btn.textContent = 'Salvando…';
   try {
-    if (ehAbaUsuarios()) {
+    if (aba === 'avisos') {
+      const arq = document.getElementById('avArquivo').files;
+      delete dados.arquivo;
+      await postar('salvar-aviso.php', { ...dados, titulo: dados.nome, acao: 'salvar', ativo: dados.ativo ? 1 : 0, arquivos: [...arq] });
+    } else if (ehAbaUsuarios()) {
       await postar('salvar-usuario.php', dados);
     } else {
       dados.tabela = aba;
@@ -183,7 +217,8 @@ document.getElementById('formBox').addEventListener('click', async ev => {
   if (!confirm(`Excluir "${nome}"? Esta ação não pode ser desfeita.`)) return;
   ev.target.disabled = true;
   try {
-    await postar('excluir-cadastro.php', { tabela: aba, id: form.elements['id'].value });
+    if (aba === 'avisos') await postar('salvar-aviso.php', { acao: 'excluir', id: form.elements['id'].value });
+    else await postar('excluir-cadastro.php', { tabela: aba, id: form.elements['id'].value });
     await carregar();
     alerta(msg, `"${nome}" excluído.`, 'verde');
   } catch (e) {

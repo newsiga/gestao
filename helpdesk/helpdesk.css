@@ -67,9 +67,11 @@ h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 12px;
 .chip.novo { background: var(--novo-bg); color: var(--novo); }
 .chip.em_atendimento { background: var(--atend-bg); color: var(--atend); }
 .chip.aguardando { background: var(--aguard-bg); color: var(--aguard); }
+.chip.aguardando.totvs { background: #E8E4F6; color: #46307A; }
 .chip.resolvido { background: var(--resolv-bg); color: var(--resolv); }
 .chip.fechado, .chip.cancelado { background: var(--fech-bg); color: var(--fech); }
 .urg { display: inline-flex; align-items: center; gap: 6px; } .urg::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #9AA7B0; }
+.urg.urgente { font-weight: 700; color: #8F1D1D; } .urg.urgente::before { background: #8F1D1D; box-shadow: 0 0 0 3px #F6D5D5; }
 .urg.alta::before { background: #C62828; } .urg.media::before { background: #E0A800; } .urg.baixa::before { background: #2E7D32; }
 
 .acao { border: 1px solid var(--borda); background: #fff; border-radius: 12px; padding: 16px 20px; }
@@ -115,6 +117,7 @@ a.hoje .hoje-r { font-size: 13px; font-weight: 600; margin-top: 6px; }
 .tk-status.novo select { background-color: var(--novo-bg); color: var(--novo); }
 .tk-status.em_atendimento select { background-color: var(--atend-bg); color: var(--atend); }
 .tk-status.aguardando select { background-color: var(--aguard-bg); color: var(--aguard); }
+.tk-status.aguardando.totvs select { background-color: #E8E4F6; color: #46307A; }
 .tk-status.resolvido select { background-color: var(--resolv-bg); color: var(--resolv); }
 .tk-status select:disabled { cursor: default; }
 
@@ -333,3 +336,43 @@ button.link.perigo { color: var(--erro); }
 .prints-colados button { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(12,42,35,.75); color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }
 .print-inline { display: block; margin: 8px 0; }
 .print-inline img { display: block; max-width: 100%; max-height: 520px; border: 1px solid var(--borda); border-radius: 6px; }
+
+/* Acessos dos clientes */
+.acessos-grade { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; align-items: start; }
+.acessos-empresas { padding: 14px; position: sticky; top: 12px; }
+.acessos-empresas input[type=search] { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 8px; margin-bottom: 8px; }
+.acessos-empresas ul { list-style: none; margin: 0; padding: 0; max-height: 65vh; overflow-y: auto; }
+.acessos-empresas li a { display: flex; justify-content: space-between; gap: 8px; padding: 10px 10px; border-radius: 6px; color: var(--texto); text-decoration: none; }
+.acessos-empresas li a:hover { background: #F4F6F1; }
+.acessos-empresas li a.ativa { background: var(--primaria); color: #fff; }
+.acessos-empresas .n { font-size: 12px; font-weight: 700; color: var(--suave); } .acessos-empresas a.ativa .n { color: var(--destaque); }
+#painelAcessos { display: flex; flex-direction: column; gap: 12px; }
+.acessos-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.acessos-cab h2 { margin: 0; }
+.acesso header { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
+.acesso h3 { margin: 2px 0 0; font-size: 17px; }
+.acesso-tipo { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--verde-medio); }
+.acesso-acoes { display: flex; gap: 6px; }
+.acesso dl { margin: 0; display: grid; gap: 6px; }
+.acesso dl > div { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 10px; align-items: center; }
+.acesso dt { font-size: 13px; color: var(--suave); }
+.acesso dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.acesso code { background: #F1F3EE; border: 1px solid var(--linha); border-radius: 6px; padding: 4px 8px; font-size: 14px; word-break: break-all; }
+.acesso-obs { margin-top: 10px; padding: 10px 12px; background: #FAFBF8; border-left: 3px solid var(--borda); border-radius: 4px; font-size: 14px; }
+.acesso .mini { margin-top: 10px; }
+.btn-mini { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 10px; min-height: 32px; border: 1px solid var(--borda); background: #fff; color: var(--texto); border-radius: 6px; cursor: pointer; }
+.btn-mini:hover { border-color: var(--verde-medio); } .btn-mini.perigo { color: #A3341C; }
+.acesso-form h2 { margin-top: 0; font-size: 18px; } .acesso-form { display: flex; flex-direction: column; gap: 12px; }
+@media (max-width: 800px) { .acessos-grade { grid-template-columns: 1fr; } .acessos-empresas { position: static; } }
+
+/* Mural do cliente e atalhos de acessos */
+.mural { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.aviso-cliente { background: #fff; border: 1px solid var(--borda); border-left: 4px solid var(--verde-medio); border-radius: 10px; padding: 16px 18px; }
+.aviso-cliente h2 { margin: 0 0 6px; font-size: 16px; }
+.aviso-cliente p { margin: 0 0 8px; font-size: 14px; color: var(--suave); }
+.aviso-links { display: flex; flex-wrap: wrap; gap: 14px; font-size: 14px; font-weight: 600; }
+.tk-link-acessos { display: inline-block; margin-top: 8px; font-size: 14px; font-weight: 600; text-decoration: none; }
+.busca-mini { width: 100%; font: inherit; padding: 9px 12px; border: 1px solid var(--borda); border-radius: 8px; }
+.lista-acessos { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; }
+.lista-acessos a { display: flex; justify-content: space-between; gap: 8px; padding: 9px 6px; border-bottom: 1px solid var(--linha); color: var(--texto); text-decoration: none; font-size: 14px; }
+.lista-acessos a:hover { background: #F4F6F1; }

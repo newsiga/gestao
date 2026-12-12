@@ -48,7 +48,7 @@ async function iniciar() {
   document.getElementById('fEmpresa').innerHTML = opcoes(d.empresas, parametroUrl('empresa_id'), 'Todos');
   document.getElementById('fResp').innerHTML = opcoes(d.consultores, parametroUrl('responsavel_id'), 'Todos');
   document.getElementById('fServico').innerHTML = opcoes(d.servicos, parametroUrl('servico_id'), 'Todos');
-  document.getElementById('fStatus').innerHTML = opcoesMapa({ pendentes: 'Pendentes', ...STATUS, todos: 'Todos' }, filtro.status);
+  document.getElementById('fStatus').innerHTML = opcoesMapa({ pendentes: 'Pendentes', novo: STATUS.novo, em_atendimento: STATUS.em_atendimento, aguardando_cliente: 'Aguardando » Retorno do cliente', aguardando_totvs: 'Aguardando » Chamado TOTVS', resolvido: STATUS.resolvido, fechado: STATUS.fechado, cancelado: STATUS.cancelado, todos: 'Todos' }, filtro.status);
   document.getElementById('fOrdem').value = parametroUrl('ordem') || '';
   marcarEscopo();
   carregar();

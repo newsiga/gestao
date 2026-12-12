@@ -2,7 +2,7 @@
 /**
  * Classificação e status pela equipe. POST: chamado_id e os campos de
  * classificação (servico_id, categoria_id, urgencia, responsavel_id,
- * cobrar_cliente só admin) e/ou status (novo | em_atendimento | aguardando |
+ * cobrar_cliente só admin) e/ou status (novo | em_atendimento | aguardando | aguardando_totvs |
  * resolvido | cancelado). Regras da classificação em classificacao.php.
  *
  * A tela salva cada campo de classificação assim que ele muda (triagem sem
@@ -48,7 +48,7 @@ try {
 
     // Status só muda quando o consultor escolhe; atribuir não muda o status (Felipe, 11/12/2026).
     // Cancelar vale sem classificação (chamado aberto por engano); os demais exigem.
-    if ($status && $status !== $atual['status']) {
+    if ($status && $status !== chave_status($atual)) {
         if ($status !== 'cancelado') exigir_classificado($atual);
         aplicar_status_equipe($atual, $status, (int) $u['id']);
         tocar_chamado((int) $chamado['id']);

@@ -40,7 +40,9 @@ topo('Painel', 'painel');
       <div class="bloco-cab"><h2>Abertos por serviço</h2></div>
       <div class="barras" id="servicos"></div>
     </section>
-    <section class="cartao painel-bloco"><div class="bloco-cab"><h2>Mural de avisos</h2></div><div id="avisos"></div></section>
+    <section class="cartao painel-bloco"><div class="bloco-cab"><h2>Acessos dos clientes</h2><a class="bloco-link" href="equipe-acessos.php">Abrir →</a></div>
+      <input type="search" id="buscaAcesso" class="busca-mini" placeholder="Buscar cliente…" aria-label="Buscar cliente nos acessos">
+      <ul class="lista-acessos" id="acessos"></ul></section>
   </div>
 </div>
 
@@ -90,10 +92,10 @@ function render() {
     // Ordem dos cards definida pelo Felipe (12/12/2026)
     kpi('Em aberto', k.em_aberto, 'equipe-tickets.php') +
     kpi('Sem responsável', k.sem_responsavel, 'equipe-tickets.php?escopo=sem_responsavel', k.sem_responsavel ? 'atencao' : '') +
-    kpi('Aguardando cliente', k.aguardando, 'equipe-tickets.php?status=aguardando&ordem=parados') +
+    kpi('Aguardando cliente', k.aguardando, 'equipe-tickets.php?status=aguardando_cliente&ordem=parados') +
     kpi('Abertos hoje', k.abertos_hoje, 'equipe-tickets.php?status=todos&periodo=hoje') +
     kpi(`Abertos há ${k.dias_critico}+ dias`, k.mais_antigos, `equipe-tickets.php?idade=${k.dias_critico}&ordem=antigos`, k.mais_antigos ? 'alerta' : '') +
-    kpi('Resolvem sozinhos amanhã', k.resolvem_amanha, 'equipe-tickets.php?status=aguardando&ordem=parados');
+    kpi('Resolvem sozinhos amanhã', k.resolvem_amanha, 'equipe-tickets.php?status=aguardando_cliente&ordem=parados');
 
   document.getElementById('antigos').innerHTML = htmlAntigos();
   document.getElementById('verAntigos').href = `equipe-tickets.php?escopo=${listaAtual}`;
@@ -119,11 +121,18 @@ function render() {
         <td>${c.mais_antigo !== null ? chipIdade(c.mais_antigo) : '<span class="suave">—</span>'}</td>
       </tr>`).join('')}</tbody></table>`;
 
-  document.getElementById('avisos').innerHTML = painel.avisos.length ? painel.avisos.map(a => `<div class="aviso-mural">
-      <strong>${esc(a.titulo)}</strong>${a.texto ? `<div class="suave">${esc(a.texto)}</div>` : ''}
-      <div class="suave mini">${dataHora(a.criado_em)} · ${esc(a.autor)}</div></div>`).join('') : '<div class="suave">Nenhum aviso.</div>';
+  desenharAcessosPainel();
   document.getElementById('emails').innerHTML = `<strong>${painel.emails_revisao}</strong> resposta(s) aguardando revisão`;
 }
+
+function desenharAcessosPainel() {
+  const q = (document.getElementById('buscaAcesso').value || '').trim().toLowerCase();
+  const lista = painel.acessos.filter(e => !q || e.nome.toLowerCase().includes(q));
+  document.getElementById('acessos').innerHTML = lista.length ? lista.map(e => `<li><a href="equipe-acessos.php?empresa_id=${e.id}">
+      <span>🔑 ${esc(e.nome)}</span><span class="suave">${Number(e.n) ? e.n + ' acesso' + (e.n > 1 ? 's' : '') : 'nenhum'}</span></a></li>`).join('')
+    : '<li class="suave">Nenhuma empresa.</li>';
+}
+document.getElementById('buscaAcesso').addEventListener('input', () => painel && desenharAcessosPainel());
 
 document.querySelector('.abas-mini').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-lista]');

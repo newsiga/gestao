@@ -36,7 +36,7 @@ function avisoEncerramento(c) {
 
 function render() {
   const c = dados.chamado;
-  const rotulo = c.status === 'aguardando' ? 'Aguardando seu retorno' : STATUS[c.status];
+  const rotulo = aguardaCliente(c) ? 'Aguardando seu retorno' : c.status_rotulo || STATUS[c.status];
   const primeiraMsg = !dados.acoes.some(a => a.da_equipe);
   document.getElementById('conteudo').innerHTML = `
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">

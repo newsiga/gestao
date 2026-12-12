@@ -3,7 +3,7 @@
  * Prazos automáticos de status. Roda pelo cron da Hostgator, de hora em hora:
  *   0 * * * * /usr/local/bin/php /home2/hgnew010/repos/gestao/helpdesk/cron-status.php >> /home2/hgnew010/helpdesk-cron.log 2>&1
  *
- * 1. Aguardando » Retorno do cliente há prazo_aguardando_dias ou mais (dias corridos):
+ * 1. Aguardando » Retorno do cliente (não Chamado TOTVS) há prazo_aguardando_dias ou mais (dias corridos):
  *    vira Resolvido, com o histórico "Encerrado por falta de interação". Sem e-mail
  *    (decisão do Felipe, 11/12/2026).
  * 2. Resolvido há prazo_fechamento_dias ou mais: vira Fechado.
@@ -43,7 +43,7 @@ function processar(PDO $db, string $sql, int $dias, string $novo, string $motivo
             $c->execute([$id]);
             $chamado = $c->fetch();
             $aindaVale = $chamado && (
-                ($novo === 'resolvido' && $chamado['status'] === 'aguardando' && $chamado['aguardando_desde'] && strtotime($chamado['aguardando_desde']) <= strtotime("-$dias days")) ||
+                ($novo === 'resolvido' && aguarda_cliente($chamado) && $chamado['aguardando_desde'] && strtotime($chamado['aguardando_desde']) <= strtotime("-$dias days")) ||
                 ($novo === 'fechado' && $chamado['status'] === 'resolvido' && $chamado['resolvido_em'] && strtotime($chamado['resolvido_em']) <= strtotime("-$dias days"))
             );
             if ($aindaVale) {
@@ -67,7 +67,7 @@ try {
 
     if ($prazoAguardando > 0) {
         $resolvidos = processar($db,
-            "SELECT id FROM chamados WHERE status = 'aguardando' AND aguardando_desde IS NOT NULL
+            "SELECT id FROM chamados WHERE " . SQL_AGUARDA_CLIENTE . " AND aguardando_desde IS NOT NULL
              AND aguardando_desde <= NOW() - INTERVAL ? DAY ORDER BY id",
             $prazoAguardando, 'resolvido', 'Encerrado por falta de interação', $simular);
     }

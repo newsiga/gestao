@@ -19,7 +19,7 @@ function contar(PDO $db, string $filtro, array $params): array
             SUM(c.status IN ('novo','em_atendimento','aguardando')) AS pendentes,
             SUM(c.status = 'novo') AS novos,
             SUM(c.status = 'em_atendimento') AS em_atendimento,
-            SUM(c.status = 'aguardando') AS aguardando,
+            SUM(c.status = 'aguardando' AND (c.justificativa IS NULL OR c.justificativa = 'retorno_cliente')) AS aguardando,
             SUM(DATE(c.criado_em) = CURDATE()) AS abertos_hoje
         FROM chamados c WHERE $filtro");
     $st->execute($params);
@@ -54,7 +54,8 @@ try {
         $k = $db->prepare("SELECT
                 COUNT(*) AS em_aberto,
                 SUM(responsavel_id IS NULL) AS sem_responsavel,
-                SUM(status = 'aguardando') AS aguardando,
+                SUM(" . SQL_AGUARDA_CLIENTE . ") AS aguardando,
+                SUM(status = 'aguardando' AND justificativa = 'chamado_totvs') AS aguardando_totvs,
                 SUM(DATE(criado_em) = CURDATE()) AS abertos_hoje,
                 -- Idade só conta com o chamado na mão da Newsiga: Novo ou Em atendimento (Felipe, 12/12/2026)
                 SUM(status IN ('novo','em_atendimento') AND criado_em <= NOW() - INTERVAL ? DAY) AS mais_antigos,
@@ -66,7 +67,7 @@ try {
         $r['kpi']['dias_critico'] = $diasCritico;
 
         // Aguardando há prazo − 1 dia ou mais: viram Resolvido no próximo dia
-        $st = $db->prepare("SELECT COUNT(*) FROM chamados WHERE status = 'aguardando' AND aguardando_desde <= NOW() - INTERVAL ? DAY");
+        $st = $db->prepare("SELECT COUNT(*) FROM chamados WHERE " . SQL_AGUARDA_CLIENTE . " AND aguardando_desde <= NOW() - INTERVAL ? DAY");
         $st->execute([max(0, (int) parametro('prazo_aguardando_dias', '5') - 1)]);
         $r['kpi']['resolvem_amanha'] = (int) $st->fetchColumn();
 
@@ -92,8 +93,9 @@ try {
         $st->execute([$diasCritico]);
         $r['carga'] = $st->fetchAll();
 
-        $r['avisos'] = $db->query('SELECT a.id, a.titulo, a.texto, a.criado_em, u.nome AS autor FROM avisos a JOIN usuarios u ON u.id = a.autor_id
-                                   WHERE a.ativo = 1 ORDER BY a.criado_em DESC LIMIT 5')->fetchAll();
+        // Mural da equipe = acessos dos clientes, por empresa (Felipe, 12/12/2026)
+        $r['acessos'] = $db->query("SELECT e.id, e.nome, COUNT(a.id) AS n FROM empresas e LEFT JOIN acessos a ON a.empresa_id = e.id
+                                    WHERE e.status = 'ativa' GROUP BY e.id, e.nome ORDER BY e.nome")->fetchAll();
         $r['emails_revisao'] = (int) $db->query("SELECT COUNT(*) FROM emails_recebidos WHERE status = 'em_revisao'")->fetchColumn();
     } else {
         $filtro = 'c.empresa_id = ?';
@@ -107,6 +109,11 @@ try {
                             AND NOT EXISTS (SELECT 1 FROM aprovacoes_resolucao ap WHERE ap.chamado_id = c.id AND ap.resposta IS NOT NULL AND ap.respondido_em >= c.resolvido_em)");
         $st->execute($params);
         $r['aguardando_aprovacao'] = (int) $st->fetchColumn();
+        // Mural de avisos aos clientes: os gerais e os da empresa do usuário
+        $st = $db->prepare('SELECT id, titulo, texto, link, arquivo IS NOT NULL AS tem_arquivo, arquivo_nome, criado_em
+                            FROM avisos WHERE ativo = 1 AND (empresa_id IS NULL OR empresa_id = ?) ORDER BY criado_em DESC LIMIT 10');
+        $st->execute([$u['empresa_id']]);
+        $r['avisos'] = $st->fetchAll();
     }
     responder(['sucesso' => true] + $r);
 } catch (Throwable $e) {
