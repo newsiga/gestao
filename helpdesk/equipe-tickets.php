@@ -72,21 +72,21 @@ async function carregar() {
     const ate = Math.min(d.total, d.pagina * d.por_pagina);
     document.getElementById('resumo').textContent = d.total ? `Exibindo ${(d.pagina - 1) * d.por_pagina + 1} a ${ate} de ${d.total}` : '';
     if (!d.chamados.length) { box.innerHTML = '<div class="vazio">Nenhum ticket com esses filtros.</div>'; document.getElementById('paginas').innerHTML = ''; return; }
-    box.innerHTML = `<table class="t" style="min-width:1180px"><thead><tr>
-        <th scope="col">Número</th><th scope="col">Assunto</th><th scope="col">Aberto há</th><th scope="col">Parado há</th>
-        <th scope="col">Cliente</th><th scope="col">Solicitante</th><th scope="col">Serviço</th><th scope="col">Responsável</th>
-        <th scope="col">Status</th><th scope="col">Urgência</th>
+    // Lista enxuta (Felipe, 12/12/2026): ticket com cliente/serviço na 2ª linha, idade só como alerta (15+ dias, Novo/Em atendimento)
+    box.innerHTML = `<table class="t lista-tk"><thead><tr>
+        <th scope="col">Ticket</th><th scope="col">Status</th><th scope="col">Urgência</th>
+        <th scope="col">Responsável</th><th scope="col">Aberto</th><th scope="col">Atualizado</th>
       </tr></thead><tbody>` + d.chamados.map(c => {
-        const pendente = ['novo', 'em_atendimento', 'aguardando'].includes(c.status);
+        const ativo = ['novo', 'em_atendimento'].includes(c.status);
+        const alerta = ativo ? alertaIdade(c.dias_aberto) : '';
         return `<tr>
-        <td>${c.id}</td>
-        <td><a class="assunto" href="equipe-chamado.php?id=${c.id}">${esc(c.assunto)}</a></td>
-        <td>${pendente ? chipIdade(c.dias_aberto) : ''}<div class="suave mini">${dataHora(c.criado_em)}</div></td>
-        <td class="suave">${pendente ? textoDias(c.dias_parado) : '—'}</td>
-        <td>${esc(c.empresa)}</td><td>${esc(c.solicitante)}</td><td>${esc(c.servico || '')}</td>
-        <td>${c.responsavel ? esc(c.responsavel) : '<a href="equipe-chamado.php?id=' + c.id + '"><strong>Atribuir</strong></a>'}</td>
+        <td><a class="tk-linha" href="equipe-chamado.php?id=${c.id}"><strong>#${c.id}</strong> ${esc(c.assunto)}</a>
+          <div class="suave mini">${[c.empresa, c.solicitante, c.servico, c.categoria].filter(Boolean).map(esc).join(' · ')}</div></td>
         <td>${chipStatus(c.status, c.status_rotulo)}</td>
         <td>${c.urgencia ? `<span class="urg ${c.urgencia}">${URGENCIAS[c.urgencia]}</span>` : '<span class="suave">—</span>'}</td>
+        <td>${c.responsavel ? esc(c.responsavel) : '<a href="equipe-chamado.php?id=' + c.id + '" class="suave">Sem responsável</a>'}</td>
+        <td>${alerta || `<span class="suave">${Number(c.dias_aberto) ? textoDias(c.dias_aberto) : 'hoje'}</span>`}</td>
+        <td class="suave">${relativo(c.ultima_acao_em || c.criado_em)}</td>
       </tr>`; }).join('') + '</tbody></table>';
     const paginas = Math.ceil(d.total / d.por_pagina);
     document.getElementById('paginas').innerHTML = paginas > 1

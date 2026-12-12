@@ -48,8 +48,8 @@ topo('Painel', 'painel');
 
 <div class="painel-grade">
   <section class="cartao painel-bloco">
-    <div class="bloco-cab"><h2>Carga por consultor</h2></div>
-    <p class="suave bloco-sub">De quem tem mais chamados pendentes para quem tem menos. A coluna de 15+ dias conta só Novo e Em atendimento.</p>
+    <div class="bloco-cab"><h2>Ranking da equipe</h2></div>
+    <p class="suave bloco-sub">Ordenado pelos pendentes. "Atrasados" são Novo ou Em atendimento abertos há 15 dias ou mais; "Resolvidos" contam o mês atual.</p>
     <div id="carga"></div>
   </section>
 
@@ -111,14 +111,17 @@ function render() {
       </div>`;
   }).join('') : '<div class="vazio">Nenhum chamado pendente.</div>';
 
-  const maxCarga = Math.max(1, ...painel.carga.map(c => Number(c.pendentes)));
-  document.getElementById('carga').innerHTML = `<table class="t carga">
-      <thead><tr><th scope="col">Consultor</th><th scope="col">Pendentes</th><th scope="col">${painel.kpi.dias_critico}+ dias</th><th scope="col">Mais antigo</th></tr></thead>
-      <tbody>${painel.carga.map(c => `<tr>
-        <td><a href="equipe-tickets.php?responsavel_id=${c.id}">${esc(c.nome)}</a></td>
-        <td><div class="carga-n"><strong>${c.pendentes}</strong><span class="barra-trilho" aria-hidden="true"><span class="barra-cheia" style="width:${Number(c.pendentes) * 100 / maxCarga}%"></span></span></div></td>
-        <td>${Number(c.antigos) ? `<strong class="txt-critico">${c.antigos}</strong>` : '<span class="suave">0</span>'}</td>
-        <td>${c.mais_antigo !== null ? chipIdade(c.mais_antigo) : '<span class="suave">—</span>'}</td>
+  // Ranking da equipe (Felipe, 12/12/2026): pendentes, novo, em atendimento, atrasados e resolvidos no mês
+  document.getElementById('carga').innerHTML = `<table class="t ranking">
+      <thead><tr><th scope="col">#</th><th scope="col">Consultor</th><th scope="col">Pendentes</th><th scope="col">Novo</th><th scope="col">Em atendimento</th><th scope="col">Atrasados</th><th scope="col">Resolvidos no mês</th></tr></thead>
+      <tbody>${painel.carga.map((c, i) => `<tr>
+        <td class="suave">${i + 1}º</td>
+        <td><a class="rk-nome" href="equipe-tickets.php?responsavel_id=${c.id}"><span class="avatar" aria-hidden="true">${esc(iniciais(c.nome))}</span>${esc(c.nome)}</a></td>
+        <td><strong>${c.pendentes}</strong></td>
+        <td>${Number(c.novos) || '<span class="suave">0</span>'}</td>
+        <td>${Number(c.em_atendimento) || '<span class="suave">0</span>'}</td>
+        <td>${Number(c.antigos) ? `<span class="alerta-idade">${c.antigos} atrasado${c.antigos > 1 ? 's' : ''}</span>` : '<span class="suave">—</span>'}</td>
+        <td>${Number(c.resolvidos_mes) ? `<strong class="txt-ok">${c.resolvidos_mes}</strong>` : '<span class="suave">0</span>'}</td>
       </tr>`).join('')}</tbody></table>`;
 
   desenharAcessosPainel();

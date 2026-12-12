@@ -160,7 +160,8 @@ document.getElementById('painelAcessos').addEventListener('click', async ev => {
 });
 
 document.getElementById('painelAcessos').addEventListener('submit', async ev => {
-  if (ev.target.id !== 'formAcesso') return;
+  // getAttribute: o formulário tem um campo chamado "id", que esconde a propriedade form.id
+  if (ev.target.getAttribute('id') !== 'formAcesso') return;
   ev.preventDefault();
   const btn = ev.target.querySelector('button[type=submit]');
   btn.disabled = true;

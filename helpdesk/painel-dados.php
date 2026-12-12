@@ -82,6 +82,10 @@ try {
         // Carga por consultor ativo (inclusive quem está sem nada), de quem tem mais chamados para quem tem menos (Felipe, 12/12/2026)
         $st = $db->prepare("SELECT u.id, u.nome,
                                    COUNT(c.id) AS pendentes,
+                                   COALESCE(SUM(c.status = 'novo'), 0) AS novos,
+                                   COALESCE(SUM(c.status = 'em_atendimento'), 0) AS em_atendimento,
+                                   (SELECT COUNT(*) FROM chamados x WHERE x.responsavel_id = u.id
+                                      AND x.resolvido_em >= DATE_FORMAT(CURDATE(), '%Y-%m-01')) AS resolvidos_mes,
                                    COALESCE(SUM(c.status IN ('novo','em_atendimento') AND c.criado_em <= NOW() - INTERVAL ? DAY), 0) AS antigos,
                                    MAX(CASE WHEN c.status IN ('novo','em_atendimento') THEN DATEDIFF(CURDATE(), DATE(c.criado_em)) END) AS mais_antigo
                             FROM usuarios u

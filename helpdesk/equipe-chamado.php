@@ -240,71 +240,18 @@ function renderTela() {
   const nomesFalta = falta.map(k => CAMPOS_CLASS[k]).join(', ');
   const cls = k => falta.includes(k) ? ' falta' : '';
   document.getElementById('conteudo').innerHTML = `
-    <div class="tk-barra">
-      <nav class="tk-trilha" aria-label="Localização">
-        <a href="equipe-tickets.php">Tickets</a><span aria-hidden="true">›</span>
-        <span>${esc(c.empresa)}</span><span aria-hidden="true">›</span>
-        <span>${esc(c.solicitante)}</span><span aria-hidden="true">›</span>
-        <strong>#${c.id}</strong>
-      </nav>
-      <label class="tk-status ${esc(c.status)}${chaveStatus(c) === 'aguardando_totvs' ? ' totvs' : ''}"><span class="sr">Status do ticket</span>
-        <select id="selStatusTopo" ${editavel || c.status === 'resolvido' ? '' : 'disabled'}>
-          ${editavel ? opcoesMapa(STATUS_EQUIPE, chaveStatus(c))
-            : c.status === 'resolvido' ? '<option value="resolvido" selected>Resolvido</option><option value="em_atendimento">Reabrir (Em atendimento)</option>'
-            : `<option selected>${esc(c.status_rotulo)}</option>`}
-        </select>
-      </label>
-    </div>
+    <header class="tk-cab">
+      <a class="tk-voltar" href="equipe-tickets.php">← Tickets</a>
+      <div class="tk-sobre">Ticket #${c.id}${c.servico ? ' · ' + esc(c.servico) : ''}${c.categoria ? ' · ' + esc(c.categoria) : ''} · ${esc(c.empresa)}</div>
+      <h1>${esc(c.assunto)}</h1>
+      <div class="tk-meta">${chipStatus(c.status, c.status_rotulo)}
+        ${c.urgencia ? `<span class="urg ${c.urgencia}">${URGENCIAS[c.urgencia]}</span>` : ''}
+        <span class="suave">${subtitulo(c)}</span>
+        ${['novo', 'em_atendimento'].includes(c.status) ? alertaIdade(diasDesde(c.criado_em)) : ''}</div>
+    </header>
 
     <div class="tk-grade">
-      <aside class="tk-lateral">
-        <form class="cartao tk-form" id="formClass">
-          <div class="tk-bloco">
-            <div class="tk-rot">Solicitante</div>
-            <div class="tk-solic">
-              <strong>${esc(c.solicitante)}</strong>
-              <span>${esc(c.solicitante_email)}</span>
-              <span>${esc(c.empresa)}${c.departamento ? ' » ' + esc(c.departamento) : ''}</span>
-            </div>
-            <a class="tk-link-acessos" href="equipe-acessos.php?empresa_id=${c.empresa_id}" target="_blank" rel="noopener">🔑 Acessos da ${esc(c.empresa)}</a>
-          </div>
-          ${dados.copias.length ? `<div class="tk-bloco"><div class="tk-rot">Em cópia</div><div class="tk-copias">${dados.copias.map(esc).join('<br>')}</div></div>` : ''}
-          <fieldset class="tk-campos" ${editavel ? '' : 'disabled'}><legend class="sr">Classificação</legend>
-          ${editavel && bloqueado ? `<div class="tk-alerta" id="alertaClass" role="status"><strong>Ticket não classificado.</strong> Preencha os campos em destaque. Cada campo é salvo assim que você escolhe.</div>` : ''}
-          <label class="campo${cls('servico_id')}">Serviço<select name="servico_id">${opcoes(op.servicos, c.servico_id, '—')}</select></label>
-          <div class="tk-par">
-            <label class="campo${cls('categoria_id')}">Categoria<select name="categoria_id">${opcoes(op.categorias, c.categoria_id, '—')}</select></label>
-            <label class="campo${cls('urgencia')}">Urgência<select name="urgencia">${opcoesMapa(URGENCIAS, c.urgencia, 'Não informada')}</select></label>
-          </div>
-          <div class="campo${cls('responsavel_id')}">
-            <span class="tk-rot-linha"><label for="selResp">Responsável</label><button type="button" class="link" id="btnParaMim">Atribuir para mim</button></span>
-            <select name="responsavel_id" id="selResp">${opcoes(op.consultores, c.responsavel_id, 'Não atribuído')}</select>
-          </div>
-          ${ehAdmin ? `<label class="check"><input type="checkbox" name="cobrar_cliente" value="1" ${Number(c.cobrar_cliente) ? 'checked' : ''}>
-              <span>Cobrar do cliente<br><span class="suave" style="font-size:12px">Desmarcado: horas fora da fatura; o consultor recebe.</span></span></label>` : ''}
-          </fieldset>
-        </form>
-        <div class="cartao tk-horas">
-          <h2>Horas</h2>
-          ${porConsultor.length ? `<ul class="tk-porcons">${porConsultor.map(([nome, m]) => `<li><span>${esc(nome)}</span><strong>${fmtMin(m)}</strong></li>`).join('')}
-             <li class="total"><span>Total${ehAdmin && !Number(c.cobrar_cliente) ? ' (fora da fatura)' : ''}</span><strong>${fmtMin(totalMin)}</strong></li></ul>`
-             : '<div class="suave">Nenhuma hora apontada.</div>'}
-          ${avulsos.length ? `<div class="tk-rot" style="margin-top:12px">Sem ação vinculada (testes antigos)</div>${htmlListaAp(avulsos)}` : ''}
-        </div>
-        <div class="cartao"><dl class="tk-fatos">
-          <div><dt>Aberto em</dt><dd>${dataHora(c.criado_em)}</dd></div>
-          <div><dt>Última ação</dt><dd>${dataHora(c.ultima_acao_em || c.criado_em)}</dd></div>
-          <div><dt>Ações</dt><dd>${dados.acoes.length}${nInternas ? ` (${nInternas} interna${nInternas > 1 ? 's' : ''})` : ''}</dd></div>
-        </dl></div>
-      </aside>
-
       <section class="tk-principal">
-        <div class="tk-titulo">
-          <h1>${esc(c.assunto)}</h1>
-          ${['novo', 'em_atendimento'].includes(c.status) ? alertaIdade(diasDesde(c.criado_em)) : ''}
-          <div class="suave">${subtitulo(c)}</div>
-        </div>
-
         ${editavel ? `<form class="cartao tk-compor ${interna ? 'interna' : ''}" id="formAcao">
           <div class="tk-abas" role="tablist" aria-label="Tipo de ação">
             <button type="button" role="tab" data-tipo="publica" aria-selected="${!interna}" class="${interna ? '' : 'ativa'}">Pública</button>
@@ -332,7 +279,7 @@ function renderTela() {
               <button type="submit" class="btn">Enviar</button>
             </div>
           </div>
-        </form>` : `<div class="cartao tk-travado"><strong>Ticket ${esc(c.status_rotulo.toLowerCase())}.</strong> Não aceita mais ações, apontamentos nem alterações.${c.status === 'resolvido' ? ' Para continuar o atendimento, reabra pelo status no topo. Se o cliente responder ou não concordar com a resolução, o ticket também volta para Em atendimento.' : c.status === 'fechado' ? ' Ticket fechado não pode ser reaberto: o cliente deve abrir um novo chamado.' : ''}</div>`}
+        </form>` : `<div class="cartao tk-travado"><strong>Ticket ${esc(c.status_rotulo.toLowerCase())}.</strong> Não aceita mais ações, apontamentos nem alterações.${c.status === 'resolvido' ? ' Para continuar o atendimento, reabra pelo campo Status, na lateral. Se o cliente responder ou não concordar com a resolução, o ticket também volta para Em atendimento.' : c.status === 'fechado' ? ' Ticket fechado não pode ser reaberto: o cliente deve abrir um novo chamado.' : ''}</div>`}
 
         <div class="tk-visualizar" role="group" aria-label="Visualizar">
           <span>Visualizar:</span>
@@ -343,6 +290,58 @@ function renderTela() {
 
         <div class="tl">${linhaDoTempo()}</div>
       </section>
+
+      <aside class="tk-lateral">
+        <form class="cartao tk-form" id="formClass">
+          <div class="tk-bloco tk-bloco-status">
+        <label class="tk-status ${esc(c.status)}${chaveStatus(c) === 'aguardando_totvs' ? ' totvs' : ''}"><span class="tk-rot">Status</span>
+          <select id="selStatusTopo" ${editavel || c.status === 'resolvido' ? '' : 'disabled'}>
+            ${editavel ? opcoesMapa(STATUS_EQUIPE, chaveStatus(c))
+              : c.status === 'resolvido' ? '<option value="resolvido" selected>Resolvido</option><option value="em_atendimento">Reabrir (Em atendimento)</option>'
+              : `<option selected>${esc(c.status_rotulo)}</option>`}
+          </select>
+        </label>
+          </div>
+          <fieldset class="tk-campos" ${editavel ? '' : 'disabled'}><legend class="sr">Classificação</legend>
+          ${editavel && bloqueado ? `<div class="tk-alerta" id="alertaClass" role="status"><strong>Ticket não classificado.</strong> Preencha os campos em destaque. Cada campo é salvo assim que você escolhe.</div>` : ''}
+          <label class="campo${cls('servico_id')}">Serviço<select name="servico_id">${opcoes(op.servicos, c.servico_id, '—')}</select></label>
+          <div class="tk-par">
+            <label class="campo${cls('categoria_id')}">Categoria<select name="categoria_id">${opcoes(op.categorias, c.categoria_id, '—')}</select></label>
+            <label class="campo${cls('urgencia')}">Urgência<select name="urgencia">${opcoesMapa(URGENCIAS, c.urgencia, 'Não informada')}</select></label>
+          </div>
+          <div class="campo${cls('responsavel_id')}">
+            <span class="tk-rot-linha"><label for="selResp">Responsável</label><button type="button" class="link" id="btnParaMim">Atribuir para mim</button></span>
+            <select name="responsavel_id" id="selResp">${opcoes(op.consultores, c.responsavel_id, 'Não atribuído')}</select>
+          </div>
+          ${ehAdmin ? `<label class="check"><input type="checkbox" name="cobrar_cliente" value="1" ${Number(c.cobrar_cliente) ? 'checked' : ''}>
+              <span>Cobrar do cliente<br><span class="suave" style="font-size:12px">Desmarcado: horas fora da fatura; o consultor recebe.</span></span></label>` : ''}
+          </fieldset>
+        </form>
+        <div class="cartao tk-form">
+          <div class="tk-bloco">
+            <div class="tk-rot">Solicitante</div>
+            <div class="tk-solic">
+              <strong>${esc(c.solicitante)}</strong>
+              <span>${esc(c.solicitante_email)}</span>
+              <span>${esc(c.empresa)}${c.departamento ? ' » ' + esc(c.departamento) : ''}</span>
+            </div>
+            <a class="tk-link-acessos" href="equipe-acessos.php?empresa_id=${c.empresa_id}" target="_blank" rel="noopener">🔑 Acessos da ${esc(c.empresa)}</a>
+          </div>
+          ${dados.copias.length ? `<div class="tk-bloco"><div class="tk-rot">Em cópia</div><div class="tk-copias">${dados.copias.map(esc).join('<br>')}</div></div>` : ''}
+        </div>
+        <div class="cartao tk-horas">
+          <h2>Horas</h2>
+          ${porConsultor.length ? `<ul class="tk-porcons">${porConsultor.map(([nome, m]) => `<li><span>${esc(nome)}</span><strong>${fmtMin(m)}</strong></li>`).join('')}
+             <li class="total"><span>Total${ehAdmin && !Number(c.cobrar_cliente) ? ' (fora da fatura)' : ''}</span><strong>${fmtMin(totalMin)}</strong></li></ul>`
+             : '<div class="suave">Nenhuma hora apontada.</div>'}
+          ${avulsos.length ? `<div class="tk-rot" style="margin-top:12px">Sem ação vinculada (testes antigos)</div>${htmlListaAp(avulsos)}` : ''}
+        </div>
+        <div class="cartao"><dl class="tk-fatos">
+          <div><dt>Aberto em</dt><dd>${dataHora(c.criado_em)}</dd></div>
+          <div><dt>Última ação</dt><dd>${dataHora(c.ultima_acao_em || c.criado_em)}</dd></div>
+          <div><dt>Ações</dt><dd>${dados.acoes.length}${nInternas ? ` (${nInternas} interna${nInternas > 1 ? 's' : ''})` : ''}</dd></div>
+        </dl></div>
+      </aside>
     </div>`;
   const fsAp = document.getElementById("apCampos");
   if (fsAp) { apAntes.forEach(([n, v]) => { const el = fsAp.querySelector(`[name="${n}"]`); if (el) el.value = v; }); atualizarDuracao(fsAp); }

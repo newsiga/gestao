@@ -126,6 +126,21 @@ function diasDesde(dt) {
   return Math.round((hoje - new Date(a, m - 1, d)) / 86400000);
 }
 
+/* "há 5 min", "há 3 h", "há 2 dias" a partir de 'AAAA-MM-DD hh:mm:ss'. */
+function relativo(dt) {
+  if (!dt) return '';
+  const [d, h] = String(dt).split(' ');
+  const [a, m, di] = d.split('-').map(Number);
+  const [hh, mm] = (h || '0:0').split(':').map(Number);
+  const min = Math.max(0, Math.round((Date.now() - new Date(a, m - 1, di, hh, mm)) / 60000));
+  if (min < 1) return 'agora';
+  if (min < 60) return `há ${min} min`;
+  if (min < 60 * 24) return `há ${Math.floor(min / 60)} h`;
+  const dias = Math.floor(min / 1440);
+  return `há ${dias} dia${dias > 1 ? 's' : ''}`;
+}
+function iniciais(nome) { return String(nome || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase(); }
+
 function chipIdade(d) {
   d = Number(d) || 0;
   const cls = d >= IDADE_CRITICO ? 'critico' : d >= IDADE_ATENCAO ? 'atencao' : 'ok';
