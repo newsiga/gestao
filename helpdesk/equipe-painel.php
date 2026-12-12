@@ -26,10 +26,10 @@ function blocoContador(titulo, escopo, n) {
         ${link('em_atendimento', `${n.em_atendimento} em atendimento`)}
         ${link('aguardando', `${n.aguardando} aguardando cliente`)}
       </div>
-      <div style="min-width:100px;text-align:center;border:1px solid var(--borda);border-radius:10px;padding:10px">
-        <div style="font-size:38px;font-weight:300;line-height:1">${n.abertos_hoje}</div>
-        <div style="font-size:13px;font-weight:600;margin-top:6px">abertos hoje</div>
-      </div>
+      <a href="equipe-tickets.php?escopo=${escopo}&status=todos&periodo=hoje" class="hoje" title="Ver os tickets abertos hoje">
+        <span class="hoje-n">${n.abertos_hoje}</span>
+        <span class="hoje-r">abertos hoje</span>
+      </a>
     </div>
   </section>`;
 }

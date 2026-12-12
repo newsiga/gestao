@@ -25,13 +25,14 @@ topo('Tickets', 'tickets');
   <label>Responsável<select name="responsavel_id" id="fResp"></select></label>
   <label>Serviço<select name="servico_id" id="fServico"></select></label>
   <button type="submit" class="btn">Filtrar</button>
+  <button type="button" class="filtro-tag oculto" id="tagHoje" title="Remover este filtro">Abertos hoje ✕</button>
 </form>
 
 <section class="tabela-box"><div id="lista"><div class="vazio">Carregando…</div></div></section>
 <div id="paginas" style="display:flex;gap:8px;justify-content:flex-end"></div>
 
 <script>
-const filtro = { escopo: parametroUrl('escopo') || 'todos', status: parametroUrl('status') || 'pendentes', pagina: 1 };
+const filtro = { escopo: parametroUrl('escopo') || 'todos', status: parametroUrl('status') || 'pendentes', periodo: parametroUrl('periodo') || '', pagina: 1 };
 
 async function iniciar() {
   const d = await getJson('listar-opcoes.php');
@@ -50,7 +51,8 @@ function marcarEscopo() {
 async function carregar() {
   const box = document.getElementById('lista');
   const f = Object.fromEntries(new FormData(document.getElementById('filtros')).entries());
-  const qs = new URLSearchParams({ ...f, escopo: filtro.escopo, pagina: filtro.pagina });
+  const qs = new URLSearchParams({ ...f, escopo: filtro.escopo, periodo: filtro.periodo, pagina: filtro.pagina });
+  document.getElementById('tagHoje').classList.toggle('oculto', filtro.periodo !== 'hoje');
   box.innerHTML = '<div class="vazio">Carregando…</div>';
   try {
     const d = await getJson('listar-chamados.php?' + qs);
@@ -87,6 +89,7 @@ document.getElementById('escopos').addEventListener('click', ev => {
   if (!b) return;
   filtro.escopo = b.dataset.escopo; filtro.pagina = 1; marcarEscopo(); carregar();
 });
+document.getElementById('tagHoje').addEventListener('click', () => { filtro.periodo = ''; filtro.pagina = 1; carregar(); });
 document.getElementById('paginas').addEventListener('click', ev => {
   const p = ev.target.dataset?.pag;
   if (p) { filtro.pagina = Number(p); carregar(); }

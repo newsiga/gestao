@@ -3,7 +3,7 @@
  * Lista de chamados (GET).
  * Cliente: aba = pendentes | aprovacao | encerrados | todos (só os que ele pode ver).
  * Equipe:  escopo = todos | meus | equipe | sem_responsavel; status = pendentes | <status> | todos;
- *          empresa_id, responsavel_id, servico_id, busca; pagina (50 por página).
+ *          periodo = hoje (abertos hoje); empresa_id, responsavel_id, servico_id, busca; pagina (50 por página).
  */
 require_once __DIR__ . '/api.php';
 
@@ -38,6 +38,8 @@ if (!eh_equipe()) {
     $status = $_GET['status'] ?? 'pendentes';
     if ($status === 'pendentes') $where[] = "c.status IN ('novo','em_atendimento','aguardando')";
     elseif (isset(STATUS[$status])) { $where[] = 'c.status = ?'; $params[] = $status; }
+
+    if (($_GET['periodo'] ?? '') === 'hoje') $where[] = 'DATE(c.criado_em) = CURDATE()';
 
     foreach (['empresa_id' => 'c.empresa_id', 'responsavel_id' => 'c.responsavel_id', 'servico_id' => 'c.servico_id'] as $campo => $coluna) {
         if ($v = get_int($campo)) { $where[] = "$coluna = ?"; $params[] = $v; }
