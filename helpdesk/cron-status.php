@@ -1,7 +1,7 @@
 <?php
 /**
  * Prazos automáticos de status. Roda pelo cron da Hostgator, de hora em hora:
- *   0 * * * * php ~/repos/gestao/helpdesk/cron-status.php >> ~/helpdesk-cron.log 2>&1
+ *   0 * * * * /usr/local/bin/php /home2/hgnew010/repos/gestao/helpdesk/cron-status.php >> /home2/hgnew010/helpdesk-cron.log 2>&1
  *
  * 1. Aguardando » Retorno do cliente há prazo_aguardando_dias ou mais (dias corridos):
  *    vira Resolvido, com o histórico "Encerrado por falta de interação". Sem e-mail

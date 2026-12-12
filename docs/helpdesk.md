@@ -175,7 +175,7 @@ Pendente para as próximas fases: e-mails, webhook de entrada, links de Concordo
 6. **Fase 2 (uma vez):**
    1. *phpMyAdmin* › banco `hgnew010_helpdesk` › aba *SQL* › colar `docs/helpdesk-migracao-002.sql` › *Executar*.
    2. *Cadastros › Tipos de hora*: cadastrar os tipos com o mesmo nome do Movidesk.
-   3. cPanel › *Cron Jobs*, a cada hora (minuto 0): `php /home/hgnew010/repos/gestao/helpdesk/cron-status.php >> /home/hgnew010/helpdesk-cron.log 2>&1`. Antes, rodar uma vez no Terminal com `--simular` para ver o que ele faria.
+   3. cPanel › *Cron Jobs*, a cada hora (minuto 0): `/usr/local/bin/php /home2/hgnew010/repos/gestao/helpdesk/cron-status.php >> /home2/hgnew010/helpdesk-cron.log 2>&1`. Antes, rodar uma vez no Terminal com `--simular` para ver o que ele faria.
 7. **Limite de upload:** conferir se `upload_max_filesize` e `post_max_size` do PHP comportam o `anexo_max_mb` (20 MB). Se não, ajustar em *Selecionar versão do PHP* › *Opções* no cPanel.
 
 **Antes da produção:** apagar os chamados de teste da homologação, porque a migração traz os chamados do Movidesk com o número original e o `AUTO_INCREMENT` precisa partir do maior número migrado + 1.
