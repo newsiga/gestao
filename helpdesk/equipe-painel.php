@@ -35,10 +35,13 @@ topo('Painel', 'painel');
     <a class="bloco-link" id="verAntigos" href="equipe-tickets.php?escopo=meus">Ver todos na lista →</a>
   </section>
 
-  <section class="cartao painel-bloco">
-    <div class="bloco-cab"><h2>Abertos por serviço</h2></div>
-    <div class="barras" id="servicos"></div>
-  </section>
+  <div class="painel-coluna">
+    <section class="cartao painel-bloco">
+      <div class="bloco-cab"><h2>Abertos por serviço</h2></div>
+      <div class="barras" id="servicos"></div>
+    </section>
+    <section class="cartao painel-bloco"><div class="bloco-cab"><h2>Mural de avisos</h2></div><div id="avisos"></div></section>
+  </div>
 </div>
 
 <div class="painel-grade">
@@ -49,7 +52,6 @@ topo('Painel', 'painel');
   </section>
 
   <div class="painel-coluna">
-    <section class="cartao painel-bloco"><div class="bloco-cab"><h2>Mural de avisos</h2></div><div id="avisos"></div></section>
     <section class="cartao painel-bloco"><div class="bloco-cab"><h2>E-mails para revisão</h2></div>
       <div id="emails"></div><div class="suave mini">Disponível na fase 3 (e-mail).</div></section>
   </div>
@@ -67,12 +69,11 @@ function htmlAntigos() {
   if (!lista.length) return `<li class="vazio">${listaAtual === 'meus' ? 'Você não tem chamados pendentes.' : 'Nenhum chamado pendente.'}</li>`;
   return lista.map(c => `<li class="${Number(c.dias_aberto) >= IDADE_CRITICO ? 'velho critico' : Number(c.dias_aberto) >= IDADE_ATENCAO ? 'velho' : ''}">
       <a href="equipe-chamado.php?id=${c.id}">
-        ${chipIdade(c.dias_aberto)}
         <span class="antigo-txt">
           <span class="antigo-tit">#${c.id} · ${esc(c.assunto)}</span>
           <span class="suave">${esc(c.empresa)} · ${Number(c.dias_parado) ? "parado há " + textoDias(c.dias_parado) : "última ação hoje"}${listaAtual === 'todos' ? ' · ' + (c.responsavel ? esc(c.responsavel) : '<strong>sem responsável</strong>') : ''}</span>
         </span>
-        ${chipStatus(c.status, c.status_rotulo)}
+        <span class="antigo-dir">${alertaIdade(c.dias_aberto)}${chipStatus(c.status, c.status_rotulo)}</span>
       </a>
     </li>`).join('');
 }

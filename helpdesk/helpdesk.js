@@ -107,6 +107,20 @@ function textoDias(d) {
   d = Number(d) || 0;
   return d === 0 ? 'hoje' : d === 1 ? '1 dia' : `${d} dias`;
 }
+/* Alerta de chamado antigo: só a partir de 15 dias aberto (Felipe, 12/12/2026). */
+function alertaIdade(d) {
+  d = Number(d);
+  if (!(d >= IDADE_ATENCAO)) return '';
+  return `<span class="alerta-idade${d >= IDADE_CRITICO ? ' critico' : ''}"><span aria-hidden="true">⚠</span> aberto há ${d} dias</span>`;
+}
+/* Dias corridos desde uma data 'AAAA-MM-DD hh:mm:ss' até hoje. */
+function diasDesde(dt) {
+  if (!dt) return 0;
+  const [a, m, d] = String(dt).slice(0, 10).split('-').map(Number);
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  return Math.round((hoje - new Date(a, m - 1, d)) / 86400000);
+}
+
 function chipIdade(d) {
   d = Number(d) || 0;
   const cls = d >= IDADE_CRITICO ? 'critico' : d >= IDADE_ATENCAO ? 'atencao' : 'ok';

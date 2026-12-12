@@ -297,6 +297,7 @@ function render() {
       <section class="tk-principal">
         <div class="tk-titulo">
           <h1>${esc(c.assunto)}</h1>
+          ${editavel ? alertaIdade(diasDesde(c.criado_em)) : ''}
           <div class="suave">${subtitulo(c)}</div>
         </div>
 
