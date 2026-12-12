@@ -1,4 +1,9 @@
 <?php
+/**
+ * Painel da equipe (novo, 12/12/2026). Foco na idade dos chamados, para nenhum
+ * ticket ficar esquecido com um consultor. Versão anterior: tag Git
+ * helpdesk-antes-painel-novo.
+ */
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/layout.php';
 require_login('equipe');
@@ -6,58 +11,127 @@ require_login('equipe');
 $primeiroNome = explode(' ', usuario()['nome'])[0];
 topo('Painel', 'painel');
 ?>
-<div>
-  <h1>Olá, <?= htmlspecialchars($primeiroNome) ?></h1>
-  <div class="suave">Clique em um número para abrir a lista de tickets já filtrada.</div>
+<div class="painel-cab">
+  <div>
+    <h1>Olá, <?= htmlspecialchars($primeiroNome) ?></h1>
+    <p class="painel-frase" id="frase">Carregando…</p>
+  </div>
+  <a class="btn" href="cliente-novo.php">+ Abrir para um cliente</a>
 </div>
 
-<div class="cartoes" id="contadores" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"><div class="vazio">Carregando…</div></div>
-<div class="cartoes" id="extras" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"></div>
+<div class="kpis" id="kpis"></div>
+
+<div class="painel-grade">
+  <section class="cartao painel-bloco">
+    <div class="bloco-cab">
+      <h2>Chamados mais antigos</h2>
+      <div class="abas abas-mini" role="tablist" aria-label="De quem">
+        <button type="button" role="tab" data-lista="meus" class="ativa" aria-selected="true">Meus</button>
+        <button type="button" role="tab" data-lista="todos" aria-selected="false">Todos</button>
+      </div>
+    </div>
+    <p class="suave bloco-sub">Pendentes do mais antigo para o mais novo. Chamado antigo precisa ser finalizado ou ter um próximo passo combinado com o cliente.</p>
+    <ol class="antigos" id="antigos"><li class="vazio">Carregando…</li></ol>
+    <a class="bloco-link" id="verAntigos" href="equipe-tickets.php?escopo=meus&ordem=antigos">Ver todos na lista →</a>
+  </section>
+
+  <section class="cartao painel-bloco">
+    <div class="bloco-cab"><h2>Abertos por serviço</h2></div>
+    <div class="barras" id="servicos"></div>
+  </section>
+</div>
+
+<div class="painel-grade">
+  <section class="cartao painel-bloco">
+    <div class="bloco-cab"><h2>Carga por consultor</h2></div>
+    <p class="suave bloco-sub">Ordenado pelo chamado mais antigo de cada um.</p>
+    <div id="carga"></div>
+  </section>
+
+  <div class="painel-coluna">
+    <section class="cartao painel-bloco"><div class="bloco-cab"><h2>Mural de avisos</h2></div><div id="avisos"></div></section>
+    <section class="cartao painel-bloco"><div class="bloco-cab"><h2>E-mails para revisão</h2></div>
+      <div id="emails"></div><div class="suave mini">Disponível na fase 3 (e-mail).</div></section>
+  </div>
+</div>
 
 <script>
-function blocoContador(titulo, escopo, n) {
-  const link = (status, texto) => `<a href="equipe-tickets.php?escopo=${escopo}&status=${status}" style="text-decoration:none">${texto}</a>`;
-  return `<section class="cartao" style="display:flex;flex-direction:column;gap:14px">
-    <h2 style="padding-bottom:10px;border-bottom:2px solid var(--primaria);margin:0">${titulo}</h2>
-    <div style="display:flex;justify-content:space-between;gap:16px">
-      <div style="display:flex;flex-direction:column;gap:6px">
-        ${link('pendentes', `<strong style="font-size:20px;color:var(--texto)">${n.pendentes} pendentes</strong>`)}
-        ${link('novo', `${n.novos} novos`)}
-        ${link('em_atendimento', `${n.em_atendimento} em atendimento`)}
-        ${link('aguardando', `${n.aguardando} aguardando cliente`)}
-      </div>
-      <a href="equipe-tickets.php?escopo=${escopo}&status=todos&periodo=hoje" class="hoje" title="Ver os tickets abertos hoje">
-        <span class="hoje-n">${n.abertos_hoje}</span>
-        <span class="hoje-r">abertos hoje</span>
+let painel = null, listaAtual = 'meus';
+
+function kpi(rotulo, n, href, extra = '') {
+  return `<a class="kpi ${extra}" href="${href}"><span class="kpi-n">${n}</span><span class="kpi-r">${rotulo}</span></a>`;
+}
+
+function htmlAntigos() {
+  const lista = listaAtual === 'meus' ? painel.antigos_meus : painel.antigos_todos;
+  if (!lista.length) return `<li class="vazio">${listaAtual === 'meus' ? 'Você não tem chamados pendentes.' : 'Nenhum chamado pendente.'}</li>`;
+  return lista.map(c => `<li>
+      <a href="equipe-chamado.php?id=${c.id}">
+        ${chipIdade(c.dias_aberto)}
+        <span class="antigo-txt">
+          <span class="antigo-tit">#${c.id} · ${esc(c.assunto)}</span>
+          <span class="suave">${esc(c.empresa)} · ${Number(c.dias_parado) ? "parado há " + textoDias(c.dias_parado) : "última ação hoje"}${listaAtual === 'todos' ? ' · ' + (c.responsavel ? esc(c.responsavel) : '<strong>sem responsável</strong>') : ''}</span>
+        </span>
+        ${chipStatus(c.status, c.status_rotulo)}
       </a>
-    </div>
-  </section>`;
+    </li>`).join('');
 }
 
-async function carregar() {
-  try {
-    const d = await getJson('painel-dados.php');
-    document.getElementById('contadores').innerHTML =
-      blocoContador('Meus tickets', 'meus', d.meus) +
-      blocoContador('Tickets da minha equipe' + (d.minhas_equipes ? ` <span class="suave">· ${esc(d.minhas_equipes)}</span>` : ''), 'equipe', d.equipe) +
-      blocoContador('Tickets de todos os consultores', 'todos', d.todos);
+function render() {
+  const k = painel.kpi;
+  const frase = !k.meus ? 'Você não tem chamados pendentes.'
+    : `Você tem <strong>${k.meus} chamado${k.meus > 1 ? 's' : ''} pendente${k.meus > 1 ? 's' : ''}</strong>. O mais antigo está aberto há <strong class="${k.meu_mais_antigo >= IDADE_CRITICO ? 'txt-critico' : ''}">${textoDias(k.meu_mais_antigo)}</strong>.`;
+  document.getElementById('frase').innerHTML = frase;
 
-    const avisos = d.avisos.length ? d.avisos.map(a => `<div style="border:1px solid var(--linha);border-radius:10px;padding:12px 14px">
-        <strong>${esc(a.titulo)}</strong>${a.texto ? `<div class="suave" style="margin-top:4px">${esc(a.texto)}</div>` : ''}
-        <div class="suave" style="display:flex;justify-content:space-between;font-size:12px;margin-top:6px"><span>${dataHora(a.criado_em)}</span><span>${esc(a.autor)}</span></div>
-      </div>`).join('') : '<div class="suave">Nenhum aviso.</div>';
+  document.getElementById('kpis').innerHTML =
+    kpi('Em aberto', k.em_aberto, 'equipe-tickets.php?ordem=antigos') +
+    kpi(`Abertos há ${k.dias_critico}+ dias`, k.mais_antigos, `equipe-tickets.php?idade=${k.dias_critico}&ordem=antigos`, k.mais_antigos ? 'alerta' : '') +
+    kpi('Sem responsável', k.sem_responsavel, 'equipe-tickets.php?escopo=sem_responsavel&ordem=antigos', k.sem_responsavel ? 'atencao' : '') +
+    kpi('Aguardando cliente', k.aguardando, 'equipe-tickets.php?status=aguardando&ordem=parados') +
+    kpi('Abertos hoje', k.abertos_hoje, 'equipe-tickets.php?status=todos&periodo=hoje') +
+    kpi('Resolvem sozinhos amanhã', k.resolvem_amanha, 'equipe-tickets.php?status=aguardando&ordem=parados');
 
-    document.getElementById('extras').innerHTML = `
-      <section class="cartao" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">Mural de avisos</h2>${avisos}</section>
-      <section class="cartao" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">E-mails para revisão</h2>
-        <div>${d.emails_revisao} resposta(s) aguardando revisão</div><div class="suave">Disponível na fase 3 (e-mail).</div></section>
-      <section class="cartao" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">Resolvem sozinhos amanhã</h2>
-        <div>${d.resolvem_amanha} ticket(s) completam o prazo aguardando o cliente</div>
-        <a href="equipe-tickets.php?status=aguardando" style="align-self:flex-end;font-weight:700;text-decoration:none">VER TICKETS</a></section>`;
-  } catch (e) {
-    document.getElementById('contadores').innerHTML = `<div class="vazio">${esc(e.message)}</div>`;
-  }
+  document.getElementById('antigos').innerHTML = htmlAntigos();
+  document.getElementById('verAntigos').href = `equipe-tickets.php?escopo=${listaAtual}&ordem=antigos`;
+
+  const total = painel.por_servico.reduce((s, x) => s + Number(x.n), 0);
+  const max = Math.max(1, ...painel.por_servico.map(x => Number(x.n)));
+  document.getElementById('servicos').innerHTML = painel.por_servico.length ? painel.por_servico.map(s => {
+    const n = Number(s.n), pct = Math.round(n * 100 / Math.max(1, total));
+    const nome = s.servico_id ? `<a href="equipe-tickets.php?servico_id=${s.servico_id}&ordem=antigos">${esc(s.nome)}</a>` : esc(s.nome);
+    return `<div class="barra">
+        <div class="barra-cab"><span>${nome}</span><span><strong>${n}</strong> <span class="suave">· ${pct}%</span></span></div>
+        <div class="barra-trilho" aria-hidden="true"><div class="barra-cheia" style="width:${Math.max(4, n * 100 / max)}%"></div></div>
+      </div>`;
+  }).join('') : '<div class="vazio">Nenhum chamado pendente.</div>';
+
+  const maxCarga = Math.max(1, ...painel.carga.map(c => Number(c.pendentes)));
+  document.getElementById('carga').innerHTML = `<table class="t carga">
+      <thead><tr><th scope="col">Consultor</th><th scope="col">Pendentes</th><th scope="col">${IDADE_CRITICO}+ dias</th><th scope="col">Mais antigo</th></tr></thead>
+      <tbody>${painel.carga.map(c => `<tr>
+        <td><a href="equipe-tickets.php?responsavel_id=${c.id}&ordem=antigos">${esc(c.nome)}</a></td>
+        <td><div class="carga-n"><strong>${c.pendentes}</strong><span class="barra-trilho" aria-hidden="true"><span class="barra-cheia" style="width:${Number(c.pendentes) * 100 / maxCarga}%"></span></span></div></td>
+        <td>${Number(c.antigos) ? `<strong class="txt-critico">${c.antigos}</strong>` : '<span class="suave">0</span>'}</td>
+        <td>${c.mais_antigo !== null ? chipIdade(c.mais_antigo) : '<span class="suave">—</span>'}</td>
+      </tr>`).join('')}</tbody></table>`;
+
+  document.getElementById('avisos').innerHTML = painel.avisos.length ? painel.avisos.map(a => `<div class="aviso-mural">
+      <strong>${esc(a.titulo)}</strong>${a.texto ? `<div class="suave">${esc(a.texto)}</div>` : ''}
+      <div class="suave mini">${dataHora(a.criado_em)} · ${esc(a.autor)}</div></div>`).join('') : '<div class="suave">Nenhum aviso.</div>';
+  document.getElementById('emails').innerHTML = `<strong>${painel.emails_revisao}</strong> resposta(s) aguardando revisão`;
 }
-carregar();
+
+document.querySelector('.abas-mini').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-lista]');
+  if (!b || !painel) return;
+  listaAtual = b.dataset.lista;
+  document.querySelectorAll('.abas-mini button').forEach(x => { x.classList.toggle('ativa', x === b); x.setAttribute('aria-selected', x === b); });
+  document.getElementById('antigos').innerHTML = htmlAntigos();
+  document.getElementById('verAntigos').href = `equipe-tickets.php?escopo=${listaAtual}&ordem=antigos`;
+});
+
+getJson('painel-dados.php')
+  .then(d => { painel = d; render(); })
+  .catch(e => { document.getElementById('kpis').innerHTML = `<div class="vazio">${esc(e.message)}</div>`; });
 </script>
 <?php rodape(); ?>

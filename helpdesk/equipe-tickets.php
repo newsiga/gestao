@@ -11,7 +11,6 @@ topo('Tickets', 'tickets');
     <div class="abas" id="escopos" style="border:0;padding:0">
       <button type="button" data-escopo="todos">Todos</button>
       <button type="button" data-escopo="meus">Meus</button>
-      <button type="button" data-escopo="equipe">Minha equipe</button>
       <button type="button" data-escopo="sem_responsavel">Sem responsável</button>
     </div>
     <a class="btn" href="cliente-novo.php">+ Abrir para um cliente</a>
@@ -24,8 +23,14 @@ topo('Tickets', 'tickets');
   <label>Status<select name="status" id="fStatus"></select></label>
   <label>Responsável<select name="responsavel_id" id="fResp"></select></label>
   <label>Serviço<select name="servico_id" id="fServico"></select></label>
+  <label>Ordem<select name="ordem" id="fOrdem">
+    <option value="">Última ação mais recente</option>
+    <option value="antigos">Mais antigos primeiro</option>
+    <option value="parados">Parados há mais tempo</option>
+  </select></label>
   <button type="submit" class="btn">Filtrar</button>
   <button type="button" class="filtro-tag oculto" id="tagHoje" title="Remover este filtro">Abertos hoje ✕</button>
+  <button type="button" class="filtro-tag oculto" id="tagIdade" title="Remover este filtro"></button>
 </form>
 
 <section class="tabela-box"><div id="lista"><div class="vazio">Carregando…</div></div></section>
@@ -33,14 +38,18 @@ topo('Tickets', 'tickets');
 
 <script>
 avisoChamadoAberto('equipe-chamado.php');
-const filtro = { escopo: parametroUrl('escopo') || 'todos', status: parametroUrl('status') || 'pendentes', periodo: parametroUrl('periodo') || '', pagina: 1 };
+const filtro = {
+  escopo: parametroUrl('escopo') || 'todos', status: parametroUrl('status') || 'pendentes',
+  periodo: parametroUrl('periodo') || '', idade: parametroUrl('idade') || '', pagina: 1,
+};
 
 async function iniciar() {
   const d = await getJson('listar-opcoes.php');
-  document.getElementById('fEmpresa').innerHTML = opcoes(d.empresas, '', 'Todos');
-  document.getElementById('fResp').innerHTML = opcoes(d.consultores, '', 'Todos');
-  document.getElementById('fServico').innerHTML = opcoes(d.servicos, '', 'Todos');
+  document.getElementById('fEmpresa').innerHTML = opcoes(d.empresas, parametroUrl('empresa_id'), 'Todos');
+  document.getElementById('fResp').innerHTML = opcoes(d.consultores, parametroUrl('responsavel_id'), 'Todos');
+  document.getElementById('fServico').innerHTML = opcoes(d.servicos, parametroUrl('servico_id'), 'Todos');
   document.getElementById('fStatus').innerHTML = opcoesMapa({ pendentes: 'Pendentes', ...STATUS, todos: 'Todos' }, filtro.status);
+  document.getElementById('fOrdem').value = parametroUrl('ordem') || '';
   marcarEscopo();
   carregar();
 }
@@ -52,8 +61,11 @@ function marcarEscopo() {
 async function carregar() {
   const box = document.getElementById('lista');
   const f = Object.fromEntries(new FormData(document.getElementById('filtros')).entries());
-  const qs = new URLSearchParams({ ...f, escopo: filtro.escopo, periodo: filtro.periodo, pagina: filtro.pagina });
+  const qs = new URLSearchParams({ ...f, escopo: filtro.escopo, periodo: filtro.periodo, idade: filtro.idade, pagina: filtro.pagina });
   document.getElementById('tagHoje').classList.toggle('oculto', filtro.periodo !== 'hoje');
+  const tagIdade = document.getElementById('tagIdade');
+  tagIdade.classList.toggle('oculto', !filtro.idade);
+  tagIdade.textContent = `Abertos há mais de ${filtro.idade} dias ✕`;
   box.innerHTML = '<div class="vazio">Carregando…</div>';
   try {
     const d = await getJson('listar-chamados.php?' + qs);
@@ -61,20 +73,21 @@ async function carregar() {
     document.getElementById('resumo').textContent = d.total ? `Exibindo ${(d.pagina - 1) * d.por_pagina + 1} a ${ate} de ${d.total}` : '';
     if (!d.chamados.length) { box.innerHTML = '<div class="vazio">Nenhum ticket com esses filtros.</div>'; document.getElementById('paginas').innerHTML = ''; return; }
     box.innerHTML = `<table class="t" style="min-width:1180px"><thead><tr>
-        <th scope="col">Número</th><th scope="col">Assunto</th><th scope="col">Aberto em</th><th scope="col">Última ação</th>
+        <th scope="col">Número</th><th scope="col">Assunto</th><th scope="col">Aberto há</th><th scope="col">Parado há</th>
         <th scope="col">Cliente</th><th scope="col">Solicitante</th><th scope="col">Serviço</th><th scope="col">Responsável</th>
-        <th scope="col">Urgência</th><th scope="col">Status</th><th scope="col">Justificativa</th>
-      </tr></thead><tbody>` + d.chamados.map(c => `<tr>
+        <th scope="col">Status</th><th scope="col">Urgência</th>
+      </tr></thead><tbody>` + d.chamados.map(c => {
+        const pendente = ['novo', 'em_atendimento', 'aguardando'].includes(c.status);
+        return `<tr>
         <td>${c.id}</td>
         <td><a class="assunto" href="equipe-chamado.php?id=${c.id}">${esc(c.assunto)}</a></td>
-        <td class="suave">${dataHora(c.criado_em, true)}</td>
-        <td class="suave">${dataHora(c.ultima_acao_em || c.criado_em, true)}</td>
+        <td>${pendente ? chipIdade(c.dias_aberto) : ''}<div class="suave mini">${dataHora(c.criado_em)}</div></td>
+        <td class="suave">${pendente ? textoDias(c.dias_parado) : '—'}</td>
         <td>${esc(c.empresa)}</td><td>${esc(c.solicitante)}</td><td>${esc(c.servico || '')}</td>
         <td>${c.responsavel ? esc(c.responsavel) : '<a href="equipe-chamado.php?id=' + c.id + '"><strong>Atribuir</strong></a>'}</td>
-        <td>${c.urgencia ? `<span class="urg ${c.urgencia}">${URGENCIAS[c.urgencia]}</span>` : '<span class="suave">—</span>'}</td>
         <td>${chipStatus(c.status, c.status_rotulo)}</td>
-        <td class="suave">${esc(c.justificativa_rotulo)}</td>
-      </tr>`).join('') + '</tbody></table>';
+        <td>${c.urgencia ? `<span class="urg ${c.urgencia}">${URGENCIAS[c.urgencia]}</span>` : '<span class="suave">—</span>'}</td>
+      </tr>`; }).join('') + '</tbody></table>';
     const paginas = Math.ceil(d.total / d.por_pagina);
     document.getElementById('paginas').innerHTML = paginas > 1
       ? `<button class="btn sec" ${d.pagina <= 1 ? 'disabled' : ''} data-pag="${d.pagina - 1}">Anterior</button><button class="btn sec" ${d.pagina >= paginas ? 'disabled' : ''} data-pag="${d.pagina + 1}">Próxima</button>`
@@ -85,12 +98,14 @@ async function carregar() {
 }
 
 document.getElementById('filtros').addEventListener('submit', ev => { ev.preventDefault(); filtro.pagina = 1; carregar(); });
+document.getElementById('fOrdem').addEventListener('change', () => { filtro.pagina = 1; carregar(); });
 document.getElementById('escopos').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-escopo]');
   if (!b) return;
   filtro.escopo = b.dataset.escopo; filtro.pagina = 1; marcarEscopo(); carregar();
 });
 document.getElementById('tagHoje').addEventListener('click', () => { filtro.periodo = ''; filtro.pagina = 1; carregar(); });
+document.getElementById('tagIdade').addEventListener('click', () => { filtro.idade = ''; filtro.pagina = 1; carregar(); });
 document.getElementById('paginas').addEventListener('click', ev => {
   const p = ev.target.dataset?.pag;
   if (p) { filtro.pagina = Number(p); carregar(); }

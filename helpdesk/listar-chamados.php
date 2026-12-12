@@ -3,7 +3,9 @@
  * Lista de chamados (GET).
  * Cliente: aba = pendentes | aprovacao | encerrados | todos (só os que ele pode ver).
  * Equipe:  escopo = todos | meus | equipe | sem_responsavel; status = pendentes | <status> | todos;
- *          periodo = hoje (abertos hoje); empresa_id, responsavel_id, servico_id, busca; pagina (50 por página).
+ *          periodo = hoje (abertos hoje); idade = N (abertos há N dias ou mais);
+ *          ordem = recentes (última ação, padrão) | antigos (abertura) | parados (última ação mais velha);
+ *          empresa_id, responsavel_id, servico_id, busca; pagina (50 por página).
  */
 require_once __DIR__ . '/api.php';
 
@@ -40,6 +42,7 @@ if (!eh_equipe()) {
     elseif (isset(STATUS[$status])) { $where[] = 'c.status = ?'; $params[] = $status; }
 
     if (($_GET['periodo'] ?? '') === 'hoje') $where[] = 'DATE(c.criado_em) = CURDATE()';
+    if ($idade = get_int('idade')) { $where[] = 'c.criado_em <= NOW() - INTERVAL ? DAY'; $params[] = $idade; }
 
     foreach (['empresa_id' => 'c.empresa_id', 'responsavel_id' => 'c.responsavel_id', 'servico_id' => 'c.servico_id'] as $campo => $coluna) {
         if ($v = get_int($campo)) { $where[] = "$coluna = ?"; $params[] = $v; }
@@ -60,6 +63,11 @@ if ($busca !== '') {
     }
 }
 
+$ordem = [
+    'antigos' => 'c.criado_em, c.id',
+    'parados' => 'COALESCE(c.ultima_acao_em, c.criado_em), c.id',
+][$_GET['ordem'] ?? ''] ?? 'COALESCE(c.ultima_acao_em, c.criado_em) DESC, c.id DESC';
+
 $porPagina = 50;
 $pagina = max(1, get_int('pagina') ?? 1);
 $sqlWhere = $where ? 'WHERE ' . implode(' AND ', $where) : '';
@@ -71,6 +79,8 @@ try {
     $total = (int) $st->fetchColumn();
 
     $st = $db->prepare("SELECT c.id, c.assunto, c.criado_em, c.ultima_acao_em, c.status, c.justificativa, c.urgencia,
+                               DATEDIFF(CURDATE(), DATE(c.criado_em)) AS dias_aberto,
+                               DATEDIFF(CURDATE(), DATE(COALESCE(c.ultima_acao_em, c.criado_em))) AS dias_parado,
                                e.nome AS empresa, s.nome AS solicitante, sv.nome AS servico, ca.nome AS categoria,
                                r.nome AS responsavel, eq.nome AS equipe
                         FROM chamados c
@@ -81,7 +91,7 @@ try {
                         LEFT JOIN usuarios r ON r.id = c.responsavel_id
                         LEFT JOIN equipes eq ON eq.id = c.equipe_id
                         $sqlWhere
-                        ORDER BY COALESCE(c.ultima_acao_em, c.criado_em) DESC
+                        ORDER BY $ordem
                         LIMIT $porPagina OFFSET " . (($pagina - 1) * $porPagina));
     $st->execute($params);
     $linhas = $st->fetchAll();

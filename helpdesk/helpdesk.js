@@ -99,3 +99,15 @@ function avisoChamadoAberto(urlChamado) {
   document.querySelector(".wrap").prepend(div);
   history.replaceState(null, "", location.pathname);
 }
+
+/* Idade dos chamados (painel novo, 12/12/2026): até 7 dias normal, 8 a 29 atenção, 30 ou mais crítico. */
+const IDADE_ATENCAO = 8, IDADE_CRITICO = 30;
+function textoDias(d) {
+  d = Number(d) || 0;
+  return d === 0 ? 'hoje' : d === 1 ? '1 dia' : `${d} dias`;
+}
+function chipIdade(d) {
+  d = Number(d) || 0;
+  const cls = d >= IDADE_CRITICO ? 'critico' : d >= IDADE_ATENCAO ? 'atencao' : 'ok';
+  return `<span class="idade ${cls}">${textoDias(d)}</span>`;
+}

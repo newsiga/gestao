@@ -145,6 +145,22 @@ O **Enviar** da ação grava a classificação da lateral junto (`classificacao.
 
 **Informação comercial** (cobrar do cliente, contrato) só aparece e só é enviada ao administrador. Mudança de classificação **não vai para o histórico** (Felipe, 12/12/2026); o histórico guarda status, apontamentos, cobrança do cliente e, na fase 3, os disparos de e-mail.
 
+## Painel da equipe e tema (12/12/2026)
+
+O painel é centrado na **idade dos chamados**, para nenhum ticket ser esquecido com um consultor (pedido do Felipe). A urgência fica em segundo plano: a classificação dela nem sempre é confiável.
+
+- Contadores clicáveis: em aberto, abertos há 30+ dias, sem responsável, aguardando cliente, abertos hoje e resolvem sozinhos amanhã.
+- Chamados mais antigos (abas Meus e Todos): pendentes do mais antigo para o mais novo, com dias aberto e dias parado.
+- Abertos por serviço, com barras.
+- Carga por consultor: pendentes, quantos com 30+ dias e o mais antigo de cada um.
+- Faixas de idade: até 7 dias normal, 8 a 29 atenção, 30 ou mais crítico (`IDADE_ATENCAO` e `IDADE_CRITICO` em `helpdesk.js`; 30 dias também em `painel-dados.php`).
+- Saiu o card "Tickets da minha equipe" e o atalho "Minha equipe" da lista: na Newsiga cada consultor atende várias áreas.
+- Lista de tickets: ordem por última ação, mais antigos ou parados há mais tempo; filtro `idade=N`; colunas "Aberto há" e "Parado há".
+
+Tema: cores do site (`site/institucional/assets/site.css`): verde-tinta `#0C2A23` no topo, verde floresta `#123D32` nos botões, verde médio `#3F8C63` nas barras, verde-limão `#B9F545` só sobre fundo escuro, fundo `#F3F4EF`. Os chips de status mantêm cores próprias.
+
+**Voltar à versão anterior** (painel e cores antigos): `git checkout helpdesk-antes-painel-novo -- helpdesk/equipe-painel.php helpdesk/painel-dados.php helpdesk/helpdesk.css helpdesk/equipe-tickets.php helpdesk/listar-chamados.php helpdesk/helpdesk.js helpdesk/layout.php helpdesk/login.php`, commit e deploy.
+
 ## Apontamento de horas (fase 2)
 
 Base da fatura (CRM) e do pagamento dos consultores, por isso as regras são rígidas:

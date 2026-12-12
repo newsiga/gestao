@@ -55,7 +55,7 @@ if (esta_logado()) {
 </head>
 <body class="login-body">
   <form class="login-box" method="POST">
-    <div class="logo">NEWSiga Suporte</div>
+    <div class="logo">newsiga<span>Suporte</span></div>
     <div class="suave">Acesse para abrir e acompanhar seus chamados.</div>
     <?php if ($erro): ?><div class="aviso erro"><?= htmlspecialchars($erro) ?></div><?php endif; ?>
     <label class="campo">E-mail<input type="email" name="email" value="<?= htmlspecialchars($email) ?>" required autofocus autocomplete="username"></label>
