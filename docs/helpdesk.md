@@ -135,6 +135,10 @@ Prazos: a definir com a equipe.
 
 O texto das ações é gravado como HTML gerado pelo sistema (texto escapado, quebras em `<br>`). Na migração, o HTML vindo do Movidesk precisa ser higienizado antes de gravar.
 
+## Classificação obrigatória
+
+A equipe só registra ação, apontamento ou muda o status de um chamado com **serviço, categoria, urgência, equipe e responsável** preenchidos (decisão do Felipe, 12/12/2026). A exceção é Cancelar, para descartar chamado aberto por engano. A regra vale no servidor (`exigir_classificado()` em `comum.php`) e na tela, que destaca os campos que faltam e trava o Enviar. A resposta do cliente não depende disso.
+
 ## Apontamento de horas (fase 2)
 
 Base da fatura (CRM) e do pagamento dos consultores, por isso as regras são rígidas:
