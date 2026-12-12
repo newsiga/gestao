@@ -407,3 +407,15 @@ button.link.perigo { color: var(--erro); }
 .dlg-rodape { padding: 12px 20px 16px; display: flex; justify-content: flex-end; border-top: 1px solid var(--linha); }
 .aviso-cliente h3 { margin: 0; font-size: 16px; }
 .aviso-cliente.novo { border-left-color: #B9F545; }
+
+/* Painel: segunda linha em duas colunas; ranking compacto na coluna da direita */
+.painel-duas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .painel-duas { grid-template-columns: minmax(0, 1fr); } }
+.ranking { font-size: 14px; }
+.ranking th, .ranking td { padding-left: 6px; padding-right: 6px; }
+.ranking abbr { text-decoration: none; cursor: help; }
+.ranking .rk-nome { gap: 8px; }
+.ranking .rk-nome span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; display: inline-block; }
+.ranking .avatar { width: 28px; height: 28px; font-size: 11px; }
+.rk-pos { font-weight: 700; color: var(--suave); }
+.rk-pos.top { color: #1F5C3F; }

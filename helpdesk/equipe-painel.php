@@ -40,23 +40,20 @@ topo('Painel', 'painel');
       <div class="bloco-cab"><h2>Abertos por serviço</h2></div>
       <div class="barras" id="servicos"></div>
     </section>
-    <section class="cartao painel-bloco"><div class="bloco-cab"><h2>Acessos dos clientes</h2><a class="bloco-link" href="equipe-acessos.php">Abrir →</a></div>
-      <input type="search" id="buscaAcesso" class="busca-mini" placeholder="Buscar cliente…" aria-label="Buscar cliente nos acessos">
-      <ul class="lista-acessos" id="acessos"></ul></section>
+    <section class="cartao painel-bloco">
+      <div class="bloco-cab"><h2>Ranking da equipe</h2></div>
+      <p class="suave bloco-sub">Quem mais resolveu chamados no mês. Atrasados: Novo ou Em atendimento abertos há 15 dias ou mais.</p>
+      <div id="carga"></div>
+    </section>
   </div>
 </div>
 
-<div class="painel-grade">
-  <section class="cartao painel-bloco">
-    <div class="bloco-cab"><h2>Ranking da equipe</h2></div>
-    <p class="suave bloco-sub">Ordenado pelos pendentes. "Atrasados" são Novo ou Em atendimento abertos há 15 dias ou mais; "Resolvidos" contam o mês atual.</p>
-    <div id="carga"></div>
-  </section>
-
-  <div class="painel-coluna">
-    <section class="cartao painel-bloco"><div class="bloco-cab"><h2>E-mails para revisão</h2></div>
-      <div id="emails"></div><div class="suave mini">Disponível na fase 3 (e-mail).</div></section>
-  </div>
+<div class="painel-duas">
+  <section class="cartao painel-bloco"><div class="bloco-cab"><h2>Acessos dos clientes</h2><a class="bloco-link" href="equipe-acessos.php">Abrir →</a></div>
+    <input type="search" id="buscaAcesso" class="busca-mini" placeholder="Buscar cliente…" aria-label="Buscar cliente nos acessos">
+    <ul class="lista-acessos" id="acessos"></ul></section>
+  <section class="cartao painel-bloco"><div class="bloco-cab"><h2>E-mails para revisão</h2></div>
+    <div id="emails"></div><div class="suave mini">Disponível na fase 3 (e-mail).</div></section>
 </div>
 
 <script>
@@ -112,16 +109,18 @@ function render() {
   }).join('') : '<div class="vazio">Nenhum chamado pendente.</div>';
 
   // Ranking da equipe (Felipe, 12/12/2026): pendentes, novo, em atendimento, atrasados e resolvidos no mês
+  // Coluna estreita: cabeçalhos curtos, com o nome completo no title
+  const cab = (curto, longo) => `<th scope="col" title="${longo}"><abbr title="${longo}">${curto}</abbr></th>`;
   document.getElementById('carga').innerHTML = `<table class="t ranking">
-      <thead><tr><th scope="col">#</th><th scope="col">Consultor</th><th scope="col">Pendentes</th><th scope="col">Novo</th><th scope="col">Em atendimento</th><th scope="col">Atrasados</th><th scope="col">Resolvidos no mês</th></tr></thead>
+      <thead><tr><th scope="col">#</th><th scope="col">Consultor</th>${cab('Resolv.', 'Resolvidos no mês')}${cab('Pend.', 'Pendentes')}${cab('Novo', 'Novo')}${cab('Atend.', 'Em atendimento')}${cab('Atras.', 'Atrasados (15+ dias)')}</tr></thead>
       <tbody>${painel.carga.map((c, i) => `<tr>
-        <td class="suave">${i + 1}º</td>
-        <td><a class="rk-nome" href="equipe-tickets.php?responsavel_id=${c.id}"><span class="avatar" aria-hidden="true">${esc(iniciais(c.nome))}</span>${esc(c.nome)}</a></td>
+        <td class="rk-pos${i < 3 && Number(c.resolvidos_mes) ? ' top' : ''}">${i + 1}º</td>
+        <td><a class="rk-nome" href="equipe-tickets.php?responsavel_id=${c.id}"><span class="avatar" aria-hidden="true">${esc(iniciais(c.nome))}</span><span>${esc(c.nome)}</span></a></td>
+        <td>${Number(c.resolvidos_mes) ? `<strong class="txt-ok">${c.resolvidos_mes}</strong>` : '<span class="suave">0</span>'}</td>
         <td><strong>${c.pendentes}</strong></td>
         <td>${Number(c.novos) || '<span class="suave">0</span>'}</td>
         <td>${Number(c.em_atendimento) || '<span class="suave">0</span>'}</td>
-        <td>${Number(c.antigos) ? `<span class="alerta-idade">${c.antigos} atrasado${c.antigos > 1 ? 's' : ''}</span>` : '<span class="suave">—</span>'}</td>
-        <td>${Number(c.resolvidos_mes) ? `<strong class="txt-ok">${c.resolvidos_mes}</strong>` : '<span class="suave">0</span>'}</td>
+        <td>${Number(c.antigos) ? `<span class="alerta-idade">${c.antigos}</span>` : '<span class="suave">—</span>'}</td>
       </tr>`).join('')}</tbody></table>`;
 
   desenharAcessosPainel();

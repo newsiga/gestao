@@ -79,7 +79,7 @@ try {
                                         WHERE c.status IN ('novo','em_atendimento','aguardando')
                                         GROUP BY c.servico_id, s.nome ORDER BY n DESC, nome")->fetchAll();
 
-        // Carga por consultor ativo (inclusive quem está sem nada), de quem tem mais chamados para quem tem menos (Felipe, 12/12/2026)
+        // Ranking da equipe: consultores ativos (inclusive sem chamados), por resolvidos no mês (Felipe, 12/12/2026)
         $st = $db->prepare("SELECT u.id, u.nome,
                                    COUNT(c.id) AS pendentes,
                                    COALESCE(SUM(c.status = 'novo'), 0) AS novos,
@@ -93,7 +93,7 @@ try {
                             WHERE u.tipo IN ('consultor','admin') AND u.status = 'ativo'
                             GROUP BY u.id, u.nome
                             -- MySQL da Hostgator não aceita apelido de agregação dentro de expressão no ORDER BY
-                            ORDER BY COUNT(c.id) DESC, MIN(c.criado_em), u.nome");
+                            ORDER BY resolvidos_mes DESC, COUNT(c.id), u.nome");
         $st->execute([$diasCritico]);
         $r['carga'] = $st->fetchAll();
 
