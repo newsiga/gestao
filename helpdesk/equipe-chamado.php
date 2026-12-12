@@ -14,8 +14,7 @@ const ehAdmin = <?= eh_admin() ? 'true' : 'false' ?>;
 const euId = <?= (int) usuario()['id'] ?>;
 let dados = null, op = null;
 let interna = false;
-let apontar = false;        // bloco de apontamento aberto no campo de resposta
-let formApAberto = null;    // id da ação com o formulário de apontamento aberto, ou 'avulso'
+let formApAberto = null;    // id da ação com o formulário de mais um apontamento aberto
 const ver = { publicas: true, internas: true, historico: false };
 
 /* ---------- Apontamento de horas ---------- */
@@ -29,7 +28,7 @@ function duracao(ini, fim) {
   return (h2 * 60 + m2) - (h1 * 60 + m1);
 }
 
-function camposAp(pref) {
+function camposAp(pref, inicio = '') {
   if (!op.tipos_hora.length) {
     return `<div class="aviso erro">Nenhum tipo de hora cadastrado. ${ehAdmin ? 'Cadastre em <a href="admin-cadastros.php">Cadastros › Tipos de hora</a>.' : 'Peça ao administrador para cadastrar.'}</div>`;
   }
@@ -37,8 +36,8 @@ function camposAp(pref) {
   const padrao = op.tipos_hora.some(t => String(t.id) === ultimo) ? ultimo : (op.tipos_hora.length === 1 ? op.tipos_hora[0].id : '');
   return `<div class="ap-campos">
     <label>Data<input type="date" name="${pref}data" value="${hojeIso()}" max="${hojeIso()}" required></label>
-    <label>Início<input type="time" name="${pref}inicio" required></label>
-    <label>Fim<input type="time" name="${pref}fim" value="${agoraHm()}" required></label>
+    <label>Início<input type="time" name="${pref}inicio" value="${inicio}" required></label>
+    <label>Fim<input type="time" name="${pref}fim" required></label>
     <label class="ap-tipo">Tipo de hora<select name="${pref}tipo_hora_id" required>${opcoes(op.tipos_hora, padrao, 'Escolha')}</select></label>
     <output class="ap-dur" aria-live="polite"></output>
   </div>`;
@@ -57,7 +56,7 @@ function htmlListaAp(lista) {
 
 function htmlFormAp(acaoId) {
   return `<form class="ap-form" data-acao="${acaoId}">
-    <div class="ap-form-tit">Novo apontamento${acaoId === 'avulso' ? ' (sem ação)' : ''}</div>
+    <div class="ap-form-tit">Mais um apontamento nesta ação</div>
     ${camposAp('')}
     ${op.tipos_hora.length ? `<div class="ap-form-bot"><button type="button" class="btn sec" data-ap-cancelar>Cancelar</button><button type="submit" class="btn">Salvar apontamento</button></div>` : ''}
   </form>`;
@@ -106,6 +105,38 @@ function htmlAcao(a, n) {
 /* Classificação obrigatória antes de qualquer ação da equipe (decisão do Felipe, 12/12/2026) */
 const CAMPOS_CLASS = { servico_id: 'Serviço', categoria_id: 'Categoria', urgencia: 'Urgência', equipe_id: 'Equipe', responsavel_id: 'Responsável' };
 function faltaClassificar(c) { return Object.keys(CAMPOS_CLASS).filter(k => !c[k]); }
+
+/* Hora em que o consultor abriu o ticket: vira o início sugerido do apontamento (Felipe, 12/12/2026). */
+let inicioAtendimento = agoraHm();
+
+/* Valores atuais da lateral (mesmo sem salvar), para irem junto com o Enviar. */
+function camposClassificacao() {
+  const form = document.getElementById('formClass');
+  if (!form) return {};
+  const f = new FormData(form);
+  const r = {};
+  Object.keys(CAMPOS_CLASS).forEach(k => { r[k] = f.get(k) || ''; });
+  if (ehAdmin) r.cobrar_cliente = f.get('cobrar_cliente') ? 1 : 0;
+  return r;
+}
+
+/* Destaca na lateral os campos de classificação vazios. */
+function marcarFaltando(falta) {
+  const form = document.getElementById('formClass');
+  if (!form) return;
+  Object.keys(CAMPOS_CLASS).forEach(k => form.elements[k]?.closest('.campo')?.classList.toggle('falta', falta.includes(k)));
+}
+
+/* Depois de redesenhar a tela, devolve à lateral o que o consultor já tinha escolhido sem salvar. */
+function restaurarClassificacao(antes) {
+  if (!antes) return;
+  const form = document.getElementById('formClass');
+  ['servico_id', 'categoria_id', 'urgencia', 'equipe_id'].forEach(k => { if (form.elements[k]) form.elements[k].value = antes[k]; });
+  const resp = form.elements['responsavel_id'];
+  resp.innerHTML = opcoes(consultoresDaEquipe(antes.equipe_id), antes.responsavel_id, 'Não atribuído');
+  if (ehAdmin && form.elements['cobrar_cliente']) form.elements['cobrar_cliente'].checked = !!antes.cobrar_cliente;
+  marcarFaltando(Object.keys(CAMPOS_CLASS).filter(k => !form.elements[k]?.value));
+}
 
 /* Mensagem de erro dentro do próprio formulário, perto de onde a pessoa está mexendo. */
 function erroNoForm(form, texto) {
@@ -166,6 +197,7 @@ function render() {
   const avulsos = (dados.apontamentos || []).filter(ap => !ap.acao_id);
   const rascunho = document.getElementById('txtAcao')?.value || '';
   const apAntes = [...document.querySelectorAll("#apCampos [name]")].map(e => [e.name, e.value]);
+  const classAntes = document.getElementById('formClass') ? camposClassificacao() : null;
   const fechado = c.status === 'fechado';
   const falta = faltaClassificar(c);
   const bloqueado = falta.length > 0;
@@ -198,7 +230,7 @@ function render() {
             </div>
           </div>
           ${dados.copias.length ? `<div class="tk-bloco"><div class="tk-rot">Em cópia</div><div class="tk-copias">${dados.copias.map(esc).join('<br>')}</div></div>` : ''}
-          ${bloqueado ? `<div class="tk-alerta" role="status"><strong>Ticket não classificado.</strong> Preencha os campos em destaque e salve para poder agir no ticket.</div>` : ''}
+          ${bloqueado ? `<div class="tk-alerta" role="status"><strong>Ticket não classificado.</strong> Preencha os campos em destaque: eles são salvos junto com a primeira ação.</div>` : ''}
           <label class="campo${cls('servico_id')}">Serviço<select name="servico_id">${opcoes(op.servicos, c.servico_id, '—')}</select></label>
           <div class="tk-par">
             <label class="campo${cls('categoria_id')}">Categoria<select name="categoria_id">${opcoes(op.categorias, c.categoria_id, '—')}</select></label>
@@ -218,9 +250,7 @@ function render() {
           ${porConsultor.length ? `<ul class="tk-porcons">${porConsultor.map(([nome, m]) => `<li><span>${esc(nome)}</span><strong>${fmtMin(m)}</strong></li>`).join('')}
              <li class="total"><span>Total${Number(c.cobrar_cliente) ? '' : ' (fora da fatura)'}</span><strong>${fmtMin(totalMin)}</strong></li></ul>`
              : '<div class="suave">Nenhuma hora apontada.</div>'}
-          ${avulsos.length ? `<div class="tk-rot" style="margin-top:12px">Sem ação vinculada</div>${htmlListaAp(avulsos)}` : ''}
-          ${formApAberto === 'avulso' ? htmlFormAp('avulso')
-            : c.status !== 'cancelado' ? `<button type="button" class="btn sec tk-ap-avulso" data-ap-acao="avulso" ${bloqueado ? 'disabled title="Classifique o ticket primeiro"' : ''}>⏱ Apontar horas sem ação</button>` : ''}
+          ${avulsos.length ? `<div class="tk-rot" style="margin-top:12px">Sem ação vinculada (testes antigos)</div>${htmlListaAp(avulsos)}` : ''}
         </div>
         <div class="cartao"><dl class="tk-fatos">
           <div><dt>Aberto em</dt><dd>${dataHora(c.criado_em)}</dd></div>
@@ -241,12 +271,11 @@ function render() {
             <button type="button" role="tab" data-tipo="interna" aria-selected="${interna}" class="${interna ? 'ativa' : ''}">Interna</button>
             <span class="suave tk-dica">${interna ? 'Só a equipe vê. O cliente não recebe nada.' : 'O cliente vê no portal e recebe por e-mail.'}</span>
           </div>
-          ${bloqueado ? `<div class="tk-bloqueio" role="status">Para registrar ações, classifique o ticket. Falta preencher: <strong>${esc(nomesFalta)}</strong>. Use a lateral e clique em <em>Salvar classificação</em>.</div>` : ''}
+          ${bloqueado ? `<div class="tk-bloqueio" role="status">Ticket ainda não classificado. Preencha na lateral <strong>${esc(nomesFalta)}</strong>: a classificação é salva junto com esta ação.</div>` : ''}
           <label class="sr" for="txtAcao">Texto da ação</label>
           <textarea id="txtAcao" name="texto" rows="5" required placeholder="${interna ? 'Anotação interna…' : 'Escreva a resposta ao cliente…'}">${esc(rascunho)}</textarea>
           <div class="tk-apontar">
-            <label class="check"><input type="checkbox" id="chkApontar" ${apontar ? 'checked' : ''} ${bloqueado ? 'disabled' : ''}> <span>Apontar horas nesta ação</span></label>
-            <fieldset id="apCampos" class="${apontar ? '' : 'oculto'}" ${apontar ? '' : 'disabled'}><legend class="sr">Apontamento</legend>${camposAp('ap_')}</fieldset>
+            <fieldset id="apCampos"><legend class="tk-rot">Horas desta ação</legend>${camposAp('ap_', inicioAtendimento)}</fieldset>
           </div>
           <div class="tk-rodape">
             <label class="tk-anexar"><input type="file" id="arquivos" multiple aria-label="Anexar arquivos"><span aria-hidden="true">📎</span> <span id="nArquivos">Anexar arquivos</span></label>
@@ -258,7 +287,7 @@ function render() {
                   ${interna ? '' : '<option value="aguardando">Aguardando » Retorno do cliente</option><option value="resolvido">Resolvido</option>'}
                 </select>
               </label>
-              <button type="submit" class="btn" ${bloqueado ? 'disabled title="Classifique o ticket primeiro"' : ''}>Enviar</button>
+              <button type="submit" class="btn">Enviar</button>
             </div>
           </div>
         </form>` : `<div class="cartao suave">Ticket ${esc(c.status_rotulo.toLowerCase())}: não recebe novas ações.</div>`}
@@ -276,6 +305,7 @@ function render() {
   const fsAp = document.getElementById("apCampos");
   if (fsAp) { apAntes.forEach(([n, v]) => { const el = fsAp.querySelector(`[name="${n}"]`); if (el) el.value = v; }); atualizarDuracao(fsAp); }
   raiz.querySelectorAll(".ap-form").forEach(atualizarDuracao);
+  restaurarClassificacao(classAntes);
 }
 
 async function carregar() {
@@ -295,7 +325,7 @@ raiz.addEventListener('click', ev => {
   if (t.dataset.tipo) { interna = t.dataset.tipo === 'interna'; render(); return; }
   const abrirAp = t.closest('[data-ap-acao]');
   if (abrirAp) {
-    const alvo = abrirAp.dataset.apAcao === 'avulso' ? 'avulso' : Number(abrirAp.dataset.apAcao);
+    const alvo = Number(abrirAp.dataset.apAcao);
     formApAberto = formApAberto === alvo ? null : alvo;
     render();
     raiz.querySelector('.ap-form input[name="inicio"]')?.focus();
@@ -331,12 +361,6 @@ raiz.addEventListener('change', async ev => {
   } else if (t.dataset.ver) {
     ver[t.dataset.ver] = t.checked;
     document.querySelector('.tl').innerHTML = linhaDoTempo();
-  } else if (t.id === 'chkApontar') {
-    apontar = t.checked;
-    const fs = document.getElementById('apCampos');
-    fs.disabled = !apontar;
-    fs.classList.toggle('oculto', !apontar);
-    if (apontar) { atualizarDuracao(fs); fs.querySelector('input[name="ap_inicio"]')?.focus(); }
   } else if (t.name && /tipo_hora_id$/.test(t.name) && t.value) {
     localStorage.setItem('hd_tipo_hora', t.value);
   } else if (t.id === 'arquivos') {
@@ -367,31 +391,30 @@ raiz.addEventListener('submit', async ev => {
   form.querySelector(':scope > .form-erro')?.remove();
   try {
     if (form.id === 'formAcao') {
-      const campos = {
+      // A classificação da lateral vai junto com o Enviar (Felipe, 12/12/2026)
+      const classif = camposClassificacao();
+      const falta = Object.keys(CAMPOS_CLASS).filter(k => !classif[k]);
+      marcarFaltando(falta);
+      if (falta.length) throw new Error('Antes de enviar, classifique o ticket na lateral. Falta preencher: ' + falta.map(k => CAMPOS_CLASS[k]).join(', ') + '.');
+      const f = new FormData(form);
+      await postar('salvar-acao.php', {
+        ...classif,
         chamado_id: id, texto: form.texto.value, publica: interna ? 0 : 1,
         novo_status: form.novo_status.value, arquivos: [...document.getElementById('arquivos').files],
-      };
-      if (apontar) {
-        const f = new FormData(form);
-        Object.assign(campos, { apontar: 1, ap_data: f.get('ap_data'), ap_inicio: f.get('ap_inicio'), ap_fim: f.get('ap_fim'), ap_tipo_hora_id: f.get('ap_tipo_hora_id') });
-      }
-      await postar('salvar-acao.php', campos);
+        ap_data: f.get('ap_data'), ap_inicio: f.get('ap_inicio'), ap_fim: f.get('ap_fim'), ap_tipo_hora_id: f.get('ap_tipo_hora_id'),
+      });
       form.texto.value = '';
-      apontar = false;
-      document.getElementById('apCampos')?.remove();   // o próximo apontamento começa com data e hora novas
+      inicioAtendimento = agoraHm();                  // a próxima ação começa agora
+      document.getElementById('apCampos')?.remove();   // e com os campos de hora limpos
     } else if (form.classList.contains('ap-form')) {
       const f = new FormData(form);
       await postar('salvar-apontamento.php', {
-        chamado_id: id, acao_id: form.dataset.acao === 'avulso' ? '' : form.dataset.acao,
+        chamado_id: id, acao_id: form.dataset.acao,
         data: f.get('data'), inicio: f.get('inicio'), fim: f.get('fim'), tipo_hora_id: f.get('tipo_hora_id'),
       });
       formApAberto = null;
     } else if (form.id === 'formClass') {
-      const f = new FormData(form);
-      const campos = { chamado_id: id, servico_id: f.get('servico_id'), categoria_id: f.get('categoria_id'), urgencia: f.get('urgencia'),
-                       equipe_id: f.get('equipe_id'), responsavel_id: f.get('responsavel_id') };
-      if (ehAdmin) campos.cobrar_cliente = f.get('cobrar_cliente') ? 1 : 0;
-      await postar('atualizar-chamado.php', campos);
+      await postar('atualizar-chamado.php', { chamado_id: id, ...camposClassificacao() });
     }
     msg.classList.add('oculto');
     await carregar();

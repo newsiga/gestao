@@ -32,6 +32,7 @@ topo('Chamados', 'painel');
 </section>
 
 <script>
+avisoChamadoAberto('cliente-chamado.php');
 let aba = 'pendentes';
 
 async function carregarPainel() {

@@ -64,7 +64,7 @@ document.getElementById('form').addEventListener('submit', async ev => {
   btn.disabled = true;
   try {
     const r = await postar('salvar-chamado.php', dados);
-    location.href = (ehEquipe ? 'equipe-chamado.php' : 'cliente-chamado.php') + '?id=' + r.id + '&novo=1';
+    location.href = (ehEquipe ? 'equipe-tickets.php' : 'cliente-painel.php') + '?aberto=' + r.id;
   } catch (e) {
     alerta(document.getElementById('msg'), e.message);
     window.scrollTo(0, 0);

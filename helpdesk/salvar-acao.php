@@ -1,16 +1,22 @@
 <?php
 /**
- * Nova ação num chamado. POST multipart: chamado_id, texto, arquivos[];
- * equipe também: publica (1/0) e novo_status (vazio = mantém; em_atendimento,
- * aguardando ou resolvido). A ação da equipe NÃO muda o status sozinha: quem
- * decide é o consultor (decisão do Felipe, 11/12/2026).
- * Equipe, opcional: apontar = 1 com ap_data, ap_inicio, ap_fim e ap_tipo_hora_id
- * (apontamento de horas do próprio consultor, gravado junto com a ação).
+ * Nova ação num chamado. POST multipart: chamado_id, texto, arquivos[].
+ *
+ * Equipe, além disso:
+ * - publica (1/0) e novo_status (vazio = mantém; em_atendimento, aguardando ou
+ *   resolvido). A ação NÃO muda o status sozinha: quem decide é o consultor
+ *   (decisão do Felipe, 11/12/2026).
+ * - Campos de classificação (servico_id, categoria_id, urgencia, equipe_id,
+ *   responsavel_id, cobrar_cliente): gravados junto com a ação. O chamado precisa
+ *   ficar classificado, senão nada é gravado (Felipe, 12/12/2026).
+ * - Apontamento obrigatório: ap_data, ap_inicio, ap_fim, ap_tipo_hora_id. Toda ação
+ *   da equipe tem horas (Felipe, 12/12/2026).
  * Regras de status: docs/helpdesk.md, seção "Regras de status".
  */
 require_once __DIR__ . '/api.php';
 require_once __DIR__ . '/anexos.php';
 require_once __DIR__ . '/apontamentos.php';
+require_once __DIR__ . '/classificacao.php';
 exigir_post();
 
 $u = usuario();
@@ -26,7 +32,6 @@ if ($novoStatus && $novoStatus !== 'em_atendimento' && !$publica) {
 $texto = post_texto('texto');
 $encerrado = in_array($chamado['status'], ['fechado', 'cancelado'], true);
 
-if ($equipe) exigir_classificado($chamado);
 if (!$texto) responder(['erro' => 'Escreva o texto da ação.'], 422);
 if ($encerrado && $publica) {
     responder(['erro' => $equipe ? 'Chamado encerrado: só é possível registrar ação interna.' : 'Este chamado já foi encerrado. Abra um novo chamado.'], 422);
@@ -35,7 +40,7 @@ if ($encerrado && $publica) {
 $apontamento = null;
 try {
     $arquivos = validar_uploads();
-    if ($equipe && post_bool('apontar')) $apontamento = ler_apontamento('ap_');
+    if ($equipe) $apontamento = ler_apontamento('ap_');
 } catch (InvalidArgumentException $e) {
     responder(['erro' => $e->getMessage()], 422);
 }
@@ -43,6 +48,12 @@ try {
 try {
     $db = getDb();
     $db->beginTransaction();
+
+    if ($equipe) {
+        // Classificação vai junto com o Enviar; sem ela completa, nada é gravado
+        $chamado = aplicar_classificacao($db, $chamado, $u);
+        exigir_classificado($chamado);
+    }
 
     $db->prepare('INSERT INTO chamado_acoes (chamado_id, autor_id, publica, texto_html, origem) VALUES (?,?,?,?,?)')
        ->execute([$chamado['id'], $u['id'], $publica, texto_para_html($texto), $equipe ? 'equipe' : 'portal']);

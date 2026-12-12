@@ -87,3 +87,15 @@ function alerta(el, msg, tipo = 'erro') {
   el.textContent = msg;
   el.classList.remove('oculto');
 }
+
+/* Aviso "chamado registrado" nas listas, depois de abrir um chamado (?aberto=N). */
+function avisoChamadoAberto(urlChamado) {
+  const n = Number(parametroUrl("aberto"));
+  if (!n) return;
+  const div = document.createElement("div");
+  div.className = "aviso verde";
+  div.setAttribute("role", "status");
+  div.innerHTML = `<strong>Chamado #${n} registrado.</strong> <a href="${urlChamado}?id=${n}">Abrir o chamado</a>`;
+  document.querySelector(".wrap").prepend(div);
+  history.replaceState(null, "", location.pathname);
+}

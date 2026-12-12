@@ -1,8 +1,9 @@
 <?php
 /**
- * Inclui um apontamento de horas num chamado (POST, equipe): chamado_id,
- * acao_id (opcional: liga o apontamento a uma ação do chamado), data, inicio,
- * fim, tipo_hora_id. O consultor é sempre quem está logado.
+ * Inclui mais um apontamento de horas numa ação da equipe (POST, equipe): chamado_id,
+ * acao_id (obrigatório), data, inicio, fim, tipo_hora_id. O consultor é sempre quem
+ * está logado. Não existe apontamento sem ação: o cliente pode pedir o extrato do
+ * ticket e cada hora precisa ter a ação que a justifica (Felipe, 12/12/2026).
  * Regras em apontamentos.php.
  */
 $PERFIL_API = 'equipe';
@@ -18,11 +19,11 @@ exigir_classificado($chamado);
 
 $db = getDb();
 $acaoId = post_int('acao_id');
-if ($acaoId) {
-    $st = $db->prepare('SELECT 1 FROM chamado_acoes WHERE id = ? AND chamado_id = ?');
-    $st->execute([$acaoId, $chamado['id']]);
-    if (!$st->fetchColumn()) responder(['erro' => 'Ação não encontrada neste chamado.'], 422);
-}
+if (!$acaoId) responder(['erro' => 'Todo apontamento precisa estar ligado a uma ação.'], 422);
+$st = $db->prepare("SELECT 1 FROM chamado_acoes a JOIN usuarios u ON u.id = a.autor_id
+                    WHERE a.id = ? AND a.chamado_id = ? AND u.tipo IN ('consultor','admin')");
+$st->execute([$acaoId, $chamado['id']]);
+if (!$st->fetchColumn()) responder(['erro' => 'Ação da equipe não encontrada neste chamado.'], 422);
 
 try {
     $ap = ler_apontamento();

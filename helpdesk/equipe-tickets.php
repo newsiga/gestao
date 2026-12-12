@@ -32,6 +32,7 @@ topo('Tickets', 'tickets');
 <div id="paginas" style="display:flex;gap:8px;justify-content:flex-end"></div>
 
 <script>
+avisoChamadoAberto('equipe-chamado.php');
 const filtro = { escopo: parametroUrl('escopo') || 'todos', status: parametroUrl('status') || 'pendentes', periodo: parametroUrl('periodo') || '', pagina: 1 };
 
 async function iniciar() {

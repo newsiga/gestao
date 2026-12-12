@@ -137,7 +137,9 @@ O texto das ações é gravado como HTML gerado pelo sistema (texto escapado, qu
 
 ## Classificação obrigatória
 
-A equipe só registra ação, apontamento ou muda o status de um chamado com **serviço, categoria, urgência, equipe e responsável** preenchidos (decisão do Felipe, 12/12/2026). A exceção é Cancelar, para descartar chamado aberto por engano. A regra vale no servidor (`exigir_classificado()` em `comum.php`) e na tela, que destaca os campos que faltam e trava o Enviar. A resposta do cliente não depende disso.
+A equipe só registra ação, apontamento ou muda o status de um chamado com **serviço, categoria, urgência, equipe e responsável** preenchidos (decisão do Felipe, 12/12/2026). A exceção é Cancelar, para descartar chamado aberto por engano. A regra vale no servidor (`exigir_classificado()` em `comum.php`). A resposta do cliente não depende disso.
+
+O **Enviar** da ação grava a classificação da lateral junto (`classificacao.php`), para o consultor não precisar classificar e salvar antes de responder. O botão Salvar classificação continua para reclassificar sem escrever. Mudança de classificação **não vai para o histórico** (Felipe, 12/12/2026); o histórico guarda status, apontamentos, cobrança do cliente e, na fase 3, os disparos de e-mail.
 
 ## Apontamento de horas (fase 2)
 
@@ -146,7 +148,9 @@ Base da fatura (CRM) e do pagamento dos consultores, por isso as regras são rí
 - Cada apontamento tem data, início, fim e tipo de hora. A duração é calculada (fim − início). Passou da meia-noite: dois apontamentos.
 - A data não pode ser futura.
 - O consultor não pode ter dois apontamentos que se sobrepõem, em nenhum chamado. O sistema recusa e diz em qual chamado está o outro.
-- O apontamento é sempre de quem está logado. Ele pode ser feito junto com a ação ("Apontar horas nesta ação"), depois pelo relógio de qualquer ação da equipe, ou sem ação, pela lateral.
+- **Toda ação da equipe tem apontamento** (Felipe, 12/12/2026): os campos de hora fazem parte da resposta e são obrigatórios. O início vem preenchido com a hora em que o consultor abriu o ticket (ou a do último envio); o fim fica em branco para ele preencher ao terminar.
+- **Não existe apontamento sem ação:** o cliente pode pedir o extrato do ticket, e cada hora precisa da ação que a justifica. Para mais de um período na mesma ação, use o relógio da ação.
+- O apontamento é sempre de quem está logado.
 - O consultor exclui só os próprios apontamentos; o admin exclui qualquer um. Não há edição: exclui e lança de novo.
 - Inclusão e exclusão vão para o histórico do chamado (campo `apontamento`), visível só para a equipe.
 - O nome do tipo de hora precisa ser igual ao do Movidesk (`workTypeName`), porque o CRM usa esse nome na franquia e na taxa por tipo de hora.
