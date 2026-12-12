@@ -114,10 +114,11 @@ let inicioAtendimento = agoraHm();
 function camposClassificacao() {
   const form = document.getElementById('formClass');
   if (!form) return {};
-  const f = new FormData(form);
+  // Lê direto dos campos: FormData ignora campo desabilitado (ticket resolvido), e isso
+  // apagava a classificação da tela ao reabrir.
   const r = {};
-  Object.keys(CAMPOS_CLASS).forEach(k => { r[k] = f.get(k) || ''; });
-  if (ehAdmin) r.cobrar_cliente = f.get('cobrar_cliente') ? 1 : 0;
+  Object.keys(CAMPOS_CLASS).forEach(k => { r[k] = form.elements[k]?.value || ''; });
+  if (ehAdmin && form.elements['cobrar_cliente']) r.cobrar_cliente = form.elements['cobrar_cliente'].checked ? 1 : 0;
   return r;
 }
 
@@ -230,7 +231,8 @@ function render() {
   const avulsos = (dados.apontamentos || []).filter(ap => !ap.acao_id);
   const rascunho = document.getElementById('txtAcao')?.value || '';
   const apAntes = [...document.querySelectorAll("#apCampos [name]")].map(e => [e.name, e.value]);
-  const classAntes = document.getElementById('formClass') ? camposClassificacao() : null;
+  const fsClass = document.querySelector('#formClass .tk-campos');
+  const classAntes = fsClass && !fsClass.disabled && dados.editavel ? camposClassificacao() : null;
   const fechado = c.status === 'fechado';
   const editavel = !!dados.editavel;   // só Novo, Em atendimento e Aguardando (Felipe, 12/12/2026)
   const falta = faltaClassificar(c);
@@ -425,6 +427,16 @@ raiz.addEventListener('change', async ev => {
     catch (e) { alerta(msg, e.message); t.value = dados.chamado.status; t.disabled = false; }
   }
 });
+
+/* Clicou num campo de hora vazio: preenche com a hora atual (Felipe, 12/12/2026). */
+function horaAtualSeVazio(ev) {
+  const t = ev.target;
+  if (t.type !== 'time' || t.value || !t.closest('.ap-campos')) return;
+  t.value = agoraHm();
+  atualizarDuracao(t.closest('.ap-campos'));
+}
+raiz.addEventListener('focusin', horaAtualSeVazio);
+raiz.addEventListener('click', horaAtualSeVazio);
 
 raiz.addEventListener('input', ev => {
   const caixa = ev.target.closest('.ap-campos');
