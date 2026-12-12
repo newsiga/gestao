@@ -42,6 +42,7 @@ function topo(string $titulo, string $ativo): void
     <span class="usuario"><?= htmlspecialchars($u['nome'] ?? '') ?> · <a href="logout.php">sair</a></span>
   </nav>
 </header>
+<?php if (eh_equipe()): ?><nav class="abas-tickets oculto" id="abasTickets" aria-label="Tickets abertos"></nav><?php endif; ?>
 <main class="wrap">
 <?php
 }

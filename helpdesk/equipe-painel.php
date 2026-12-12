@@ -24,15 +24,15 @@ topo('Painel', 'painel');
 <div class="painel-grade">
   <section class="cartao painel-bloco">
     <div class="bloco-cab">
-      <h2>Chamados mais antigos</h2>
+      <h2>Chamados pendentes</h2>
       <div class="abas abas-mini" role="tablist" aria-label="De quem">
         <button type="button" role="tab" data-lista="meus" class="ativa" aria-selected="true">Meus</button>
         <button type="button" role="tab" data-lista="todos" aria-selected="false">Todos</button>
       </div>
     </div>
-    <p class="suave bloco-sub">Pendentes do mais antigo para o mais novo. Chamado antigo precisa ser finalizado ou ter um próximo passo combinado com o cliente.</p>
+    <p class="suave bloco-sub">Do mais novo para o mais antigo. Os abertos há 15 dias ou mais ficam destacados: precisam ser finalizados ou ter um próximo passo combinado com o cliente.</p>
     <ol class="antigos" id="antigos"><li class="vazio">Carregando…</li></ol>
-    <a class="bloco-link" id="verAntigos" href="equipe-tickets.php?escopo=meus&ordem=antigos">Ver todos na lista →</a>
+    <a class="bloco-link" id="verAntigos" href="equipe-tickets.php?escopo=meus">Ver todos na lista →</a>
   </section>
 
   <section class="cartao painel-bloco">
@@ -65,7 +65,7 @@ function kpi(rotulo, n, href, extra = '') {
 function htmlAntigos() {
   const lista = listaAtual === 'meus' ? painel.antigos_meus : painel.antigos_todos;
   if (!lista.length) return `<li class="vazio">${listaAtual === 'meus' ? 'Você não tem chamados pendentes.' : 'Nenhum chamado pendente.'}</li>`;
-  return lista.map(c => `<li>
+  return lista.map(c => `<li class="${Number(c.dias_aberto) >= IDADE_CRITICO ? 'velho critico' : Number(c.dias_aberto) >= IDADE_ATENCAO ? 'velho' : ''}">
       <a href="equipe-chamado.php?id=${c.id}">
         ${chipIdade(c.dias_aberto)}
         <span class="antigo-txt">
@@ -80,25 +80,26 @@ function htmlAntigos() {
 function render() {
   const k = painel.kpi;
   const frase = !k.meus ? 'Você não tem chamados pendentes.'
-    : `Você tem <strong>${k.meus} chamado${k.meus > 1 ? 's' : ''} pendente${k.meus > 1 ? 's' : ''}</strong>. O mais antigo está aberto há <strong class="${k.meu_mais_antigo >= IDADE_CRITICO ? 'txt-critico' : ''}">${textoDias(k.meu_mais_antigo)}</strong>.`;
+    : `Você tem <strong>${k.meus} chamado${k.meus > 1 ? 's' : ''} pendente${k.meus > 1 ? 's' : ''}</strong>. O mais antigo está aberto há <strong class="${k.meu_mais_antigo >= IDADE_ATENCAO ? 'txt-critico' : ''}">${textoDias(k.meu_mais_antigo)}</strong>.`;
   document.getElementById('frase').innerHTML = frase;
 
   document.getElementById('kpis').innerHTML =
-    kpi('Em aberto', k.em_aberto, 'equipe-tickets.php?ordem=antigos') +
-    kpi(`Abertos há ${k.dias_critico}+ dias`, k.mais_antigos, `equipe-tickets.php?idade=${k.dias_critico}&ordem=antigos`, k.mais_antigos ? 'alerta' : '') +
-    kpi('Sem responsável', k.sem_responsavel, 'equipe-tickets.php?escopo=sem_responsavel&ordem=antigos', k.sem_responsavel ? 'atencao' : '') +
+    // Ordem dos cards definida pelo Felipe (12/12/2026)
+    kpi('Em aberto', k.em_aberto, 'equipe-tickets.php') +
+    kpi('Sem responsável', k.sem_responsavel, 'equipe-tickets.php?escopo=sem_responsavel', k.sem_responsavel ? 'atencao' : '') +
     kpi('Aguardando cliente', k.aguardando, 'equipe-tickets.php?status=aguardando&ordem=parados') +
     kpi('Abertos hoje', k.abertos_hoje, 'equipe-tickets.php?status=todos&periodo=hoje') +
+    kpi(`Abertos há ${k.dias_critico}+ dias`, k.mais_antigos, `equipe-tickets.php?idade=${k.dias_critico}&ordem=antigos`, k.mais_antigos ? 'alerta' : '') +
     kpi('Resolvem sozinhos amanhã', k.resolvem_amanha, 'equipe-tickets.php?status=aguardando&ordem=parados');
 
   document.getElementById('antigos').innerHTML = htmlAntigos();
-  document.getElementById('verAntigos').href = `equipe-tickets.php?escopo=${listaAtual}&ordem=antigos`;
+  document.getElementById('verAntigos').href = `equipe-tickets.php?escopo=${listaAtual}`;
 
   const total = painel.por_servico.reduce((s, x) => s + Number(x.n), 0);
   const max = Math.max(1, ...painel.por_servico.map(x => Number(x.n)));
   document.getElementById('servicos').innerHTML = painel.por_servico.length ? painel.por_servico.map(s => {
     const n = Number(s.n), pct = Math.round(n * 100 / Math.max(1, total));
-    const nome = s.servico_id ? `<a href="equipe-tickets.php?servico_id=${s.servico_id}&ordem=antigos">${esc(s.nome)}</a>` : esc(s.nome);
+    const nome = s.servico_id ? `<a href="equipe-tickets.php?servico_id=${s.servico_id}">${esc(s.nome)}</a>` : esc(s.nome);
     return `<div class="barra">
         <div class="barra-cab"><span>${nome}</span><span><strong>${n}</strong> <span class="suave">· ${pct}%</span></span></div>
         <div class="barra-trilho" aria-hidden="true"><div class="barra-cheia" style="width:${Math.max(4, n * 100 / max)}%"></div></div>
@@ -107,9 +108,9 @@ function render() {
 
   const maxCarga = Math.max(1, ...painel.carga.map(c => Number(c.pendentes)));
   document.getElementById('carga').innerHTML = `<table class="t carga">
-      <thead><tr><th scope="col">Consultor</th><th scope="col">Pendentes</th><th scope="col">${IDADE_CRITICO}+ dias</th><th scope="col">Mais antigo</th></tr></thead>
+      <thead><tr><th scope="col">Consultor</th><th scope="col">Pendentes</th><th scope="col">${painel.kpi.dias_critico}+ dias</th><th scope="col">Mais antigo</th></tr></thead>
       <tbody>${painel.carga.map(c => `<tr>
-        <td><a href="equipe-tickets.php?responsavel_id=${c.id}&ordem=antigos">${esc(c.nome)}</a></td>
+        <td><a href="equipe-tickets.php?responsavel_id=${c.id}">${esc(c.nome)}</a></td>
         <td><div class="carga-n"><strong>${c.pendentes}</strong><span class="barra-trilho" aria-hidden="true"><span class="barra-cheia" style="width:${Number(c.pendentes) * 100 / maxCarga}%"></span></span></div></td>
         <td>${Number(c.antigos) ? `<strong class="txt-critico">${c.antigos}</strong>` : '<span class="suave">0</span>'}</td>
         <td>${c.mais_antigo !== null ? chipIdade(c.mais_antigo) : '<span class="suave">—</span>'}</td>
@@ -127,7 +128,7 @@ document.querySelector('.abas-mini').addEventListener('click', ev => {
   listaAtual = b.dataset.lista;
   document.querySelectorAll('.abas-mini button').forEach(x => { x.classList.toggle('ativa', x === b); x.setAttribute('aria-selected', x === b); });
   document.getElementById('antigos').innerHTML = htmlAntigos();
-  document.getElementById('verAntigos').href = `equipe-tickets.php?escopo=${listaAtual}&ordem=antigos`;
+  document.getElementById('verAntigos').href = `equipe-tickets.php?escopo=${listaAtual}`;
 });
 
 getJson('painel-dados.php')

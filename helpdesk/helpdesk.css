@@ -128,7 +128,8 @@ a.hoje .hoje-r { font-size: 13px; font-weight: 600; margin-top: 6px; }
 .tk-solic { display: flex; flex-direction: column; gap: 2px; background: #E7EAE4; border-radius: 10px; padding: 12px 14px; font-size: 14px; }
 .tk-solic span { color: var(--suave); font-size: 13px; overflow-wrap: anywhere; }
 .tk-copias { font-size: 13px; color: var(--suave); overflow-wrap: anywhere; }
-.tk-par { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tk-par { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.tk-par .campo, .tk-par select { min-width: 0; width: 100%; }
 .tk-fatos { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
 .tk-fatos dt { font-size: 12px; color: var(--suave); } .tk-fatos dd { margin: 2px 0 0; font-weight: 600; font-size: 14px; }
 
@@ -282,7 +283,10 @@ button.link.perigo { color: var(--erro); }
 .bloco-link { align-self: flex-end; font-weight: 600; font-size: 14px; text-decoration: none; }
 .abas-mini { border: 0; padding: 0; }
 .abas-mini button { min-height: 36px; padding: 6px 12px; }
-.antigos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.antigos { list-style: none; margin: 0; padding: 0 4px 0 0; display: flex; flex-direction: column; height: 420px; overflow-y: auto; }
+.antigos li { flex-shrink: 0; }
+.antigos li.velho a { background: #FFF8EA; box-shadow: inset 3px 0 0 #D69E2E; }
+.antigos li.velho.critico a { background: #FFF1EC; box-shadow: inset 3px 0 0 #C2410C; }
 .antigos li a { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 6px; border-bottom: 1px solid var(--linha); text-decoration: none; color: var(--texto); border-radius: 6px; }
 .antigos li:last-child a { border-bottom: 0; }
 .antigos li a:hover { background: #F4F6F1; }
@@ -302,3 +306,17 @@ button.link.perigo { color: var(--erro); }
 .carga-n { display: grid; grid-template-columns: 26px minmax(60px, 1fr); align-items: center; gap: 8px; }
 .aviso-mural { border: 1px solid var(--linha); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
 @media (max-width: 980px) { .painel-grade { grid-template-columns: minmax(0, 1fr); } }
+
+/* Abas de tickets abertos (equipe) */
+.abas-tickets { display: flex; gap: 4px; overflow-x: auto; background: #123D32; padding: 6px 32px 0; }
+.aba-tk { display: flex; align-items: center; flex-shrink: 0; max-width: 240px; background: rgba(255,255,255,.08); border-radius: 8px 8px 0 0; }
+.aba-tk a { color: #DCE7E1; text-decoration: none; font-size: 13px; padding: 9px 4px 9px 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.aba-tk a strong { color: #fff; }
+.aba-tk button { background: none; border: 0; color: #BFD3C9; font-size: 18px; line-height: 1; cursor: pointer; padding: 6px 10px; min-height: 36px; border-radius: 6px; }
+.aba-tk button:hover { color: #fff; background: rgba(255,255,255,.12); }
+.aba-tk:hover { background: rgba(255,255,255,.14); }
+.aba-tk.ativa { background: var(--fundo); }
+.aba-tk.ativa a, .aba-tk.ativa a strong { color: var(--texto); }
+.aba-tk.ativa button { color: var(--suave); }
+.aba-tk.ativa button:hover { color: var(--texto); background: rgba(12,42,35,.08); }
+@media (max-width: 640px) { .abas-tickets { padding-left: 16px; padding-right: 16px; } }

@@ -37,7 +37,7 @@ function mais_antigos(PDO $db, string $filtro, array $params, int $limite): arra
                         JOIN empresas e ON e.id = c.empresa_id
                         LEFT JOIN usuarios r ON r.id = c.responsavel_id
                         WHERE c.status IN ('novo','em_atendimento','aguardando') AND $filtro
-                        ORDER BY c.criado_em, c.id
+                        ORDER BY c.criado_em DESC, c.id DESC
                         LIMIT $limite");
     $st->execute($params);
     $linhas = $st->fetchAll();
@@ -48,7 +48,7 @@ function mais_antigos(PDO $db, string $filtro, array $params, int $limite): arra
 try {
     $db = getDb();
     if (eh_equipe()) {
-        $diasCritico = 30;
+        $diasCritico = 15;   // destaque de chamado antigo (Felipe, 12/12/2026: 15+ dias)
         $r = [];
 
         $k = $db->prepare("SELECT
@@ -69,8 +69,8 @@ try {
         $st->execute([max(0, (int) parametro('prazo_aguardando_dias', '5') - 1)]);
         $r['kpi']['resolvem_amanha'] = (int) $st->fetchColumn();
 
-        $r['antigos_meus'] = mais_antigos($db, 'c.responsavel_id = ?', [$u['id']], 8);
-        $r['antigos_todos'] = mais_antigos($db, '1 = 1', [], 10);
+        $r['antigos_meus'] = mais_antigos($db, 'c.responsavel_id = ?', [$u['id']], 100);
+        $r['antigos_todos'] = mais_antigos($db, '1 = 1', [], 100);
 
         $r['por_servico'] = $db->query("SELECT c.servico_id, COALESCE(s.nome, 'Sem serviço') AS nome, COUNT(*) AS n
                                         FROM chamados c LEFT JOIN servicos s ON s.id = c.servico_id

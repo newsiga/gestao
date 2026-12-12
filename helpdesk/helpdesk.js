@@ -101,7 +101,8 @@ function avisoChamadoAberto(urlChamado) {
 }
 
 /* Idade dos chamados (painel novo, 12/12/2026): até 7 dias normal, 8 a 29 atenção, 30 ou mais crítico. */
-const IDADE_ATENCAO = 8, IDADE_CRITICO = 30;
+// Faixas de idade (Felipe, 12/12/2026): até 14 dias normal, 15 a 29 atenção, 30+ crítico
+const IDADE_ATENCAO = 15, IDADE_CRITICO = 30;
 function textoDias(d) {
   d = Number(d) || 0;
   return d === 0 ? 'hoje' : d === 1 ? '1 dia' : `${d} dias`;
@@ -111,3 +112,41 @@ function chipIdade(d) {
   const cls = d >= IDADE_CRITICO ? 'critico' : d >= IDADE_ATENCAO ? 'atencao' : 'ok';
   return `<span class="idade ${cls}">${textoDias(d)}</span>`;
 }
+
+/* Abas de tickets abertos, como no Movidesk (Felipe, 12/12/2026). Só para a equipe.
+   Ficam guardadas neste navegador; cada ticket aberto entra como aba e o × fecha. */
+const ABAS_CHAVE = 'hd_abas_tickets', ABAS_MAX = 12;
+function abasTickets() { try { return JSON.parse(localStorage.getItem(ABAS_CHAVE)) || []; } catch (e) { return []; } }
+function salvarAbas(l) { localStorage.setItem(ABAS_CHAVE, JSON.stringify(l.slice(-ABAS_MAX))); }
+function registrarAbaTicket(idTk, titulo) {
+  const l = abasTickets();
+  const a = l.find(x => x.id === idTk);
+  if (a) a.titulo = titulo; else l.push({ id: idTk, titulo });
+  salvarAbas(l);
+  desenharAbas(idTk);
+}
+function desenharAbas(atual) {
+  const bar = document.getElementById('abasTickets');
+  if (!bar) return;
+  const l = abasTickets();
+  bar.classList.toggle('oculto', !l.length);
+  bar.innerHTML = l.map(a => `<div class="aba-tk${a.id === atual ? ' ativa' : ''}">
+      <a href="equipe-chamado.php?id=${a.id}" title="#${a.id} · ${esc(a.titulo)}"${a.id === atual ? ' aria-current="page"' : ''}><strong>#${a.id}</strong> ${esc(a.titulo)}</a>
+      <button type="button" data-fechar-aba="${a.id}" aria-label="Fechar a aba do ticket ${a.id}">×</button>
+    </div>`).join('');
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-fechar-aba]');
+  if (!b) return;
+  const idTk = Number(b.dataset.fecharAba);
+  const l = abasTickets();
+  const i = l.findIndex(a => a.id === idTk);
+  if (i >= 0) l.splice(i, 1);
+  salvarAbas(l);
+  localStorage.removeItem('hd_rascunho_' + idTk);
+  if (idTk === window.ticketAtual) {
+    const prox = l[i] || l[i - 1];
+    location.href = prox ? 'equipe-chamado.php?id=' + prox.id : 'equipe-tickets.php';
+  } else desenharAbas(window.ticketAtual);
+});
+document.addEventListener('DOMContentLoaded', () => desenharAbas(window.ticketAtual));

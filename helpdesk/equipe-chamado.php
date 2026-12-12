@@ -11,6 +11,8 @@ topo('Atendimento', 'tickets');
 
 <script>
 const id = Number(parametroUrl('id'));
+window.ticketAtual = id;   // aba ativa (helpdesk.js)
+const CHAVE_RASCUNHO = 'hd_rascunho_' + id;   // o texto da resposta sobrevive à troca de aba
 const ehAdmin = <?= eh_admin() ? 'true' : 'false' ?>;
 const euId = <?= (int) usuario()['id'] ?>;
 let dados = null, op = null;
@@ -223,7 +225,8 @@ function render() {
   (dados.apontamentos || []).forEach(ap => { somas[ap.consultor] = (somas[ap.consultor] || 0) + Number(ap.minutos); });
   const porConsultor = Object.entries(somas).sort((a, b) => b[1] - a[1]);
   const avulsos = (dados.apontamentos || []).filter(ap => !ap.acao_id);
-  const rascunho = document.getElementById('txtAcao')?.value || '';
+  const txtAntes = document.getElementById('txtAcao');
+  const rascunho = txtAntes ? txtAntes.value : (localStorage.getItem(CHAVE_RASCUNHO) || '');
   const apAntes = [...document.querySelectorAll("#apCampos [name]")].map(e => [e.name, e.value]);
   const fsClass = document.querySelector('#formClass .tk-campos');
   const classAntes = fsClass && !fsClass.disabled && dados.editavel ? camposClassificacao() : null;
@@ -344,6 +347,7 @@ async function carregar() {
   try {
     [dados, op] = await Promise.all([getJson('chamado-dados.php?id=' + id), op ? Promise.resolve(op) : getJson('listar-opcoes.php')]);
     render();
+    registrarAbaTicket(id, dados.chamado.assunto);
   } catch (e) {
     document.getElementById('conteudo').innerHTML = `<div class="vazio">${esc(e.message)}</div>`;
   }
@@ -435,6 +439,9 @@ raiz.addEventListener('focusin', horaAtualSeVazio);
 raiz.addEventListener('click', horaAtualSeVazio);
 
 raiz.addEventListener('input', ev => {
+  if (ev.target.id === 'txtAcao') {
+    if (ev.target.value) localStorage.setItem(CHAVE_RASCUNHO, ev.target.value); else localStorage.removeItem(CHAVE_RASCUNHO);
+  }
   const caixa = ev.target.closest('.ap-campos');
   if (caixa) atualizarDuracao(caixa);
 });
@@ -460,6 +467,7 @@ raiz.addEventListener('submit', async ev => {
         ap_data: f.get('ap_data'), ap_inicio: f.get('ap_inicio'), ap_fim: f.get('ap_fim'), ap_tipo_hora_id: f.get('ap_tipo_hora_id'),
       });
       form.texto.value = '';
+      localStorage.removeItem(CHAVE_RASCUNHO);
       inicioAtendimento = agoraHm();                  // a próxima ação começa agora
       document.getElementById('apCampos')?.remove();   // e com os campos de hora limpos
     } else if (form.classList.contains('ap-form')) {
