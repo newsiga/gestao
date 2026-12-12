@@ -45,7 +45,7 @@ function formSimples(c = {}) {
     <label class="campo">Nome<input type="text" name="nome" value="${esc(c.nome ?? '')}" required></label>
     ${cfg.extra ? cfg.extra(c) : ''}
     ${cfg.ativo ? `<label class="check"><input type="checkbox" name="ativo" value="1" ${c.id === undefined || Number(c.ativo) ? 'checked' : ''}><span>Ativo</span></label>` : ''}
-    <div style="display:flex;gap:8px"><button class="btn" type="submit">${c.id ? 'Salvar' : 'Incluir'}</button>${c.id ? '<button class="btn sec" type="button" id="limpar">Novo</button>' : ''}</div>
+    <div style="display:flex;gap:8px"><button class="btn" type="submit">${c.id ? 'Salvar' : 'Incluir'}</button>${c.id ? '<button class="btn sec" type="button" id="limpar">Novo</button><button class="btn perigo" type="button" id="excluir">Excluir</button>' : ''}</div>
   </form>`;
 }
 
@@ -71,7 +71,7 @@ function formUsuario(u = {}) {
     </div>
     <div class="grade-campos" style="align-items:end">
       <label class="campo">Senha <span class="ajuda">${u.id ? 'Em branco mantém a atual. ' : ''}Mínimo 10 caracteres.</span><input type="password" name="senha" autocomplete="new-password"></label>
-      <div style="display:flex;gap:8px"><button class="btn" type="submit">${u.id ? 'Salvar' : 'Incluir'}</button>${u.id ? '<button class="btn sec" type="button" id="limpar">Novo</button>' : ''}</div>
+      <div style="display:flex;gap:8px"><button class="btn" type="submit">${u.id ? 'Salvar' : 'Incluir'}</button>${u.id ? '<button class="btn sec" type="button" id="limpar">Novo</button><button class="btn perigo" type="button" id="excluir">Excluir</button>' : ''}</div>
     </div>
   </form>`;
 }
@@ -155,6 +155,12 @@ document.getElementById('formBox').addEventListener('submit', async ev => {
   const fd = new FormData(ev.target);
   const dados = {};
   for (const [k, v] of fd.entries()) if (k !== 'equipes') dados[k] = v;
+  // Trava o formulário enquanto salva, para um segundo clique não criar cadastro repetido
+  const botoes = ev.target.querySelectorAll('button');
+  const btn = ev.submitter || ev.target.querySelector('button[type=submit]');
+  const rotulo = btn.textContent;
+  botoes.forEach(b => b.disabled = true);
+  btn.textContent = 'Salvando…';
   try {
     if (aba === 'usuarios') {
       dados.equipes = fd.getAll('equipes');
@@ -163,9 +169,29 @@ document.getElementById('formBox').addEventListener('submit', async ev => {
       dados.tabela = aba;
       await postar('salvar-cadastro.php', dados);
     }
-    alerta(msg, 'Salvo.', 'verde');
     await carregar();
-  } catch (e) { alerta(msg, e.message); }
+    alerta(msg, 'Salvo.', 'verde');
+  } catch (e) {
+    alerta(msg, e.message);
+    botoes.forEach(b => b.disabled = false);
+    btn.textContent = rotulo;
+  }
+});
+
+document.getElementById('formBox').addEventListener('click', async ev => {
+  if (ev.target.id !== 'excluir') return;
+  const form = document.getElementById('form');
+  const nome = form.elements['nome'].value;
+  if (!confirm(`Excluir "${nome}"? Esta ação não pode ser desfeita.`)) return;
+  ev.target.disabled = true;
+  try {
+    await postar('excluir-cadastro.php', { tabela: aba, id: form.elements['id'].value });
+    await carregar();
+    alerta(msg, `"${nome}" excluído.`, 'verde');
+  } catch (e) {
+    alerta(msg, e.message);
+    ev.target.disabled = false;
+  }
 });
 
 carregar();

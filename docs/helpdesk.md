@@ -39,9 +39,10 @@ Mockup das telas: https://claude.ai/artifact/V74R5B8g821jaVtj6ve5Jt
 | Evento | Status depois | E-mail ao cliente |
 |---|---|---|
 | Cliente abre o chamado | `novo` | Chamado registrado |
-| Equipe atribui a um consultor | `em_atendimento` | Consultor responsável |
-| Consultor registra ação pública | `aguardando` (justificativa `retorno_cliente`) | Texto da ação, com imagens no corpo e anexos |
-| Ação interna | Não muda | Nenhum |
+| Equipe atribui a um consultor | **Não muda** (continua `novo`) | Consultor responsável |
+| Consultor registra ação pública | **Não muda**, salvo se ele escolher outro status ao enviar | Texto da ação, com imagens no corpo e anexos |
+| Consultor escolhe o status (ao enviar a ação ou no campo Status) | `novo`, `em_atendimento`, `aguardando` (justificativa `retorno_cliente`), `resolvido` ou `cancelado` | Nenhum (Resolvido: ver abaixo) |
+| Ação interna | Não muda (pode ir para `em_atendimento`) | Nenhum |
 | Cliente responde (portal ou e-mail) | `em_atendimento` | Nenhum |
 | `prazo_aguardando_dias` (5) sem resposta | `resolvido`, histórico "Encerrado por falta de interação" | Nenhum |
 | Consultor marca Resolvido | `resolvido` | Concordo / Não concordo |
@@ -50,6 +51,8 @@ Mockup das telas: https://claude.ai/artifact/V74R5B8g821jaVtj6ve5Jt
 | Cliente responde a chamado `resolvido` | `em_atendimento` (reabre) | Nenhum |
 | `prazo_fechamento_dias` (5) em `resolvido` | `fechado` | Nenhum |
 | Resposta a chamado `fechado` | Não muda; resposta **não** gravada | Aviso para abrir novo chamado (parâmetro `avisar_resposta_fechado`) |
+
+**Quem muda o status é o consultor** (decisão do Felipe, 11/12/2026): atribuir não coloca o chamado em atendimento, e responder não significa esperar o cliente ("estou analisando" não é Aguardando). As únicas mudanças automáticas são as do cliente (resposta, Não concordo) e as dos prazos.
 
 Toda mudança de status, responsável ou classificação grava uma linha em `chamado_historico`: é o que o botão **Detalhes** mostra.
 
@@ -147,7 +150,7 @@ Pendente para as próximas fases: apontamento de horas e cron de prazos (fase 2)
 
    Os demais usuários são criados pela tela Cadastros.
 4. **Subdomínio:** no cPanel, criar `helpdesk.newsiga.com.br` com raiz em `~/repos/gestao/helpdesk`. No Cloudflare, registro `A` `helpdesk` → `108.167.188.154`, só DNS, sem proxy (mesmo modelo de `obras`). O AutoSSL emite o certificado.
-5. **Deploy:** o código está no branch `helpdesk`. Para homologar, levar para o `main` e rodar o `git pull` de sempre (ver `docs/deploy.md`).
+5. **Deploy:** o código fica no `main`. Depois de cada push, rodar o `git pull` de sempre (ver `docs/deploy.md`).
 6. **Limite de upload:** conferir se `upload_max_filesize` e `post_max_size` do PHP comportam o `anexo_max_mb` (20 MB). Se não, ajustar em *Selecionar versão do PHP* › *Opções* no cPanel.
 
 **Antes da produção:** apagar os chamados de teste da homologação, porque a migração traz os chamados do Movidesk com o número original e o `AUTO_INCREMENT` precisa partir do maior número migrado + 1.

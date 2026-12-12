@@ -97,6 +97,30 @@ function mudar_status(array $chamado, string $novo, ?string $justificativa, ?int
     );
 }
 
+/** Status que a equipe pode escolher, com a justificativa de cada um. */
+const STATUS_EQUIPE = [
+    'novo'           => null,
+    'em_atendimento' => null,
+    'aguardando'     => 'retorno_cliente',
+    'resolvido'      => null,
+    'cancelado'      => null,
+];
+
+/**
+ * Status escolhido pelo consultor. Resolvido abre o registro do
+ * Concordo / Não concordo (o token vai no e-mail, fase 3).
+ */
+function aplicar_status_equipe(array $chamado, string $status, int $autorId): void
+{
+    if (!array_key_exists($status, STATUS_EQUIPE)) return;
+    $antes = $chamado['status'];
+    mudar_status($chamado, $status, STATUS_EQUIPE[$status], $autorId);
+    if ($status === 'resolvido' && $antes !== 'resolvido') {
+        getDb()->prepare('INSERT INTO aprovacoes_resolucao (chamado_id, token_hash) VALUES (?, ?)')
+            ->execute([$chamado['id'], hash('sha256', bin2hex(random_bytes(32)))]);
+    }
+}
+
 /** Marca a última ação do chamado (ordena listas e painéis). */
 function tocar_chamado(int $chamadoId): void
 {

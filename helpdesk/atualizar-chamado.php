@@ -2,7 +2,7 @@
 /**
  * Classificação e atribuição pela equipe. POST: chamado_id e os campos que
  * mudaram: servico_id, categoria_id, urgencia, equipe_id, responsavel_id,
- * cobrar_cliente (só admin), status (resolvido | cancelado | em_atendimento).
+ * cobrar_cliente (só admin), status (novo | em_atendimento | aguardando | resolvido | cancelado).
  * Cada mudança grava o histórico.
  */
 $PERFIL_API = 'equipe';
@@ -78,23 +78,12 @@ try {
         $db->prepare('UPDATE chamados SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($vals);
     }
 
-    // Status: ao atribuir um chamado Novo, ele vai para Em atendimento
-    $atual = carregar_chamado((int) $chamado['id']);
-    $status = post_opcao('status', ['resolvido', 'cancelado', 'em_atendimento']);
+    // Status só muda quando o consultor escolhe. Atribuir NÃO muda o status:
+    // o chamado continua Novo até o consultor começar a atender (decisão do Felipe, 11/12/2026).
+    // Fase 3: ao atribuir, e-mail "consultor responsável" para o cliente.
+    $status = post_opcao('status', array_keys(STATUS_EQUIPE));
     if ($status) {
-        if ($status === 'em_atendimento' && !in_array($atual['status'], ['resolvido', 'fechado', 'cancelado', 'aguardando'], true)) {
-            $status = null; // reabrir só faz sentido para encerrado ou aguardando
-        }
-        if ($status) {
-            mudar_status($atual, $status, null, (int) $u['id']);
-            if ($status === 'resolvido') {
-                $db->prepare('INSERT INTO aprovacoes_resolucao (chamado_id, token_hash) VALUES (?, ?)')
-                   ->execute([$atual['id'], hash('sha256', bin2hex(random_bytes(32)))]);
-            }
-        }
-    } elseif ($atual['status'] === 'novo' && $atual['responsavel_id']) {
-        mudar_status($atual, 'em_atendimento', null, (int) $u['id']);
-        // Fase 3: e-mail "consultor responsável" para o cliente.
+        aplicar_status_equipe(carregar_chamado((int) $chamado['id']), $status, (int) $u['id']);
     }
 
     tocar_chamado((int) $chamado['id']);

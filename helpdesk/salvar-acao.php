@@ -1,7 +1,9 @@
 <?php
 /**
  * Nova ação num chamado. POST multipart: chamado_id, texto, arquivos[];
- * equipe também: publica (1/0) e resolver (1 = "Enviar e marcar como resolvido").
+ * equipe também: publica (1/0) e novo_status (vazio = mantém; em_atendimento,
+ * aguardando ou resolvido). A ação da equipe NÃO muda o status sozinha: quem
+ * decide é o consultor (decisão do Felipe, 11/12/2026).
  * Regras de status: docs/helpdesk.md, seção "Regras de status".
  */
 require_once __DIR__ . '/api.php';
@@ -14,7 +16,10 @@ if (!$chamado || !pode_ver_chamado($chamado)) responder(['erro' => 'Chamado não
 
 $equipe = eh_equipe();
 $publica = $equipe ? post_bool('publica') : 1;
-$resolver = $equipe && $publica && post_bool('resolver');
+$novoStatus = $equipe ? post_opcao('novo_status', ['em_atendimento', 'aguardando', 'resolvido']) : null;
+if ($novoStatus && $novoStatus !== 'em_atendimento' && !$publica) {
+    responder(['erro' => 'Aguardando cliente e Resolvido exigem uma ação pública, que o cliente vê.'], 422);
+}
 $texto = post_texto('texto');
 $encerrado = in_array($chamado['status'], ['fechado', 'cancelado'], true);
 
@@ -43,15 +48,8 @@ try {
         if (in_array($chamado['status'], ['aguardando', 'resolvido'], true)) {
             mudar_status($chamado, 'em_atendimento', null, (int) $u['id'], 'Resposta do cliente');
         }
-    } elseif ($publica) {
-        if ($resolver) {
-            mudar_status($chamado, 'resolvido', null, (int) $u['id']);
-            // Registro do Concordo / Não concordo (o token vai no e-mail, fase 3)
-            $db->prepare('INSERT INTO aprovacoes_resolucao (chamado_id, token_hash) VALUES (?, ?)')
-               ->execute([$chamado['id'], hash('sha256', bin2hex(random_bytes(32)))]);
-        } else {
-            mudar_status($chamado, 'aguardando', 'retorno_cliente', (int) $u['id']);
-        }
+    } elseif ($novoStatus) {
+        aplicar_status_equipe($chamado, $novoStatus, (int) $u['id']);
     }
     tocar_chamado((int) $chamado['id']);
     $db->commit();

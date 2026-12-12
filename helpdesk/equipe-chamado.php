@@ -65,8 +65,13 @@ function render() {
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center">
             <input type="file" id="arquivos" multiple>
             <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-              <span class="suave">${interna ? 'Status não muda' : 'Status depois: Aguardando » Retorno do cliente'}</span>
-              ${interna ? '' : '<button type="submit" class="btn sec" data-resolver="1">Enviar e marcar como resolvido</button>'}
+              <label class="suave" style="display:flex;align-items:center;gap:8px">Status depois
+                <select name="novo_status" style="font:inherit;padding:9px;border:1px solid #C5D0D6;border-radius:8px;min-height:44px">
+                  <option value="">Manter (${esc(c.status_rotulo)})</option>
+                  <option value="em_atendimento">Em atendimento</option>
+                  ${interna ? '' : '<option value="aguardando">Aguardando » Retorno do cliente</option><option value="resolvido">Resolvido</option>'}
+                </select>
+              </label>
               <button type="submit" class="btn">Enviar</button>
             </div>
           </div>
@@ -86,11 +91,11 @@ function render() {
           <label class="campo">Responsável<select name="responsavel_id" id="selResp">${opcoes(consultoresDaEquipe(c.equipe_id), c.responsavel_id, 'Não atribuído')}</select></label>
           ${ehAdmin ? `<label class="check"><input type="checkbox" name="cobrar_cliente" value="1" ${Number(c.cobrar_cliente) ? 'checked' : ''}>
               <span>Cobrar do cliente<br><span class="suave" style="font-size:12px">Desmarcado: horas fora da fatura; o consultor recebe.</span></span></label>` : ''}
-          <button type="submit" class="btn">Salvar classificação</button>
-          <div style="display:flex;flex-wrap:wrap;gap:8px">
-            ${encerrado || c.status === 'aguardando' ? '<button type="button" class="btn sec" data-status="em_atendimento">Reabrir / Em atendimento</button>' : ''}
-            ${c.status !== 'cancelado' && c.status !== 'fechado' ? '<button type="button" class="btn perigo" data-status="cancelado">Cancelar chamado</button>' : ''}
-          </div>
+          <label class="campo">Status<select name="status" id="selStatus">
+            ${opcoesMapa({ novo: 'Novo', em_atendimento: 'Em atendimento', aguardando: 'Aguardando » Retorno do cliente', resolvido: 'Resolvido', cancelado: 'Cancelado' }, c.status)}
+            ${c.status === 'fechado' ? '<option value="" selected>Fechado</option>' : ''}
+          </select></label>
+          <button type="submit" class="btn">Salvar</button>
         </form>
         <div class="cartao"><dl class="info" style="margin:0">
           <dt>Aberto em</dt><dd>${dataHora(c.criado_em)}</dd>
@@ -140,13 +145,18 @@ raiz.addEventListener('submit', async ev => {
     if (form.id === 'formAcao') {
       await postar('salvar-acao.php', {
         chamado_id: id, texto: form.texto.value, publica: interna ? 0 : 1,
-        resolver: botao?.dataset.resolver ? 1 : 0, arquivos: [...document.getElementById('arquivos').files],
+        novo_status: form.novo_status.value, arquivos: [...document.getElementById('arquivos').files],
       });
     } else if (form.id === 'formClass') {
       const f = new FormData(form);
       const campos = { chamado_id: id, servico_id: f.get('servico_id'), categoria_id: f.get('categoria_id'), urgencia: f.get('urgencia'),
                        equipe_id: f.get('equipe_id'), responsavel_id: f.get('responsavel_id') };
       if (ehAdmin) campos.cobrar_cliente = f.get('cobrar_cliente') ? 1 : 0;
+      const st = f.get('status');
+      if (st && st !== dados.chamado.status) {
+        if (st === 'cancelado' && !confirm('Cancelar este chamado?')) { if (botao) botao.disabled = false; return; }
+        campos.status = st;
+      }
       await postar('atualizar-chamado.php', campos);
     }
     msg.classList.add('oculto');
