@@ -24,9 +24,9 @@ topo('Novo chamado', eh_equipe() ? 'tickets' : 'novo');
   </div>
   <label class="campo">Assunto<input type="text" name="assunto" maxlength="255" required placeholder="Título breve e descritivo"></label>
   <label class="campo">Mensagem
-    <textarea name="mensagem" rows="8" required placeholder="Descreva o problema com o máximo de detalhes: rotina, passos, mensagem de erro."></textarea>
+    <textarea name="mensagem" rows="8" required data-colar-prints placeholder="Descreva o problema com o máximo de detalhes: rotina, passos, mensagem de erro. Você pode colar prints aqui (Ctrl+V)."></textarea>
   </label>
-  <label class="campo">Anexos <span class="ajuda">Prints, XML, PDF, planilhas. Até 10 arquivos.</span>
+  <label class="campo">Anexos <span class="ajuda">Prints, XML, PDF, planilhas. Até 10 arquivos de até 20 MB cada.</span>
     <input type="file" id="arquivos" multiple>
   </label>
   <label class="campo">Em cópia <span class="ajuda">Opcional. E-mails de quem também acompanha o chamado, separados por vírgula.</span>
@@ -60,7 +60,7 @@ document.getElementById('form').addEventListener('submit', async ev => {
   ev.preventDefault();
   const btn = document.getElementById('enviar');
   const dados = Object.fromEntries(new FormData(ev.target).entries());
-  dados.arquivos = [...document.getElementById('arquivos').files];
+  dados.arquivos = [...document.getElementById('arquivos').files, ...printsParaEnviar(ev.target.mensagem)];
   btn.disabled = true;
   try {
     const r = await postar('salvar-chamado.php', dados);

@@ -98,7 +98,7 @@ function htmlAcao(a, n) {
           <span class="tl-num" title="Ação nº ${n}">${n}</span>
         </div>
       </header>
-      <div class="tl-corpo">${a.texto_html}${htmlAnexos(a.anexos)}</div>
+      <div class="tl-corpo">${corpoComPrints(a.texto_html, a.anexos)}</div>
       ${(() => { const aps = (dados.apontamentos || []).filter(ap => Number(ap.acao_id) === Number(a.id));
                  return aps.length || formApAberto === a.id ? `<div class="tl-horas">${htmlListaAp(aps)}${formApAberto === a.id ? htmlFormAp(a.id) : ''}</div>` : ''; })()}
     </article>
@@ -217,7 +217,10 @@ function subtitulo(c) {
   return `Ticket aberto ${via} por <strong>${esc(c.solicitante)}</strong> em ${dataHora(c.criado_em)}`;
 }
 
-function render() {
+/* Toda vez que a tela é redesenhada, os prints colados voltam para baixo do campo de texto. */
+function render() { renderTela(); desenharPrints(document.getElementById('txtAcao')); }
+
+function renderTela() {
   const c = dados.chamado;
   const totalMin = (dados.apontamentos || []).reduce((s, a) => s + Number(a.minutos), 0);
   const nInternas = dados.acoes.filter(a => !Number(a.publica)).length;
@@ -297,7 +300,7 @@ function render() {
       <section class="tk-principal">
         <div class="tk-titulo">
           <h1>${esc(c.assunto)}</h1>
-          ${editavel ? alertaIdade(diasDesde(c.criado_em)) : ''}
+          ${['novo', 'em_atendimento'].includes(c.status) ? alertaIdade(diasDesde(c.criado_em)) : ''}
           <div class="suave">${subtitulo(c)}</div>
         </div>
 
@@ -309,7 +312,7 @@ function render() {
           </div>
           ${bloqueado ? `<div class="tk-bloqueio" id="bloqueioClass" role="status">Ticket ainda não classificado. Preencha na lateral: <strong>${esc(nomesFalta)}</strong>.</div>` : ''}
           <label class="sr" for="txtAcao">Texto da ação</label>
-          <textarea id="txtAcao" name="texto" rows="5" required placeholder="${interna ? 'Anotação interna…' : 'Escreva a resposta ao cliente…'}">${esc(rascunho)}</textarea>
+          <textarea id="txtAcao" name="texto" rows="5" required data-colar-prints placeholder="${interna ? 'Anotação interna…' : 'Escreva a resposta ao cliente…'}">${esc(rascunho)}</textarea>
           <div class="tk-apontar">
             <fieldset id="apCampos"><legend class="tk-rot">Horas desta ação</legend>${camposAp('ap_', inicioAtendimento)}</fieldset>
           </div>
@@ -464,10 +467,11 @@ raiz.addEventListener('submit', async ev => {
       await postar('salvar-acao.php', {
         ...classif,
         chamado_id: id, texto: form.texto.value, publica: interna ? 0 : 1,
-        novo_status: form.novo_status.value, arquivos: [...document.getElementById('arquivos').files],
+        novo_status: form.novo_status.value, arquivos: [...document.getElementById('arquivos').files, ...printsParaEnviar(form.texto)],
         ap_data: f.get('ap_data'), ap_inicio: f.get('ap_inicio'), ap_fim: f.get('ap_fim'), ap_tipo_hora_id: f.get('ap_tipo_hora_id'),
       });
       form.texto.value = '';
+      limparPrints();
       localStorage.removeItem(CHAVE_RASCUNHO);
       inicioAtendimento = agoraHm();                  // a próxima ação começa agora
       document.getElementById('apCampos')?.remove();   // e com os campos de hora limpos

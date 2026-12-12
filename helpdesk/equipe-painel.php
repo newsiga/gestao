@@ -30,7 +30,7 @@ topo('Painel', 'painel');
         <button type="button" role="tab" data-lista="todos" aria-selected="false">Todos</button>
       </div>
     </div>
-    <p class="suave bloco-sub">Do mais novo para o mais antigo. Os abertos há 15 dias ou mais ficam destacados: precisam ser finalizados ou ter um próximo passo combinado com o cliente.</p>
+    <p class="suave bloco-sub">Do mais novo para o mais antigo. Novos e em atendimento abertos há 15 dias ou mais ficam destacados: precisam ser finalizados ou ter um próximo passo combinado com o cliente.</p>
     <ol class="antigos" id="antigos"><li class="vazio">Carregando…</li></ol>
     <a class="bloco-link" id="verAntigos" href="equipe-tickets.php?escopo=meus">Ver todos na lista →</a>
   </section>
@@ -47,7 +47,7 @@ topo('Painel', 'painel');
 <div class="painel-grade">
   <section class="cartao painel-bloco">
     <div class="bloco-cab"><h2>Carga por consultor</h2></div>
-    <p class="suave bloco-sub">Ordenado pelo chamado mais antigo de cada um.</p>
+    <p class="suave bloco-sub">De quem tem mais chamados pendentes para quem tem menos. A coluna de 15+ dias conta só Novo e Em atendimento.</p>
     <div id="carga"></div>
   </section>
 
@@ -66,14 +66,16 @@ function kpi(rotulo, n, href, extra = '') {
 
 function htmlAntigos() {
   const lista = listaAtual === 'meus' ? painel.antigos_meus : painel.antigos_todos;
+  // Idade só conta com o chamado na mão da Newsiga (Novo ou Em atendimento); aguardando cliente não alerta
+  const idade = c => ['novo', 'em_atendimento'].includes(c.status) ? Number(c.dias_aberto) : 0;
   if (!lista.length) return `<li class="vazio">${listaAtual === 'meus' ? 'Você não tem chamados pendentes.' : 'Nenhum chamado pendente.'}</li>`;
-  return lista.map(c => `<li class="${Number(c.dias_aberto) >= IDADE_CRITICO ? 'velho critico' : Number(c.dias_aberto) >= IDADE_ATENCAO ? 'velho' : ''}">
+  return lista.map(c => `<li class="${idade(c) >= IDADE_CRITICO ? 'velho critico' : idade(c) >= IDADE_ATENCAO ? 'velho' : ''}">
       <a href="equipe-chamado.php?id=${c.id}">
         <span class="antigo-txt">
           <span class="antigo-tit">#${c.id} · ${esc(c.assunto)}</span>
           <span class="suave">${esc(c.empresa)} · ${Number(c.dias_parado) ? "parado há " + textoDias(c.dias_parado) : "última ação hoje"}${listaAtual === 'todos' ? ' · ' + (c.responsavel ? esc(c.responsavel) : '<strong>sem responsável</strong>') : ''}</span>
         </span>
-        <span class="antigo-dir">${alertaIdade(c.dias_aberto)}${chipStatus(c.status, c.status_rotulo)}</span>
+        <span class="antigo-dir">${alertaIdade(idade(c))}${chipStatus(c.status, c.status_rotulo)}</span>
       </a>
     </li>`).join('');
 }

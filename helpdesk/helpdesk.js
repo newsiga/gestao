@@ -164,3 +164,70 @@ document.addEventListener('click', ev => {
   } else desenharAbas(window.ticketAtual);
 });
 document.addEventListener('DOMContentLoaded', () => desenharAbas(window.ticketAtual));
+
+/* ---- Prints colados no corpo da mensagem (Felipe, 12/12/2026) ----
+   Ctrl+V de uma imagem num textarea com data-colar-prints: a imagem vira anexo
+   e o texto recebe a marca [print-...png] no ponto do cursor. Ao exibir a ação,
+   corpoComPrints() troca a marca pela imagem, no meio do texto. */
+const PRINTS = [];
+const ANEXO_LIMITE_MB = 20;
+function doisDig(n) { return String(n).padStart(2, '0'); }
+function nomePrint() {
+  const d = new Date();
+  return `print-${d.getFullYear()}${doisDig(d.getMonth() + 1)}${doisDig(d.getDate())}-${doisDig(d.getHours())}${doisDig(d.getMinutes())}${doisDig(d.getSeconds())}-${PRINTS.length + 1}.png`;
+}
+document.addEventListener('paste', ev => {
+  const ta = ev.target;
+  if (!ta.matches || !ta.matches('textarea[data-colar-prints]')) return;
+  const imagens = [...(ev.clipboardData?.items || [])].filter(i => i.kind === 'file' && i.type.startsWith('image/'));
+  if (!imagens.length) return;
+  ev.preventDefault();
+  let marcas = '';
+  imagens.forEach(item => {
+    const blob = item.getAsFile();
+    if (!blob) return;
+    if (blob.size > ANEXO_LIMITE_MB * 1048576) { alert(`A imagem colada passa de ${ANEXO_LIMITE_MB} MB.`); return; }
+    const nome = nomePrint();
+    PRINTS.push({ nome, arquivo: new File([blob], nome, { type: blob.type || 'image/png' }), url: URL.createObjectURL(blob) });
+    marcas += `\n[${nome}]\n`;
+  });
+  if (!marcas) return;
+  const ini = ta.selectionStart, fim = ta.selectionEnd;
+  ta.value = ta.value.slice(0, ini) + marcas + ta.value.slice(fim);
+  ta.selectionStart = ta.selectionEnd = ini + marcas.length;
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+  desenharPrints(ta);
+});
+/* Miniaturas dos prints colados, logo abaixo do campo de texto. */
+function desenharPrints(ta) {
+  if (!ta) return;
+  let box = ta.parentElement.querySelector(':scope > .prints-colados');
+  if (!box) { box = document.createElement('div'); box.className = 'prints-colados'; ta.insertAdjacentElement('afterend', box); }
+  const vivos = PRINTS.filter(p => ta.value.includes(`[${p.nome}]`));
+  box.innerHTML = vivos.map(p => `<figure><img src="${p.url}" alt="Print colado"><figcaption>${esc(p.nome)}</figcaption>
+      <button type="button" data-tirar-print="${esc(p.nome)}" aria-label="Remover ${esc(p.nome)}">×</button></figure>`).join('');
+  box.classList.toggle('oculto', !vivos.length);
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-tirar-print]');
+  if (!b) return;
+  const nome = b.dataset.tirarPrint;
+  const ta = b.closest('.prints-colados').parentElement.querySelector(':scope > textarea[data-colar-prints]');
+  const i = PRINTS.findIndex(p => p.nome === nome);
+  if (i >= 0) { URL.revokeObjectURL(PRINTS[i].url); PRINTS.splice(i, 1); }
+  if (ta) { ta.value = ta.value.split(`\n[${nome}]\n`).join('\n').split(`[${nome}]`).join(''); ta.dispatchEvent(new Event('input', { bubbles: true })); desenharPrints(ta); }
+});
+/* Arquivos a enviar: só os prints cuja marca ainda está no texto. */
+function printsParaEnviar(ta) { return PRINTS.filter(p => ta && ta.value.includes(`[${p.nome}]`)).map(p => p.arquivo); }
+function limparPrints() { PRINTS.forEach(p => URL.revokeObjectURL(p.url)); PRINTS.length = 0; document.querySelectorAll('.prints-colados').forEach(b => { b.innerHTML = ''; b.classList.add('oculto'); }); }
+/* Corpo da ação com as imagens no lugar das marcas; os demais anexos vão para a lista. */
+function corpoComPrints(html, anexos) {
+  const resto = [];
+  (anexos || []).forEach(a => {
+    const marca = `[${esc(a.nome_original)}]`;
+    if (/^image\/(png|jpeg|gif|webp)$/.test(a.mime || 'image/png') && /^print-[\w-]+\.png$/.test(a.nome_original) && html.includes(marca)) {
+      html = html.split(marca).join(`<a class="print-inline" href="baixar-anexo.php?id=${a.id}" target="_blank" rel="noopener"><img src="baixar-anexo.php?id=${a.id}" alt="Print ${esc(a.nome_original)}" loading="lazy"></a>`);
+    } else resto.push(a);
+  });
+  return html + htmlAnexos(resto);
+}

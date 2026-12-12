@@ -24,7 +24,7 @@ function htmlAcao(a) {
   const via = a.origem === 'email' ? ' · respondido por e-mail' : '';
   return `<article class="acao${a.da_equipe ? ' equipe' : ''}">
     <div class="cab"><strong>${autor}</strong><span>${dataHora(a.criado_em)}${via}</span></div>
-    <div class="texto">${a.texto_html}</div>${htmlAnexos(a.anexos)}</article>`;
+    <div class="texto">${corpoComPrints(a.texto_html, a.anexos)}</div></article>`;
 }
 
 /* Resolvido automaticamente por falta de retorno: avisa o cliente (o botão Detalhes saiu, Felipe 12/12/2026). */
@@ -51,7 +51,7 @@ function render() {
       <div class="principal">
         ${linhaDoTempo()}
         ${dados.pode_responder ? `<form class="cartao" id="formResp" style="display:flex;flex-direction:column;gap:12px">
-            <label class="campo">Mensagem<textarea name="texto" rows="4" required placeholder="${primeiraMsg ? 'Acrescente informações ao seu chamado.' : 'Escreva sua mensagem.'}"></textarea></label>
+            <label class="campo">Mensagem<textarea name="texto" rows="4" required data-colar-prints placeholder="${primeiraMsg ? 'Acrescente informações ao seu chamado.' : 'Escreva sua mensagem.'}"></textarea></label>
             <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center">
               <label class="tk-anexar"><input type="file" id="arquivos" multiple aria-label="Anexar arquivos"><span aria-hidden="true">📎</span> <span id="nArquivos">Anexar arquivos</span></label>
               <button type="submit" class="btn">Enviar mensagem</button>
@@ -102,7 +102,8 @@ document.getElementById('conteudo').addEventListener('submit', async ev => {
   const btn = ev.target.querySelector('button[type=submit]');
   btn.disabled = true;
   try {
-    await postar('salvar-acao.php', { chamado_id: id, texto: ev.target.texto.value, arquivos: [...document.getElementById('arquivos').files] });
+    await postar('salvar-acao.php', { chamado_id: id, texto: ev.target.texto.value, arquivos: [...document.getElementById('arquivos').files, ...printsParaEnviar(ev.target.texto)] });
+    limparPrints();
     document.getElementById('msg').classList.add('oculto');
     await carregar();
   } catch (e) { alerta(document.getElementById('msg'), e.message); btn.disabled = false; }

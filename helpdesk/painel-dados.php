@@ -56,9 +56,10 @@ try {
                 SUM(responsavel_id IS NULL) AS sem_responsavel,
                 SUM(status = 'aguardando') AS aguardando,
                 SUM(DATE(criado_em) = CURDATE()) AS abertos_hoje,
-                SUM(criado_em <= NOW() - INTERVAL ? DAY) AS mais_antigos,
+                -- Idade só conta com o chamado na mão da Newsiga: Novo ou Em atendimento (Felipe, 12/12/2026)
+                SUM(status IN ('novo','em_atendimento') AND criado_em <= NOW() - INTERVAL ? DAY) AS mais_antigos,
                 SUM(responsavel_id = ?) AS meus,
-                MAX(CASE WHEN responsavel_id = ? THEN DATEDIFF(CURDATE(), DATE(criado_em)) END) AS meu_mais_antigo
+                MAX(CASE WHEN responsavel_id = ? AND status IN ('novo','em_atendimento') THEN DATEDIFF(CURDATE(), DATE(criado_em)) END) AS meu_mais_antigo
             FROM chamados WHERE status IN ('novo','em_atendimento','aguardando')");
         $k->execute([$diasCritico, $u['id'], $u['id']]);
         $r['kpi'] = array_map(fn($v) => $v === null ? null : (int) $v, $k->fetch());
@@ -77,17 +78,17 @@ try {
                                         WHERE c.status IN ('novo','em_atendimento','aguardando')
                                         GROUP BY c.servico_id, s.nome ORDER BY n DESC, nome")->fetchAll();
 
-        // Carga por consultor ativo (inclusive quem está sem nada), do mais antigo para o mais novo
+        // Carga por consultor ativo (inclusive quem está sem nada), de quem tem mais chamados para quem tem menos (Felipe, 12/12/2026)
         $st = $db->prepare("SELECT u.id, u.nome,
                                    COUNT(c.id) AS pendentes,
-                                   COALESCE(SUM(c.criado_em <= NOW() - INTERVAL ? DAY), 0) AS antigos,
-                                   MAX(DATEDIFF(CURDATE(), DATE(c.criado_em))) AS mais_antigo
+                                   COALESCE(SUM(c.status IN ('novo','em_atendimento') AND c.criado_em <= NOW() - INTERVAL ? DAY), 0) AS antigos,
+                                   MAX(CASE WHEN c.status IN ('novo','em_atendimento') THEN DATEDIFF(CURDATE(), DATE(c.criado_em)) END) AS mais_antigo
                             FROM usuarios u
                             LEFT JOIN chamados c ON c.responsavel_id = u.id AND c.status IN ('novo','em_atendimento','aguardando')
                             WHERE u.tipo IN ('consultor','admin') AND u.status = 'ativo'
                             GROUP BY u.id, u.nome
                             -- MySQL da Hostgator não aceita apelido de agregação dentro de expressão no ORDER BY
-                            ORDER BY MAX(c.criado_em) IS NULL, MIN(c.criado_em), COUNT(c.id) DESC, u.nome");
+                            ORDER BY COUNT(c.id) DESC, MIN(c.criado_em), u.nome");
         $st->execute([$diasCritico]);
         $r['carga'] = $st->fetchAll();
 
