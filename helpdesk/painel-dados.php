@@ -86,7 +86,8 @@ try {
                             LEFT JOIN chamados c ON c.responsavel_id = u.id AND c.status IN ('novo','em_atendimento','aguardando')
                             WHERE u.tipo IN ('consultor','admin') AND u.status = 'ativo'
                             GROUP BY u.id, u.nome
-                            ORDER BY mais_antigo IS NULL, mais_antigo DESC, pendentes DESC, u.nome");
+                            -- MySQL da Hostgator não aceita apelido de agregação dentro de expressão no ORDER BY
+                            ORDER BY MAX(c.criado_em) IS NULL, MIN(c.criado_em), COUNT(c.id) DESC, u.nome");
         $st->execute([$diasCritico]);
         $r['carga'] = $st->fetchAll();
 
