@@ -1,0 +1,52 @@
+<?php
+/** Cabeçalho e menu comuns. Uso: topo('Título', 'painel'); ... rodape(); */
+
+function topo(string $titulo, string $ativo): void
+{
+    $u = usuario();
+    if (eh_equipe()) {
+        $links = [
+            'painel'   => ['equipe-painel.php', 'Painel'],
+            'tickets'  => ['equipe-tickets.php', 'Tickets'],
+        ];
+        if (eh_admin()) {
+            $links['cadastros'] = ['admin-cadastros.php', 'Cadastros'];
+        }
+    } else {
+        $links = [
+            'painel' => ['cliente-painel.php', 'Chamados'],
+            'novo'   => ['cliente-novo.php', 'Novo chamado'],
+        ];
+    }
+    $v = fn(string $arq) => filemtime(__DIR__ . '/' . $arq);
+    ?>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="csrf" content="<?= htmlspecialchars(csrf_token()) ?>">
+<title>Newsiga Helpdesk — <?= htmlspecialchars($titulo) ?></title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="helpdesk.css?v=<?= $v('helpdesk.css') ?>">
+<script src="helpdesk.js?v=<?= $v('helpdesk.js') ?>"></script>
+</head>
+<body>
+<header class="topo">
+  <a class="logo" href="<?= pagina_inicial() ?>">NEWSiga <span><?= eh_equipe() ? 'Helpdesk · Equipe' : 'Suporte' ?></span></a>
+  <nav>
+    <?php foreach ($links as $chave => [$url, $rotulo]): ?>
+      <a href="<?= $url ?>"<?= $chave === $ativo ? ' class="ativo"' : '' ?>><?= $rotulo ?></a>
+    <?php endforeach; ?>
+    <span class="usuario"><?= htmlspecialchars($u['nome'] ?? '') ?> · <a href="logout.php">sair</a></span>
+  </nav>
+</header>
+<main class="wrap">
+<?php
+}
+
+function rodape(): void
+{
+    echo "</main>\n</body>\n</html>\n";
+}

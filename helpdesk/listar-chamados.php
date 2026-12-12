@@ -1,0 +1,93 @@
+<?php
+/**
+ * Lista de chamados (GET).
+ * Cliente: aba = pendentes | aprovacao | encerrados | todos (só os que ele pode ver).
+ * Equipe:  escopo = todos | meus | equipe | sem_responsavel; status = pendentes | <status> | todos;
+ *          empresa_id, responsavel_id, servico_id, busca; pagina (50 por página).
+ */
+require_once __DIR__ . '/api.php';
+
+$u = usuario();
+$where = [];
+$params = [];
+
+// Aprovação pendente: resolvido e sem resposta de Concordo/Não concordo depois da resolução
+$semAprovacao = 'NOT EXISTS (SELECT 1 FROM aprovacoes_resolucao ap WHERE ap.chamado_id = c.id
+                 AND ap.resposta IS NOT NULL AND ap.respondido_em >= c.resolvido_em)';
+
+if (!eh_equipe()) {
+    $where[] = 'c.empresa_id = ?';
+    $params[] = $u['empresa_id'];
+    if (!$u['ve_chamados_empresa']) {
+        $where[] = '(c.solicitante_id = ? OR EXISTS (SELECT 1 FROM chamado_copias cc WHERE cc.chamado_id = c.id AND (cc.usuario_id = ? OR cc.email = ?)))';
+        array_push($params, $u['id'], $u['id'], $u['email']);
+    }
+    $aba = $_GET['aba'] ?? 'pendentes';
+    if ($aba === 'pendentes')  $where[] = "c.status IN ('novo','em_atendimento','aguardando')";
+    if ($aba === 'aprovacao')  $where[] = "c.status = 'resolvido' AND $semAprovacao";
+    if ($aba === 'encerrados') $where[] = "c.status IN ('resolvido','fechado','cancelado')";
+} else {
+    $escopo = $_GET['escopo'] ?? 'todos';
+    if ($escopo === 'meus') { $where[] = 'c.responsavel_id = ?'; $params[] = $u['id']; }
+    if ($escopo === 'equipe') {
+        $where[] = 'c.equipe_id IN (SELECT equipe_id FROM usuario_equipes WHERE usuario_id = ?)';
+        $params[] = $u['id'];
+    }
+    if ($escopo === 'sem_responsavel') $where[] = 'c.responsavel_id IS NULL';
+
+    $status = $_GET['status'] ?? 'pendentes';
+    if ($status === 'pendentes') $where[] = "c.status IN ('novo','em_atendimento','aguardando')";
+    elseif (isset(STATUS[$status])) { $where[] = 'c.status = ?'; $params[] = $status; }
+
+    foreach (['empresa_id' => 'c.empresa_id', 'responsavel_id' => 'c.responsavel_id', 'servico_id' => 'c.servico_id'] as $campo => $coluna) {
+        if ($v = get_int($campo)) { $where[] = "$coluna = ?"; $params[] = $v; }
+    }
+}
+
+// Busca: número exato, assunto ou texto das ações (internas só para a equipe)
+$busca = trim((string) ($_GET['busca'] ?? ''));
+if ($busca !== '') {
+    if (ctype_digit($busca)) {
+        $where[] = 'c.id = ?';
+        $params[] = (int) $busca;
+    } else {
+        $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $busca) . '%';
+        $where[] = '(c.assunto LIKE ? OR EXISTS (SELECT 1 FROM chamado_acoes a WHERE a.chamado_id = c.id AND a.texto_html LIKE ?'
+                 . (eh_equipe() ? '' : ' AND a.publica = 1') . '))';
+        array_push($params, $like, $like);
+    }
+}
+
+$porPagina = 50;
+$pagina = max(1, get_int('pagina') ?? 1);
+$sqlWhere = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+
+try {
+    $db = getDb();
+    $st = $db->prepare("SELECT COUNT(*) FROM chamados c $sqlWhere");
+    $st->execute($params);
+    $total = (int) $st->fetchColumn();
+
+    $st = $db->prepare("SELECT c.id, c.assunto, c.criado_em, c.ultima_acao_em, c.status, c.justificativa, c.urgencia,
+                               e.nome AS empresa, s.nome AS solicitante, sv.nome AS servico, ca.nome AS categoria,
+                               r.nome AS responsavel, eq.nome AS equipe
+                        FROM chamados c
+                        JOIN empresas e ON e.id = c.empresa_id
+                        JOIN usuarios s ON s.id = c.solicitante_id
+                        LEFT JOIN servicos sv ON sv.id = c.servico_id
+                        LEFT JOIN categorias ca ON ca.id = c.categoria_id
+                        LEFT JOIN usuarios r ON r.id = c.responsavel_id
+                        LEFT JOIN equipes eq ON eq.id = c.equipe_id
+                        $sqlWhere
+                        ORDER BY COALESCE(c.ultima_acao_em, c.criado_em) DESC
+                        LIMIT $porPagina OFFSET " . (($pagina - 1) * $porPagina));
+    $st->execute($params);
+    $linhas = $st->fetchAll();
+    foreach ($linhas as &$l) {
+        $l['status_rotulo'] = STATUS[$l['status']] ?? $l['status'];
+        $l['justificativa_rotulo'] = JUSTIFICATIVAS[$l['justificativa'] ?? ''] ?? '';
+    }
+    responder(['sucesso' => true, 'total' => $total, 'pagina' => $pagina, 'por_pagina' => $porPagina, 'chamados' => $linhas]);
+} catch (Throwable $e) {
+    falha($e, 'Falha ao listar os chamados');
+}

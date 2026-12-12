@@ -1,0 +1,97 @@
+<?php
+require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/layout.php';
+require_login('equipe');
+
+topo('Tickets', 'tickets');
+?>
+<div class="linha-topo">
+  <div><h1>Tickets</h1><div class="suave" id="resumo"></div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px">
+    <div class="abas" id="escopos" style="border:0;padding:0">
+      <button type="button" data-escopo="todos">Todos</button>
+      <button type="button" data-escopo="meus">Meus</button>
+      <button type="button" data-escopo="equipe">Minha equipe</button>
+      <button type="button" data-escopo="sem_responsavel">Sem responsável</button>
+    </div>
+    <a class="btn" href="cliente-novo.php">+ Abrir para um cliente</a>
+  </div>
+</div>
+
+<form class="cartao filtros" id="filtros">
+  <label style="flex:2 1 240px">Buscar<input type="search" name="busca" placeholder="Nº, assunto ou texto das ações"></label>
+  <label>Cliente<select name="empresa_id" id="fEmpresa"></select></label>
+  <label>Status<select name="status" id="fStatus"></select></label>
+  <label>Responsável<select name="responsavel_id" id="fResp"></select></label>
+  <label>Serviço<select name="servico_id" id="fServico"></select></label>
+  <button type="submit" class="btn">Filtrar</button>
+</form>
+
+<section class="tabela-box"><div id="lista"><div class="vazio">Carregando…</div></div></section>
+<div id="paginas" style="display:flex;gap:8px;justify-content:flex-end"></div>
+
+<script>
+const filtro = { escopo: parametroUrl('escopo') || 'todos', status: parametroUrl('status') || 'pendentes', pagina: 1 };
+
+async function iniciar() {
+  const d = await getJson('listar-opcoes.php');
+  document.getElementById('fEmpresa').innerHTML = opcoes(d.empresas, '', 'Todos');
+  document.getElementById('fResp').innerHTML = opcoes(d.consultores, '', 'Todos');
+  document.getElementById('fServico').innerHTML = opcoes(d.servicos, '', 'Todos');
+  document.getElementById('fStatus').innerHTML = opcoesMapa({ pendentes: 'Pendentes', ...STATUS, todos: 'Todos' }, filtro.status);
+  marcarEscopo();
+  carregar();
+}
+
+function marcarEscopo() {
+  document.querySelectorAll('#escopos button').forEach(b => b.classList.toggle('ativa', b.dataset.escopo === filtro.escopo));
+}
+
+async function carregar() {
+  const box = document.getElementById('lista');
+  const f = Object.fromEntries(new FormData(document.getElementById('filtros')).entries());
+  const qs = new URLSearchParams({ ...f, escopo: filtro.escopo, pagina: filtro.pagina });
+  box.innerHTML = '<div class="vazio">Carregando…</div>';
+  try {
+    const d = await getJson('listar-chamados.php?' + qs);
+    const ate = Math.min(d.total, d.pagina * d.por_pagina);
+    document.getElementById('resumo').textContent = d.total ? `Exibindo ${(d.pagina - 1) * d.por_pagina + 1} a ${ate} de ${d.total}` : '';
+    if (!d.chamados.length) { box.innerHTML = '<div class="vazio">Nenhum ticket com esses filtros.</div>'; document.getElementById('paginas').innerHTML = ''; return; }
+    box.innerHTML = `<table class="t" style="min-width:1180px"><thead><tr>
+        <th scope="col">Número</th><th scope="col">Assunto</th><th scope="col">Aberto em</th><th scope="col">Última ação</th>
+        <th scope="col">Cliente</th><th scope="col">Solicitante</th><th scope="col">Serviço</th><th scope="col">Responsável</th>
+        <th scope="col">Urgência</th><th scope="col">Status</th><th scope="col">Justificativa</th>
+      </tr></thead><tbody>` + d.chamados.map(c => `<tr>
+        <td>${c.id}</td>
+        <td><a class="assunto" href="equipe-chamado.php?id=${c.id}">${esc(c.assunto)}</a></td>
+        <td class="suave">${dataHora(c.criado_em, true)}</td>
+        <td class="suave">${dataHora(c.ultima_acao_em || c.criado_em, true)}</td>
+        <td>${esc(c.empresa)}</td><td>${esc(c.solicitante)}</td><td>${esc(c.servico || '')}</td>
+        <td>${c.responsavel ? esc(c.responsavel) : '<a href="equipe-chamado.php?id=' + c.id + '"><strong>Atribuir</strong></a>'}</td>
+        <td>${c.urgencia ? `<span class="urg ${c.urgencia}">${URGENCIAS[c.urgencia]}</span>` : '<span class="suave">—</span>'}</td>
+        <td>${chipStatus(c.status, c.status_rotulo)}</td>
+        <td class="suave">${esc(c.justificativa_rotulo)}</td>
+      </tr>`).join('') + '</tbody></table>';
+    const paginas = Math.ceil(d.total / d.por_pagina);
+    document.getElementById('paginas').innerHTML = paginas > 1
+      ? `<button class="btn sec" ${d.pagina <= 1 ? 'disabled' : ''} data-pag="${d.pagina - 1}">Anterior</button><button class="btn sec" ${d.pagina >= paginas ? 'disabled' : ''} data-pag="${d.pagina + 1}">Próxima</button>`
+      : '';
+  } catch (e) {
+    box.innerHTML = `<div class="vazio">${esc(e.message)}</div>`;
+  }
+}
+
+document.getElementById('filtros').addEventListener('submit', ev => { ev.preventDefault(); filtro.pagina = 1; carregar(); });
+document.getElementById('escopos').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-escopo]');
+  if (!b) return;
+  filtro.escopo = b.dataset.escopo; filtro.pagina = 1; marcarEscopo(); carregar();
+});
+document.getElementById('paginas').addEventListener('click', ev => {
+  const p = ev.target.dataset?.pag;
+  if (p) { filtro.pagina = Number(p); carregar(); }
+});
+
+iniciar().catch(e => { document.getElementById('lista').innerHTML = `<div class="vazio">${esc(e.message)}</div>`; });
+</script>
+<?php rodape(); ?>

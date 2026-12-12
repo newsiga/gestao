@@ -113,3 +113,41 @@ Prazos: a definir com a equipe.
 - Quem pode ver os chamados da empresa toda (hoje no Movidesk) e se isso vem na importação.
 - Lista definitiva de serviços, categorias e tipos de hora: importar do Movidesk e revisar.
 - Conta no Postmark: criação e configuração do DNS (Cloudflare) feitas pelo Felipe.
+
+## Estrutura (fase 1)
+
+| Arquivo | Função |
+|---|---|
+| `db.php`, `auth.php`, `api.php`, `comum.php` | Conexão, login (tabela `usuarios`), base dos endpoints JSON com CSRF, regras de status e permissão |
+| `layout.php`, `helpdesk.css`, `helpdesk.js` | Menu, estilo e helpers de tela |
+| `login.php`, `logout.php`, `index.php` | Acesso; `index.php` manda cada perfil para o seu painel |
+| `cliente-painel.php`, `cliente-novo.php`, `cliente-chamado.php` | Portal do cliente (a equipe usa `cliente-novo.php` para abrir em nome de um cliente) |
+| `equipe-painel.php`, `equipe-tickets.php`, `equipe-chamado.php` | Painel, lista e atendimento da equipe |
+| `admin-cadastros.php` | Usuários, empresas, departamentos, equipes, serviços, categorias, tipos de hora e parâmetros |
+| `listar-*`, `salvar-*`, `atualizar-chamado.php`, `chamado-dados.php`, `painel-dados.php`, `responder-resolucao.php` | Endpoints JSON |
+| `anexos.php`, `baixar-anexo.php` | Upload e download protegido dos anexos |
+
+O texto das ações é gravado como HTML gerado pelo sistema (texto escapado, quebras em `<br>`). Na migração, o HTML vindo do Movidesk precisa ser higienizado antes de gravar.
+
+Pendente para as próximas fases: apontamento de horas e cron de prazos (fase 2); e-mails, webhook de entrada, links de Concordo / Não concordo e recuperação de senha (fase 3); cadastro de avisos do mural.
+
+## Instalação da homologação (uma vez)
+
+1. **Banco** (cPanel da Hostgator):
+   1. *Bancos de dados MySQL* › *Criar novo banco de dados*: `helpdesk` (o cPanel cria `hgnew010_helpdesk`).
+   2. Mesma tela, *Usuários MySQL* › *Adicionar novo usuário*: `helpdesk`, com senha gerada pelo gerador do cPanel. Guardar a senha.
+   3. *Adicionar usuário ao banco de dados*: usuário `hgnew010_helpdesk`, banco `hgnew010_helpdesk`, marcar **Todos os privilégios**.
+   4. *phpMyAdmin* › banco `hgnew010_helpdesk` › aba *SQL* › colar `docs/helpdesk-schema.sql` › *Executar*.
+2. **Configuração:** no servidor, criar `~/repos/gestao/config-helpdesk.php` a partir de `docs/helpdesk-config.example.php`, com a senha do passo 1.2. As seções do CRM e do Postmark ficam com os valores de exemplo até as fases que usam.
+3. **Primeiro administrador:** gerar o hash no servidor com `php -r "echo password_hash('SENHA', PASSWORD_DEFAULT), PHP_EOL;"` e rodar no phpMyAdmin:
+
+   ```sql
+   INSERT INTO usuarios (tipo, nome, email, senha_hash) VALUES ('admin', 'Felipe Valença', '<e-mail>', '<hash>');
+   ```
+
+   Os demais usuários são criados pela tela Cadastros.
+4. **Subdomínio:** no cPanel, criar `helpdesk.newsiga.com.br` com raiz em `~/repos/gestao/helpdesk`. No Cloudflare, registro `A` `helpdesk` → `108.167.188.154`, só DNS, sem proxy (mesmo modelo de `obras`). O AutoSSL emite o certificado.
+5. **Deploy:** o código está no branch `helpdesk`. Para homologar, levar para o `main` e rodar o `git pull` de sempre (ver `docs/deploy.md`).
+6. **Limite de upload:** conferir se `upload_max_filesize` e `post_max_size` do PHP comportam o `anexo_max_mb` (20 MB). Se não, ajustar em *Selecionar versão do PHP* › *Opções* no cPanel.
+
+**Antes da produção:** apagar os chamados de teste da homologação, porque a migração traz os chamados do Movidesk com o número original e o `AUTO_INCREMENT` precisa partir do maior número migrado + 1.

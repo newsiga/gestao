@@ -1,0 +1,123 @@
+<?php
+/**
+ * Regras de negócio comuns: rótulos, permissão de ver chamado, histórico
+ * e transições de status. A tabela de transições está em docs/helpdesk.md.
+ */
+
+const STATUS = [
+    'novo'           => 'Novo',
+    'em_atendimento' => 'Em atendimento',
+    'aguardando'     => 'Aguardando',
+    'resolvido'      => 'Resolvido',
+    'fechado'        => 'Fechado',
+    'cancelado'      => 'Cancelado',
+];
+const STATUS_PENDENTES = ['novo', 'em_atendimento', 'aguardando'];
+const JUSTIFICATIVAS = ['retorno_cliente' => 'Retorno do cliente'];
+const URGENCIAS = ['baixa' => 'Baixa', 'media' => 'Média', 'alta' => 'Alta'];
+
+/** Texto digitado vira HTML seguro (sem tags do usuário). */
+function texto_para_html(string $texto): string
+{
+    return nl2br(htmlspecialchars($texto, ENT_QUOTES, 'UTF-8'), false);
+}
+
+/** Código aleatório do endereço de resposta por e-mail. */
+function novo_token_resposta(): string
+{
+    return bin2hex(random_bytes(5));
+}
+
+/** Carrega o chamado (ou null). */
+function carregar_chamado(int $id): ?array
+{
+    $st = getDb()->prepare('SELECT * FROM chamados WHERE id = ?');
+    $st->execute([$id]);
+    return $st->fetch() ?: null;
+}
+
+/**
+ * Pode ver o chamado? Equipe vê todos. Cliente vê os da própria empresa
+ * quando é o solicitante, está em cópia ou tem ve_chamados_empresa.
+ */
+function pode_ver_chamado(array $chamado): bool
+{
+    $u = usuario();
+    if (!$u) return false;
+    if (eh_equipe()) return true;
+    if ((int) $chamado['empresa_id'] !== (int) $u['empresa_id']) return false;
+    if ($u['ve_chamados_empresa'] || (int) $chamado['solicitante_id'] === (int) $u['id']) return true;
+
+    $st = getDb()->prepare('SELECT 1 FROM chamado_copias WHERE chamado_id = ? AND (usuario_id = ? OR email = ?)');
+    $st->execute([$chamado['id'], $u['id'], $u['email']]);
+    return (bool) $st->fetchColumn();
+}
+
+/** Grava uma linha do histórico (botão Detalhes). $autorId nulo = sistema. */
+function registrar_historico(int $chamadoId, string $campo, ?string $anterior, ?string $novo, ?int $autorId, ?string $motivo = null): void
+{
+    getDb()->prepare('INSERT INTO chamado_historico (chamado_id, campo, valor_anterior, valor_novo, autor_id, motivo) VALUES (?,?,?,?,?,?)')
+        ->execute([$chamadoId, $campo, $anterior, $novo, $autorId, $motivo]);
+}
+
+/** Rótulo do status com a justificativa, como no Movidesk: "Aguardando » Retorno do cliente". */
+function rotulo_status(string $status, ?string $justificativa): string
+{
+    $r = STATUS[$status] ?? $status;
+    if ($justificativa && isset(JUSTIFICATIVAS[$justificativa])) $r .= ' » ' . JUSTIFICATIVAS[$justificativa];
+    return $r;
+}
+
+/**
+ * Muda o status, preenche as datas de controle e grava o histórico.
+ * Não faz nada se o status e a justificativa já forem os mesmos.
+ */
+function mudar_status(array $chamado, string $novo, ?string $justificativa, ?int $autorId, ?string $motivo = null): void
+{
+    if ($chamado['status'] === $novo && ($chamado['justificativa'] ?? null) === $justificativa) return;
+
+    $campos = ['status = ?', 'justificativa = ?'];
+    $valores = [$novo, $justificativa];
+
+    $campos[] = 'aguardando_desde = ?';
+    $valores[] = $novo === 'aguardando' ? date('Y-m-d H:i:s') : null;
+
+    if ($novo === 'resolvido') { $campos[] = 'resolvido_em = NOW()'; }
+    if ($novo === 'fechado')   { $campos[] = 'fechado_em = NOW()'; }
+    if (in_array($novo, STATUS_PENDENTES, true)) { $campos[] = 'resolvido_em = NULL'; $campos[] = 'fechado_em = NULL'; }
+
+    $valores[] = $chamado['id'];
+    getDb()->prepare('UPDATE chamados SET ' . implode(', ', $campos) . ' WHERE id = ?')->execute($valores);
+
+    registrar_historico(
+        (int) $chamado['id'], 'status',
+        rotulo_status($chamado['status'], $chamado['justificativa'] ?? null),
+        rotulo_status($novo, $justificativa),
+        $autorId, $motivo
+    );
+}
+
+/** Marca a última ação do chamado (ordena listas e painéis). */
+function tocar_chamado(int $chamadoId): void
+{
+    getDb()->prepare('UPDATE chamados SET ultima_acao_em = NOW() WHERE id = ?')->execute([$chamadoId]);
+}
+
+/** "Equipe » Consultor" do responsável, para histórico e telas. */
+function rotulo_responsavel(?int $equipeId, ?int $responsavelId): string
+{
+    if (!$responsavelId && !$equipeId) return 'Não informado';
+    $db = getDb();
+    $partes = [];
+    if ($equipeId) {
+        $st = $db->prepare('SELECT nome FROM equipes WHERE id = ?');
+        $st->execute([$equipeId]);
+        $partes[] = $st->fetchColumn() ?: '?';
+    }
+    if ($responsavelId) {
+        $st = $db->prepare('SELECT nome FROM usuarios WHERE id = ?');
+        $st->execute([$responsavelId]);
+        $partes[] = $st->fetchColumn() ?: '?';
+    }
+    return implode(' » ', $partes);
+}
