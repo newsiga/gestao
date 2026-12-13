@@ -16,7 +16,7 @@ try {
         $st->execute([$id]);
         $e = $st->fetch();
         if (!$e) responder(['erro' => 'E-mail não encontrado.'], 404);
-        responder(['email' => $e]);
+        responder(['sucesso' => true, 'email' => $e]);
     }
     if ($id = get_int('recebido_id')) {
         $st = $db->prepare('SELECT id, remetente, destinatario, assunto, texto_resposta, conteudo_bruto, chamado_id, status, motivo, recebido_em FROM emails_recebidos WHERE id = ?');
@@ -29,7 +29,7 @@ try {
         }, $p['Attachments'] ?? []);
         $e['texto_completo'] = (string) ($p['TextBody'] ?? '');
         unset($e['conteudo_bruto']);
-        responder(['email' => $e]);
+        responder(['sucesso' => true, 'email' => $e]);
     }
 
     $aba = $_GET['aba'] ?? 'revisao';
@@ -46,7 +46,7 @@ try {
         'pendente' => (int) $db->query("SELECT COUNT(*) FROM fila_email WHERE status = 'pendente'")->fetchColumn(),
         'erro'     => (int) $db->query("SELECT COUNT(*) FROM fila_email WHERE status = 'erro'")->fetchColumn(),
     ];
-    responder(['lista' => $lista, 'contadores' => $cont, 'tipos' => EMAIL_TIPOS, 'modo' => email_modo(),
+    responder(['sucesso' => true, 'lista' => $lista, 'contadores' => $cont, 'tipos' => EMAIL_TIPOS, 'modo' => email_modo(),
                'teste_para' => email_modo() === 'teste' ? EMAIL_TESTE_PARA : null]);
 } catch (Throwable $e) {
     falha($e, 'Falha ao carregar os e-mails');
