@@ -131,12 +131,56 @@ function render() {
     return;
   }
   form.innerHTML = formSimples();
+  if (aba === 'departamentos') { lista.innerHTML = htmlDepartamentos(); return; }
   const linhas = cad[aba];
   lista.innerHTML = linhas.length ? `<table class="t"><thead><tr><th scope="col">Nome</th><th scope="col">Detalhe</th><th scope="col">Situação</th></tr></thead><tbody>` +
     linhas.map((c, i) => `<tr><td><a href="#" data-editar="${i}" class="assunto">${esc(c.nome)}</a></td>
       <td class="suave">${esc(c.empresa || (c.crm_cliente_id ? 'CRM #' + c.crm_cliente_id : ''))}</td>
       <td>${c.ativo === undefined || Number(c.ativo) ? 'Ativo' : 'Inativo'}</td></tr>`).join('') + '</tbody></table>' : '<div class="vazio">Nenhum cadastro.</div>';
 }
+
+/* Departamentos agrupados por cliente (Felipe, 13/12/2026): um bloco recolhido por empresa,
+   com busca por cliente ou departamento. Clicar no departamento abre para editar. */
+let buscaDepto = '';
+function htmlDepartamentos() {
+  const q = buscaDepto.trim().toLowerCase();
+  const grupos = new Map();
+  cad.departamentos.forEach((d, i) => {
+    const chave = d.empresa || '—';
+    if (!grupos.has(chave)) grupos.set(chave, { empresa_id: d.empresa_id, itens: [] });
+    grupos.get(chave).itens.push([d, i]);
+  });
+  const nomes = [...grupos.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const blocos = nomes.map(nome => {
+    const g = grupos.get(nome);
+    const casaEmpresa = !q || nome.toLowerCase().includes(q);
+    const itens = casaEmpresa ? g.itens : g.itens.filter(([d]) => d.nome.toLowerCase().includes(q));
+    if (!itens.length) return '';
+    itens.sort(([a], [b]) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    return `<details class="grupo-depto"${q ? ' open' : ''}>
+      <summary><strong>${esc(nome)}</strong> <span class="suave">· ${g.itens.length} departamento${g.itens.length > 1 ? 's' : ''}</span></summary>
+      <div class="deptos">${itens.map(([d, i]) => `<a href="#" data-editar="${i}" class="depto${d.ativo === undefined || Number(d.ativo) ? '' : ' inativo'}">${esc(d.nome)}</a>`).join('')}
+        <button type="button" class="btn-mini" data-novo-depto="${esc(g.empresa_id)}">+ Incluir</button></div>
+    </details>`;
+  }).join('');
+  return `<input type="search" id="buscaDepto" class="busca-mini" placeholder="Buscar cliente ou departamento…" aria-label="Buscar cliente ou departamento" value="${esc(buscaDepto)}">`
+    + (blocos || `<div class="vazio">${cad.departamentos.length ? 'Nada encontrado.' : 'Nenhum departamento.'}</div>`);
+}
+document.getElementById('lista').addEventListener('input', ev => {
+  if (ev.target.id !== 'buscaDepto') return;
+  buscaDepto = ev.target.value;
+  const pos = ev.target.selectionStart;
+  document.getElementById('lista').innerHTML = htmlDepartamentos();
+  const campo = document.getElementById('buscaDepto');
+  campo.focus(); campo.setSelectionRange(pos, pos);
+});
+document.getElementById('lista').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-novo-depto]');
+  if (!b) return;
+  document.getElementById('formBox').innerHTML = formSimples({ empresa_id: b.dataset.novoDepto });
+  document.querySelector('#form [name="nome"]').focus();
+  window.scrollTo(0, 0);
+});
 
 async function carregar() {
   try {

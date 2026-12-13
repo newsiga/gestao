@@ -42,7 +42,6 @@ topo('Painel', 'painel');
     </section>
     <section class="cartao painel-bloco">
       <div class="bloco-cab"><h2>Ranking da equipe</h2></div>
-      <p class="suave bloco-sub">Quem mais resolveu chamados no mês. Atrasados: Novo ou Em atendimento abertos há 15 dias ou mais.</p>
       <div id="carga"></div>
     </section>
   </div>
@@ -115,7 +114,7 @@ function render() {
   document.getElementById('carga').innerHTML = `<table class="t ranking">
       <thead><tr><th scope="col">#</th><th scope="col">Consultor</th>${cab('Resolv.', 'Resolvidos no mês')}${cab('Pend.', 'Pendentes')}${cab('Novo', 'Novo')}${cab('Atend.', 'Em atendimento')}${cab('Atras.', 'Atrasados (15+ dias)')}</tr></thead>
       <tbody>${painel.carga.map((c, i) => `<tr>
-        <td class="rk-pos${i < 3 && Number(c.resolvidos_mes) ? ' top' : ''}">${i + 1}º</td>
+        <td class="rk-pos${i < 3 && Number(c.resolvidos_mes) ? ' top' : ''}">${i < 3 && Number(c.resolvidos_mes) ? `<span class="medalha" role="img" aria-label="${i + 1}º lugar" title="${i + 1}º lugar em resolvidos no mês">${['🥇', '🥈', '🥉'][i]}</span>` : `${i + 1}º`}</td>
         <td><a class="rk-nome" href="equipe-tickets.php?responsavel_id=${c.id}"><span class="avatar" aria-hidden="true">${esc(iniciais(c.nome))}</span><span>${esc(c.nome)}</span></a></td>
         <td>${Number(c.resolvidos_mes) ? `<strong class="txt-ok">${c.resolvidos_mes}</strong>` : '<span class="suave">0</span>'}</td>
         <td><strong>${c.pendentes}</strong></td>

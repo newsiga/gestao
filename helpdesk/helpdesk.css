@@ -419,6 +419,7 @@ button.link.perigo { color: var(--erro); }
 .ranking .avatar { width: 28px; height: 28px; font-size: 11px; }
 .rk-pos { font-weight: 700; color: var(--suave); }
 .rk-pos.top { color: #1F5C3F; }
+.rk-pos .medalha { font-size: 20px; line-height: 1; }
 
 /* Páginas públicas (resolução pelo e-mail, senha) */
 .publica-box { max-width: 460px; }
@@ -485,3 +486,13 @@ button.link.perigo { color: var(--erro); }
 .painel-grade > .painel-bloco, .painel-coluna > .painel-bloco { min-height: 0; overflow: hidden; }
 #servicos, #carga { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
 .ranking thead th { position: sticky; top: 0; z-index: 1; }
+
+/* Cadastros › Departamentos agrupados por cliente (13/12/2026) */
+#buscaDepto { margin: 4px 0 12px; max-width: 360px; }
+.grupo-depto { border: 1px solid var(--linha); border-radius: 10px; margin-bottom: 8px; background: #fff; }
+.grupo-depto summary { cursor: pointer; padding: 12px 14px; list-style-position: inside; }
+.grupo-depto[open] summary { border-bottom: 1px solid var(--linha); }
+.grupo-depto .deptos { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; align-items: center; }
+.grupo-depto .depto { padding: 6px 12px; border-radius: 999px; background: #EEF3EF; color: var(--primaria); font-weight: 600; font-size: 14px; text-decoration: none; }
+.grupo-depto .depto:hover { background: #DCE8DF; }
+.grupo-depto .depto.inativo { opacity: .55; text-decoration: line-through; }
