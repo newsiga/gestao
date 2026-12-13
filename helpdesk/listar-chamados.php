@@ -100,7 +100,8 @@ try {
     $st->execute($params);
     $linhas = $st->fetchAll();
     foreach ($linhas as &$l) {
-        $l['status_rotulo'] = STATUS[$l['status']] ?? $l['status'];
+        // Com a justificativa: o cliente e a equipe veem se o Aguardando é do cliente ou da TOTVS (Felipe, 13/12/2026)
+        $l['status_rotulo'] = rotulo_status($l['status'], $l['justificativa']);
         $l['justificativa_rotulo'] = JUSTIFICATIVAS[$l['justificativa'] ?? ''] ?? '';
     }
     responder(['sucesso' => true, 'total' => $total, 'pagina' => $pagina, 'por_pagina' => $porPagina, 'chamados' => $linhas]);
