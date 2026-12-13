@@ -24,7 +24,7 @@ Mockup das telas: https://claude.ai/artifact/V74R5B8g821jaVtj6ve5Jt
 | Configuração | `config-helpdesk.php` um nível acima de `helpdesk/`, fora do Git (entrar no `.gitignore` antes de criar). Modelo em `docs/helpdesk-config.example.php` |
 | E-mail | Postmark, plano Pro (envio pela API HTTP + recebimento por webhook). Conta e DNS (SPF, DKIM, DMARC) só na fase 3; antes disso os e-mails ficam na fila sem envio |
 | Anexos | `~/helpdesk-anexos`, fora do Git e da pasta pública; só abrem com login e permissão no chamado (mesmo padrão de `obras/baixar-anexo.php`) |
-| Rotinas | Cron da Hostgator: `cron-email.php` (a cada minuto: fila de envio) e `cron-status.php` (a cada hora: prazos automáticos) |
+| Rotinas | Cron da Hostgator: `cron-email.php` (a cada 15 minutos: reserva da fila de envio) e `cron-status.php` (a cada hora: prazos automáticos) |
 
 **Por que não evoluir a Área do Cliente:** o código dela é compacto (uma linha por arquivo), o banco não tem as tabelas de chamado e as regras de valor dela estão desatualizadas. O helpdesk novo absorve o que ela faz (login de cliente, acompanhamento), e a Área do Cliente é desligada junto com o Movidesk. Os usuários de cliente dela são importados.
 
@@ -60,7 +60,7 @@ Toda mudança de status, responsável ou classificação grava uma linha em `cha
 
 Implementado na fase 3 (12/12/2026). Detalhes de funcionamento na seção "E-mail (fase 3)", mais abaixo.
 
-**Envio:** as telas só gravam em `fila_email`; o `cron-email.php` envia pela API do Postmark, com até 5 tentativas. Destinatários: solicitante + cópias. `Reply-To: chamado-<id>-<token_resposta>@<domínio de resposta>` e `[#<id>]` no assunto. E-mail de teste nunca vai para cliente real (ver `README.md`, seção 4).
+**Envio:** as telas gravam em `fila_email`, e o e-mail sai pela API do Postmark logo depois que a tela responde (`email-envio.php`, no fim da requisição), para o cliente receber na hora, como no Movidesk. O `cron-email.php` é a reserva: envia os atrasados de propósito (consultor responsável), repete as falhas (até 5 tentativas) e pega o que a tela não conseguiu enviar. Cada linha é reservada antes do envio (`enviar_apos` + 10 min numa única UPDATE), para tela e cron nunca enviarem o mesmo e-mail duas vezes (Felipe, 13/12/2026). Destinatários: solicitante + cópias. `Reply-To: chamado-<id>-<token_resposta>@<domínio de resposta>` e `[#<id>]` no assunto. E-mail de teste nunca vai para cliente real (ver `README.md`, seção 4).
 
 **Recebimento** (`webhook-email.php`, protegido por usuário e senha do webhook no Postmark):
 
@@ -228,7 +228,7 @@ Pendente para as próximas fases: e-mails, webhook de entrada, links de Concordo
 7. **Fase 3, banco e telas (uma vez):**
    1. *phpMyAdmin* › aba *SQL* › colar `docs/helpdesk-migracao-004.sql` › *Executar*.
    2. No `config-helpdesk.php` do servidor, acrescentar `EMAIL_MODO` (`'desligado'`), `EMAIL_TESTE_PARA`, `EMAIL_REMETENTE` e `EMAIL_DOMINIO_RESPOSTA`, como no modelo. Sem `EMAIL_DOMINIO_RESPOSTA` os e-mails saem sem o endereço de resposta do chamado, e a resposta do cliente só é achada pelo `[#id]` do assunto (o "Visualizar e-mail" avisa). Sem `EMAIL_REMETENTE` vale `Newsiga Atendimento <atendimento@newsiga.com.br>`, o mesmo endereço que o Movidesk usa. O Postmark envia por ele sem a caixa existir (basta o domínio autenticado), e as respostas vão para o endereço do chamado. Ainda assim, criar `atendimento@` como redirecionamento para a equipe, porque algum cliente pode escrever direto para ele. Com o envio desligado, todo e-mail é montado e fica em *E-mails › Enviados* para conferência, sem sair.
-   3. cPanel › *Cron Jobs*, a cada minuto: `/usr/local/bin/php /home2/hgnew010/repos/gestao/helpdesk/cron-email.php >> /home2/hgnew010/helpdesk-email.log 2>&1`.
+   3. cPanel › *Cron Jobs*, a cada 15 minutos (`*/15`, o menor intervalo da Hostgator; os e-mails normais não dependem dele): `/usr/local/bin/php /home2/hgnew010/repos/gestao/helpdesk/cron-email.php >> /home2/hgnew010/helpdesk-email.log 2>&1`.
 8. **Fase 3, Postmark (quando for testar o envio de verdade):**
    1. Criar a conta e um *Server* "Helpdesk". O recebimento (*Inbound*) exige o plano Pro.
    2. *Sender Signatures › Domains*: adicionar `newsiga.com.br` e criar no Cloudflare os registros que o Postmark mostrar (TXT do DKIM e CNAME do Return-Path), só DNS. Não mexem no e-mail atual da Newsiga.

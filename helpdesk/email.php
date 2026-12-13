@@ -1,8 +1,9 @@
 <?php
 /**
- * E-mails do helpdesk (fase 3). Nada é enviado direto da tela: tudo entra em
- * fila_email, dentro da mesma transação da mudança, e o cron-email.php envia
- * pelo Postmark. Regras de quando cada e-mail sai: docs/helpdesk.md, seção "E-mail".
+ * E-mails do helpdesk (fase 3). Tudo entra em fila_email, dentro da mesma transação
+ * da mudança. O envio pelo Postmark (email-envio.php) acontece no fim da requisição,
+ * depois da resposta à tela; o cron-email.php envia os atrasados e repete as falhas.
+ * Regras de quando cada e-mail sai: docs/helpdesk.md, seção "E-mail".
  *
  * EMAIL_MODO (config-helpdesk.php):
  *  - 'desligado' (padrão, inclusive sem a constante ou sem token do Postmark):
@@ -163,6 +164,17 @@ function enfileirar_email(PDO $db, string $tipo, ?int $chamadoId, ?int $acaoId, 
                   VALUES (?,?,?,?,?,?,?,?,?,?,?)')
        ->execute([$chamadoId, $acaoId, $tipo, $para, $cc ? implode(', ', $cc) : null, mb_substr($assunto, 0, 255), $corpo, $replyTo,
                   $anexos ? json_encode($anexos) : null, $enviarApos, $modo === 'desligado' ? 'suspenso' : 'pendente']);
+    if ($modo !== 'desligado' && $enviarApos === null) {
+        // Sai logo depois da resposta à tela (email-envio.php); os atrasados ficam para o cron
+        if (empty($GLOBALS['HD_ENVIO_IMEDIATO'])) {
+            $GLOBALS['HD_ENVIO_IMEDIATO'] = [];
+            register_shutdown_function(static function (): void {
+                require_once __DIR__ . '/email-envio.php';
+                enviar_fila_ao_final();
+            });
+        }
+        $GLOBALS['HD_ENVIO_IMEDIATO'][] = (int) $db->lastInsertId();
+    }
     if ($modo === 'desligado' && $chamadoId) {
         // valor_anterior = "fila:<id>": liga a linha do histórico ao e-mail (link "Visualizar e-mail" no ticket)
         registrar_historico($chamadoId, 'email', 'fila:' . $db->lastInsertId(), EMAIL_TIPOS[$tipo] ?? $tipo, null,
