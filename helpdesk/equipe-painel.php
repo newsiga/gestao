@@ -47,13 +47,14 @@ topo('Painel', 'painel');
   </div>
 </div>
 
+<?php /* Acessos dos clientes saiu do painel: ficam no menu Acessos e no card Solicitante do ticket.
+   E-mails para revisão: só o administrador gere (Felipe, 13/12/2026). */ ?>
+<?php if (eh_admin()): ?>
 <div class="painel-duas">
-  <section class="cartao painel-bloco"><div class="bloco-cab"><h2>Acessos dos clientes</h2><a class="bloco-link" href="equipe-acessos.php">Abrir →</a></div>
-    <input type="search" id="buscaAcesso" class="busca-mini" placeholder="Buscar cliente…" aria-label="Buscar cliente nos acessos">
-    <ul class="lista-acessos" id="acessos"></ul></section>
   <section class="cartao painel-bloco"><div class="bloco-cab"><h2>E-mails para revisão</h2></div>
     <div id="emails"></div></section>
 </div>
+<?php endif; ?>
 
 <script>
 const ehAdminPainel = <?= eh_admin() ? 'true' : 'false' ?>;
@@ -123,21 +124,12 @@ function render() {
         <td>${Number(c.antigos) ? `<span class="alerta-idade">${c.antigos}</span>` : '<span class="suave">—</span>'}</td>
       </tr>`).join('')}</tbody></table>`;
 
-  desenharAcessosPainel();
-  document.getElementById('emails').innerHTML = (painel.emails_revisao
-    ? `<strong>${painel.emails_revisao}</strong> resposta(s) de cliente aguardando revisão`
-    : '<span class="suave">Nenhuma resposta aguardando revisão.</span>')
-    + (ehAdminPainel ? ' · <a href="admin-emails.php">abrir E-mails</a>' : '');
+  if (ehAdminPainel) {
+    document.getElementById('emails').innerHTML = (painel.emails_revisao
+      ? `<strong>${painel.emails_revisao}</strong> resposta(s) de cliente aguardando revisão`
+      : '<span class="suave">Nenhuma resposta aguardando revisão.</span>') + ' · <a href="admin-emails.php">abrir E-mails</a>';
+  }
 }
-
-function desenharAcessosPainel() {
-  const q = (document.getElementById('buscaAcesso').value || '').trim().toLowerCase();
-  const lista = painel.acessos.filter(e => !q || e.nome.toLowerCase().includes(q));
-  document.getElementById('acessos').innerHTML = lista.length ? lista.map(e => `<li><a href="equipe-acessos.php?empresa_id=${e.id}">
-      <span>🔑 ${esc(e.nome)}</span><span class="suave">${Number(e.n) ? e.n + ' acesso' + (e.n > 1 ? 's' : '') : 'nenhum'}</span></a></li>`).join('')
-    : '<li class="suave">Nenhuma empresa.</li>';
-}
-document.getElementById('buscaAcesso').addEventListener('input', () => painel && desenharAcessosPainel());
 
 document.querySelector('.abas-mini').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-lista]');

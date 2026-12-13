@@ -325,6 +325,8 @@ function email_link_senha(PDO $db, array $usuario, string $token, string $tipo):
             . $li('<strong>Você decide o status</strong> ao enviar a ação: Em atendimento, Aguardando retorno do cliente ou Resolvido. Responder não muda o status sozinho.')
             . $li('<strong>Responda sempre pelo sistema.</strong> Resposta de consultor por e-mail não entra no chamado (fica sem apontamento) e vai para revisão.')
             . $li('<strong>Horas:</strong> acompanhe as suas horas do mês, com planilha para baixar.')
+            . $li('<strong>Acessos dos clientes:</strong> ficam no menu <strong>Acessos</strong>. '
+                . 'Se preferir, abra direto pelo ticket, no link de acessos do card <strong>Solicitante</strong>.')
             . '</ul>'
             . $h3('Prazos automáticos')
             . '<ul style="padding-left:20px;margin:0">'

@@ -99,10 +99,8 @@ try {
         $st->execute([$diasCritico]);
         $r['carga'] = $st->fetchAll();
 
-        // Mural da equipe = acessos dos clientes, por empresa (Felipe, 12/12/2026)
-        $r['acessos'] = $db->query("SELECT e.id, e.nome, COUNT(a.id) AS n FROM empresas e LEFT JOIN acessos a ON a.empresa_id = e.id
-                                    WHERE e.status = 'ativa' GROUP BY e.id, e.nome ORDER BY e.nome")->fetchAll();
-        $r['emails_revisao'] = (int) $db->query("SELECT COUNT(*) FROM emails_recebidos WHERE status = 'em_revisao'")->fetchColumn();
+        // Acessos dos clientes saiu do painel (menu Acessos e card Solicitante); e-mails para revisão só o administrador vê (Felipe, 13/12/2026)
+        if (eh_admin()) $r['emails_revisao'] = (int) $db->query("SELECT COUNT(*) FROM emails_recebidos WHERE status = 'em_revisao'")->fetchColumn();
     } else {
         $filtro = 'c.empresa_id = ?';
         $params = [$u['empresa_id']];
