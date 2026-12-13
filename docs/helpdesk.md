@@ -18,7 +18,7 @@ Mockup das telas: https://claude.ai/artifact/V74R5B8g821jaVtj6ve5Jt
 | Item | Decisão |
 |---|---|
 | Pasta | `helpdesk/`, no mesmo modelo de `obras/` e `crm/` (PHP puro, PDO, endpoints JSON `listar-*`, `salvar-*`...) |
-| Endereço | `helpdesk.newsiga.com.br` (homologação e produção), raiz em `~/repos/gestao/helpdesk`. O domínio de e-mail e um eventual `suporte.newsiga.com.br` ficam para a virada de chave |
+| Endereço | `helpdesk.newsiga.com.br` na homologação e nos pilotos, raiz em `~/repos/gestao/helpdesk`. Na virada de chave o sistema passa a ser `suporte.newsiga.com.br`, que hoje aponta para o Movidesk (Felipe, 13/12/2026; ver "Virada para suporte.newsiga.com.br") |
 | Banco | Próprio (`hgnew010_helpdesk`), schema em `docs/helpdesk-schema.sql` |
 | Contratos | Ficam no CRM. O helpdesk lê do banco do CRM com um usuário MySQL **só de leitura** (`clientes`, `contratos`, `fornecedores`) |
 | Configuração | `config-helpdesk.php` um nível acima de `helpdesk/`, fora do Git (entrar no `.gitignore` antes de criar). Modelo em `docs/helpdesk-config.example.php` |
@@ -266,3 +266,13 @@ Não sai e-mail: ação interna, resolução automática por falta de retorno (d
 **Senhas:** `senha_tokens.tipo` = `senha` (1 h) ou `acesso` (72 h). Um link novo invalida os anteriores. O cadastro de usuário aceita senha em branco: o admin envia o link de acesso.
 
 **Antes da produção:** apagar os chamados de teste da homologação, porque a migração traz os chamados do Movidesk com o número original e o `AUTO_INCREMENT` precisa partir do maior número migrado + 1.
+
+## Virada para suporte.newsiga.com.br
+
+Junto com o desligamento do Movidesk (fase 6). Nenhum endereço está fixo no código: tudo vem do config.
+
+1. **Cloudflare:** o registro `suporte` deixa de apontar para o Movidesk e passa a `A` → `108.167.188.154`, só DNS. Acrescentar `MX` `suporte` → `inbound.postmarkapp.com` (prioridade 10).
+2. **cPanel:** criar o subdomínio `suporte.newsiga.com.br` com a mesma raiz (`~/repos/gestao/helpdesk`); o AutoSSL emite o certificado.
+3. **`config-helpdesk.php`:** `BASE_URL` = `https://suporte.newsiga.com.br` e `EMAIL_DOMINIO_RESPOSTA` = `suporte.newsiga.com.br`.
+4. **Postmark:** *Inbound* com o domínio `suporte.newsiga.com.br` e o webhook em `https://suporte.newsiga.com.br/webhook-email.php?chave=...`.
+5. **`helpdesk.newsiga.com.br` continua no ar**, para os links dos e-mails já enviados. O recebimento acha o chamado pelo endereço sem olhar o domínio, então as respostas aos e-mails antigos (`chamado-N-...@helpdesk.newsiga.com.br`) também entram, desde que ainda cheguem ao Postmark. Conferir se o *Inbound* aceita os dois domínios; se não aceitar, a perda fica restrita aos chamados dos pilotos.
