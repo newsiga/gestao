@@ -466,3 +466,10 @@ button.link.perigo { color: var(--erro); }
 .aviso-resp a { text-decoration: none; color: var(--texto); font-size: 14px; }
 .aviso-resp a:hover { text-decoration: underline; }
 .aviso-resp button { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: var(--suave); }
+
+/* Como usar o portal (13/12/2026) */
+.como-usar { max-width: 920px; }
+.como-usar .cartao ul, .como-usar .cartao ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; }
+.como-usar .cartao > p.suave { margin: 12px 0 0; }
+.status-ajuda td { vertical-align: top; line-height: 1.5; }
+.status-ajuda td:first-child { white-space: nowrap; width: 1%; }

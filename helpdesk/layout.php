@@ -18,6 +18,7 @@ function topo(string $titulo, string $ativo): void
         $links = [
             'painel' => ['cliente-painel.php', 'Chamados'],
             'novo'   => ['cliente-novo.php', 'Novo chamado'],
+            'ajuda'  => ['como-usar.php', 'Como usar'],
         ];
     }
     $v = fn(string $arq) => filemtime(__DIR__ . '/' . $arq);

@@ -61,7 +61,7 @@ if (esta_logado()) {
     <label class="campo">E-mail<input type="email" name="email" value="<?= htmlspecialchars($email) ?>" required autofocus autocomplete="username"></label>
     <label class="campo">Senha<input type="password" name="senha" required autocomplete="current-password"></label>
     <button type="submit" class="btn">Entrar</button>
-    <div class="suave"><a href="esqueci-senha.php">Esqueci a senha</a></div>
+    <div class="suave"><a href="esqueci-senha.php">Esqueci a senha</a> · <a href="como-usar.php">Como usar o portal</a></div>
   </form>
 </body>
 </html>

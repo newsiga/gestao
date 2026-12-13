@@ -304,12 +304,46 @@ function email_link_senha(PDO $db, array $usuario, string $token, string $tipo):
 {
     $url = base_url() . '/redefinir-senha.php?t=' . urlencode($token);
     if ($tipo === 'acesso') {
-        $titulo = 'Seu acesso ao portal de suporte';
-        $corpo = '<p>Olá, ' . h($usuario['nome']) . '.</p>'
-            . '<p>Seu acesso ao portal de suporte da Newsiga foi criado. Por ele você abre e acompanha seus chamados.</p>'
-            . '<p>Seu login é <strong>' . h($usuario['email']) . '</strong>. Clique no botão para criar sua senha:</p>'
+        // Onboarding (13/12/2026), no lugar do e-mail manual do Movidesk com o POP em PDF:
+        // o passo a passo completo fica na página "Como usar" (como-usar.php).
+        $titulo = 'Seu acesso ao Portal de Suporte da Newsiga';
+        $site = preg_replace('#^https?://#', '', base_url());
+        $prazoAg = (int) parametro('prazo_aguardando_dias', '5');
+        $prazoFe = (int) parametro('prazo_fechamento_dias', '5');
+        $li = fn(string $t) => '<li style="margin:0 0 6px">' . $t . '</li>';
+        $h3 = fn(string $t) => '<h3 style="font-size:16px;margin:22px 0 8px;color:#0C2A23">' . $t . '</h3>';
+        $corpo = '<p>Olá, ' . h($usuario['nome']) . '. Tudo bem?</p>'
+            . '<p>Criamos o seu acesso ao <strong>Portal de Suporte da Newsiga</strong>, o canal oficial para registro e acompanhamento '
+            . 'dos seus atendimentos relacionados ao Protheus.</p>'
+            . $h3('Dados de acesso')
+            . '<p style="margin:0 0 4px"><strong>Endereço:</strong> <a href="' . h(base_url()) . '">' . h($site) . '</a></p>'
+            . '<p style="margin:0 0 12px"><strong>Login:</strong> ' . h($usuario['email']) . '</p>'
             . '<p>' . botao_email($url, 'Criar minha senha') . '</p>'
-            . '<p style="font-size:13px;color:#6b756f">O link vale por 72 horas e só pode ser usado uma vez.</p>';
+            . '<p style="font-size:13px;color:#6b756f">O link vale por 72 horas e só pode ser usado uma vez. '
+            . 'Se passar do prazo, use "Esqueci a senha" na tela de entrada.</p>'
+            . $h3('Como abrir um chamado')
+            . '<ol style="padding-left:20px;margin:0">'
+            . $li('Entre no portal e clique em <strong>Novo chamado</strong>.')
+            . $li('Escolha o <strong>Serviço</strong> e a <strong>Categoria</strong> do assunto.')
+            . $li('Escreva um <strong>Assunto</strong> curto e descreva o problema em <strong>Mensagem</strong>. Prints podem ser colados direto no texto (Ctrl+V).')
+            . $li('Se precisar, inclua anexos e, em <strong>Em cópia</strong>, quem também acompanha.')
+            . $li('Clique em <strong>Enviar chamado</strong>.')
+            . '</ol>'
+            . '<p>Quanto mais detalhes, mais rápido identificamos e resolvemos. Um assunto por chamado.</p>'
+            . $h3('Como funcionam os status')
+            . '<ul style="padding-left:20px;margin:0">'
+            . $li('Quando o consultor responde e fica <strong>Aguardando o seu retorno</strong>, o chamado passa para <strong>Resolvido</strong> se não houver resposta em ' . $prazoAg . ' dias corridos.')
+            . $li('Em <strong>Resolvido</strong>, se você responder (pelo portal ou pelo e-mail), o chamado volta para <strong>Em atendimento</strong>.')
+            . $li('Sem interação em ' . $prazoFe . ' dias corridos, o chamado resolvido é <strong>Fechado</strong> e não recebe mais respostas. Para continuar o assunto, abra um novo chamado.')
+            . '</ul>'
+            . '<p>Você pode responder pelo portal ou respondendo os e-mails do chamado. Chamados novos são abertos só pelo portal.</p>'
+            . '<p>' . botao_email(base_url() . '/como-usar.php', 'Ver o passo a passo completo', '#3F8C63') . '</p>'
+            . $h3('Por que usar o portal')
+            . '<ul style="padding-left:20px;margin:0">'
+            . $li('organiza e prioriza as demandas;') . $li('mantém o histórico dos atendimentos;')
+            . $li('dá mais agilidade ao suporte;') . $li('evita que solicitações se percam no WhatsApp ou no e-mail.')
+            . '</ul>'
+            . '<p>Em caso de dúvida no acesso ou na abertura do chamado, é só nos acionar.</p>';
     } else {
         $titulo = 'Redefinição de senha';
         $corpo = '<p>Olá, ' . h($usuario['nome']) . '.</p>'
