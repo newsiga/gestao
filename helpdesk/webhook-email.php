@@ -72,6 +72,7 @@ try {
     [$status, $motivo, $chamadoId, $acaoId] = processar_entrada($db, $p, $emailId);
     $db->prepare('UPDATE emails_recebidos SET status = ?, motivo = COALESCE(?, motivo), chamado_id = ?, acao_id = ? WHERE id = ?')
        ->execute([$status, $motivo, $chamadoId, $acaoId, $emailId]);
+    if ($status !== 'em_revisao') aliviar_email_guardado($db, $emailId);
     $db->commit();
 } catch (Throwable $e) {
     if ($db->inTransaction()) $db->rollBack();

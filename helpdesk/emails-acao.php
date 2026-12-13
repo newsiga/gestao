@@ -26,6 +26,7 @@ try {
         if ($acao === 'descartar') {
             $db->prepare("UPDATE emails_recebidos SET status = 'descartado', motivo = 'Descartado na revisão', revisado_por = ? WHERE id = ?")
                ->execute([$u['id'], $e['id']]);
+            aliviar_email_guardado($db, (int) $e['id']);
             responder(['sucesso' => true]);
         }
 
@@ -40,6 +41,7 @@ try {
         }
         $db->prepare("UPDATE emails_recebidos SET status = 'processado', motivo = ?, chamado_id = ?, acao_id = ?, revisado_por = ? WHERE id = ?")
            ->execute(['Gravado na revisão', $cid, $acaoId, $u['id'], $e['id']]);
+        aliviar_email_guardado($db, (int) $e['id']);
         $db->commit();
         responder(['sucesso' => true, 'chamado_id' => $cid]);
     }

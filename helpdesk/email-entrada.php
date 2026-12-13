@@ -6,6 +6,21 @@
  */
 require_once __DIR__ . '/email.php';
 
+/**
+ * Depois de tratado, o e-mail guardado perde o conteúdo dos anexos (base64): os arquivos
+ * já estão na pasta de anexos, e repetir no banco só deixaria o banco pesado.
+ * Os nomes, tipos e tamanhos continuam. E-mail em revisão mantém tudo (é preciso para gravar).
+ */
+function aliviar_email_guardado(PDO $db, int $emailId): void
+{
+    $st = $db->prepare('SELECT conteudo_bruto FROM emails_recebidos WHERE id = ?');
+    $st->execute([$emailId]);
+    $p = json_decode((string) $st->fetchColumn(), true);
+    if (!is_array($p) || empty($p['Attachments'])) return;
+    foreach ($p['Attachments'] as $i => $a) $p['Attachments'][$i]['Content'] = '';
+    $db->prepare('UPDATE emails_recebidos SET conteudo_bruto = ? WHERE id = ?')->execute([json_encode($p, JSON_UNESCAPED_UNICODE), $emailId]);
+}
+
 /** Remetente do payload do Postmark, em minúsculas. */
 function entrada_remetente(array $p): string
 {
