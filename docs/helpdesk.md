@@ -69,7 +69,7 @@ Implementado na fase 3 (12/12/2026). Detalhes de funcionamento na seção "E-mai
 3. Acha o chamado pelo endereço (id + token); na falta dele, pelo `[#id]` do assunto.
 4. Remetente precisa ser o solicitante, uma cópia ou um usuário da mesma empresa com acesso ao chamado. Fora disso: `em_revisao`.
 5. Chamado `fechado`: não grava e, se o parâmetro estiver ligado, enfileira o aviso.
-6. Senão: grava ação pública com `origem = 'email'`, usando o `StrippedTextReply` do Postmark (texto sem o histórico citado), salva os anexos e aplica a regra de status.
+6. Senão: grava ação pública com `origem = 'email'`, usando o `StrippedTextReply` do Postmark (texto sem o histórico citado; o sistema ainda corta o cabeçalho "Em … escreveu:", "On … wrote:" ou "De:/Enviado:" do Outlook, que o Postmark às vezes deixa), salva os anexos e aplica a regra de status.
 
 ## Telas (do mockup)
 
@@ -233,8 +233,9 @@ Pendente para as próximas fases: e-mails, webhook de entrada, links de Concordo
    1. Criar a conta e um *Server* "Helpdesk". O recebimento (*Inbound*) exige o plano Pro.
    2. *Sender Signatures › Domains*: adicionar `newsiga.com.br` e criar no Cloudflare os registros que o Postmark mostrar (TXT do DKIM e CNAME do Return-Path), só DNS. Não mexem no e-mail atual da Newsiga.
    3. *Servers › Helpdesk › Settings › Inbound*: domínio de entrada `helpdesk.newsiga.com.br` e, no Cloudflare, registro `MX` `helpdesk` → `inbound.postmarkapp.com` (prioridade 10). Webhook: `https://helpdesk.newsiga.com.br/webhook-email.php?chave=<WEBHOOK_SENHA>`. Marcar *Include raw email content*: não precisa.
-   4. No `config-helpdesk.php`: `POSTMARK_SERVER_TOKEN`, `WEBHOOK_SENHA` (gerada) e `EMAIL_MODO = 'teste'`. Só passar para `'producao'` quando for liberar para clientes.
-   5. Enquanto o Postmark não aprovar a conta, ele só entrega para endereços do próprio domínio (`@newsiga.com.br`). Por isso o `EMAIL_TESTE_PARA` deve ser um e-mail `@newsiga.com.br`.
+   4. cPanel › *Distribuição de e-mail* (*Email Routing*), domínio `helpdesk.newsiga.com.br`: **Servidor de mensagens remoto**. Sem isso, a Hostgator, onde o subdomínio foi criado, se acha dona dos endereços `@helpdesk` e recusa com "550 No Such User Here" os e-mails enviados pelo servidor dela (contas `@newsiga.com.br`) em vez de seguir o MX até o Postmark. Clientes de fora não são afetados (13/12/2026). Na virada, o mesmo vale para `suporte.newsiga.com.br`.
+   5. No `config-helpdesk.php`: `POSTMARK_SERVER_TOKEN`, `WEBHOOK_SENHA` (gerada) e `EMAIL_MODO = 'teste'`. Só passar para `'producao'` quando for liberar para clientes.
+   6. Enquanto o Postmark não aprovar a conta, ele só entrega para endereços do próprio domínio (`@newsiga.com.br`). Por isso o `EMAIL_TESTE_PARA` deve ser um e-mail `@newsiga.com.br`.
 9. **Limite de upload:** conferir se `upload_max_filesize` e `post_max_size` do PHP comportam o `anexo_max_mb` (20 MB). Se não, ajustar em *Selecionar versão do PHP* › *Opções* no cPanel.
 
 ## E-mail (fase 3)
@@ -274,6 +275,6 @@ Junto com o desligamento do Movidesk (fase 6). Nenhum endereço está fixo no c�
 1. **Cloudflare:** o registro `suporte` deixa de apontar para o Movidesk e passa a `A` → `108.167.188.154`, só DNS. Acrescentar `MX` `suporte` → `inbound.postmarkapp.com` (prioridade 10).
 2. **cPanel:** criar o subdomínio `suporte.newsiga.com.br` com a mesma raiz (`~/repos/gestao/helpdesk`); o AutoSSL emite o certificado.
 3. **`config-helpdesk.php`:** `BASE_URL` = `https://suporte.newsiga.com.br` e `EMAIL_DOMINIO_RESPOSTA` = `suporte.newsiga.com.br`.
-4. **Postmark:** *Inbound* com o domínio `suporte.newsiga.com.br` e o webhook em `https://suporte.newsiga.com.br/webhook-email.php?chave=...`.
+4. **Postmark:** *Inbound* com o domínio `suporte.newsiga.com.br` (e, no cPanel, *Distribuição de e-mail* de `suporte.newsiga.com.br` como **Servidor de mensagens remoto**, como no item 8.4 da instalação) e o webhook em `https://suporte.newsiga.com.br/webhook-email.php?chave=...`.
 5. **Cron antigo do Movidesk:** o cPanel tem um `wget -q -O- https://suporte.newsiga.com.br/cron/index` a cada 15 minutos, provavelmente uma integração do Movidesk com o CRM, que não pode sair enquanto o Movidesk estiver ativo (Felipe, 13/12/2026). Antes de mudar o DNS de `suporte`, descobrir o que ele faz e trocar o endereço ou desligá-lo: depois da virada, ele passa a bater no helpdesk, que não tem essa página.
 6. **`helpdesk.newsiga.com.br` continua no ar**, para os links dos e-mails já enviados. O recebimento acha o chamado pelo endereço sem olhar o domínio, então as respostas aos e-mails antigos (`chamado-N-...@helpdesk.newsiga.com.br`) também entram, desde que ainda cheguem ao Postmark. Conferir se o *Inbound* aceita os dois domínios; se não aceitar, a perda fica restrita aos chamados dos pilotos.

@@ -54,10 +54,28 @@ function entrada_automatica(array $p): bool
         (string) ($p['Subject'] ?? ''));
 }
 
+/** Corta o texto no primeiro cabeçalho de citação ("Em … escreveu:", "On … wrote:", bloco De:/Enviado: do Outlook). */
+function entrada_cortar_citacao(string $t): string
+{
+    $t = str_replace("\r", '', $t);
+    $cortes = [
+        // Gmail e Apple Mail: a linha pode vir quebrada em duas (nome <\nendereço> escreveu:)
+        '/^[ \t]*Em [^\n]{3,200}(?:\n[^\n]{0,200})?\sescreveu:[ \t]*$/mu',
+        '/^[ \t]*On [^\n]{3,200}(?:\n[^\n]{0,200})?\swrote:[ \t]*$/mu',
+        // Outlook: "De: …" seguido de "Enviado/Enviada/Sent/Data/Date: …"
+        '/^[ \t]*\*?(De|From):\*?\s[^\n]+\n[ \t]*\*?(Enviad[oa]|Sent|Data|Date):\*?\s/mu',
+    ];
+    foreach ($cortes as $re) {
+        if (preg_match($re, $t, $m, PREG_OFFSET_CAPTURE)) $t = substr($t, 0, $m[0][1]);
+    }
+    return trim($t);
+}
+
 /** Texto da resposta, sem o histórico citado. */
 function entrada_texto(array $p): string
 {
-    $t = trim((string) ($p['StrippedTextReply'] ?? ''));
+    // O Postmark tira o histórico, mas às vezes deixa o cabeçalho da citação
+    $t = entrada_cortar_citacao(trim((string) ($p['StrippedTextReply'] ?? '')));
     if ($t === '') {
         $t = (string) ($p['TextBody'] ?? '');
         if ($t === '' && !empty($p['HtmlBody'])) {
