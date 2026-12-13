@@ -229,7 +229,7 @@ function notificar_atribuido(PDO $db, int $chamadoId, ?int $consultorId): void
         . '<p>Você será avisado por e-mail a cada nova interação.</p>'
         . botao_email(link_chamado_cliente($chamadoId), 'Acompanhar o chamado');
     $minutos = max(0, (int) parametro('email_atribuicao_minutos', '5'));
-    enfileirar_email($db, 'atribuido', $chamadoId, null, $d['para'], $d['cc'], assunto_chamado($c, 'Consultor responsável: ' . $consultor),
+    enfileirar_email($db, 'atribuido', $chamadoId, null, $d['para'], $d['cc'], '[#' . (int) $c['id'] . '] ' . $c['assunto'] . ' · Consultor: ' . $consultor,
         layout_email('Consultor responsável', $corpo, true), endereco_resposta($c), [], date('Y-m-d H:i:s', time() + $minutos * 60));
 }
 
