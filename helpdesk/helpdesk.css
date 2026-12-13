@@ -452,3 +452,5 @@ button.link.perigo { color: var(--erro); }
 .tl-evento.ev-email.falhou { color: var(--erro); }
 
 .enviar-acesso { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--borda); padding-top: 12px; }
+.link-btn { background: none; border: 0; padding: 0; margin-top: 2px; font: inherit; font-size: 13px; color: #1F6FB2; text-decoration: underline; cursor: pointer; }
+.dlg-email #dlgEmailCorpo { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }

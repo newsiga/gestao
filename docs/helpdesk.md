@@ -255,7 +255,7 @@ Não sai e-mail: ação interna, resolução automática por falta de retorno (d
 
 **Modo de envio** (`EMAIL_MODO` no config): `desligado` (padrão; o e-mail é montado, fica como "suspenso" em *E-mails › Enviados* e vai ao histórico como "não enviado"), `teste` (tudo vai para `EMAIL_TESTE_PARA`, com o destinatário real no assunto) e `producao`. Sem token do Postmark, vale `desligado`. Com o envio desligado, o cron marca os pendentes como suspensos, para não disparar e-mail velho quando ligar.
 
-**Histórico:** cada envio, falha definitiva ou e-mail não enviado entra no histórico do chamado (`campo = 'email'`), visível só para a equipe.
+**Histórico:** cada envio, falha definitiva ou e-mail não enviado entra no histórico do chamado (`campo = 'email'`), visível só para a equipe. A linha tem o link **Visualizar e-mail** (De, Data, Para, Assunto, Situação e a prévia), como no Movidesk; `valor_anterior = 'fila:<id>'` liga a linha ao e-mail. Para consultor, o código dos links Concordo / Não concordo fica escondido na prévia.
 
 **Concordo / Não concordo** (`resolucao.php`): o link abre uma página de confirmação; a gravação é só no clique (POST), porque leitores de e-mail e antivírus abrem links sozinhos. Token de uso único (só o hash no banco), válido enquanto o chamado estiver Resolvido. Não concordo volta para Em atendimento e aceita um comentário opcional, gravado como ação pública.
 

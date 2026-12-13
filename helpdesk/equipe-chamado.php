@@ -195,7 +195,8 @@ function htmlEvento(h) {
     return `<div class="tl-item tl-evento ev-email${falhou ? ' falhou' : ''}">
       <div class="tl-ponto" aria-hidden="true"></div>
       <div><strong>✉ E-mail «${esc(h.valor_novo || '')}»</strong>${h.motivo ? ' · ' + esc(h.motivo) : ''}
-        <span class="suave"> · ${dataHora(h.criado_em)}</span></div>
+        <span class="suave"> · ${dataHora(h.criado_em)}</span>
+        ${/^fila:\d+$/.test(h.valor_anterior || '') ? `<div><button type="button" class="link-btn" data-ver-email="${h.valor_anterior.slice(5)}">Visualizar e-mail</button></div>` : ''}</div>
     </div>`;
   }
   const de = h.valor_anterior ? ` alterado de <strong>${esc(h.valor_anterior)}</strong> para` : ' definido como';
@@ -505,5 +506,32 @@ raiz.addEventListener('submit', async ev => {
 
 if (parametroUrl('novo')) alerta(msg, 'Chamado aberto em nome do cliente.', 'verde');
 carregar();
+</script>
+<dialog id="dlgEmail" class="dlg-email">
+  <div class="dlg-cab"><strong>Visualizar e-mail</strong><button type="button" class="btn sec btn-mini" id="dlgEmailFechar">Fechar</button></div>
+  <div id="dlgEmailCorpo"></div>
+</dialog>
+<script>
+/* "Visualizar e-mail" no histórico, como no Movidesk */
+const SIT_EMAIL = { pendente: 'Na fila', enviado: 'Enviado', erro: 'Erro no envio', suspenso: 'Não enviado (envio desligado)', cancelado: 'Cancelado' };
+document.addEventListener('click', async ev => {
+  const dlg = document.getElementById('dlgEmail');
+  if (ev.target.id === 'dlgEmailFechar') { dlg.close(); return; }
+  const b = ev.target.closest('[data-ver-email]');
+  if (!b) return;
+  try {
+    const { email: e } = await getJson('email-ver.php?id=' + b.dataset.verEmail);
+    document.getElementById('dlgEmailCorpo').innerHTML = `<div class="email-meta">
+        <div><strong>De:</strong> ${esc(e.de)}</div>
+        <div><strong>Data:</strong> ${dataHora(e.enviado_em || e.criado_em)}</div>
+        <div><strong>Para:</strong> ${esc(e.para)}${e.cc ? ' · <strong>Cc:</strong> ' + esc(e.cc) : ''}${e.para_original ? ' <span class="suave">(' + esc(e.para_original) + ')</span>' : ''}</div>
+        <div><strong>Assunto:</strong> ${esc(e.assunto)}</div>
+        <div><strong>Situação:</strong> <span class="chip-fila ${e.status}">${SIT_EMAIL[e.status] || e.status}</span>${e.erro && e.status !== 'enviado' ? ' <span class="suave">' + esc(e.erro) + '</span>' : ''}</div>
+      </div>
+      <iframe class="email-previa" sandbox="" title="Prévia do e-mail"></iframe>`;
+    document.querySelector('#dlgEmailCorpo .email-previa').srcdoc = e.corpo_html;
+    dlg.showModal();
+  } catch (err) { alert(err.message); }
+});
 </script>
 <?php rodape(); ?>

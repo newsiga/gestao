@@ -143,14 +143,14 @@ foreach ($fila as $e) {
         $db->prepare("UPDATE fila_email SET status = 'enviado', tentativas = ?, postmark_id = ?, erro = NULL, enviado_em = NOW(), para_original = ? WHERE id = ?")
            ->execute([$tentativas, $info, $modo === 'teste' ? 'teste → ' . EMAIL_TESTE_PARA : null, $e['id']]);
         if ($e['chamado_id']) {
-            registrar_historico((int) $e['chamado_id'], 'email', null, EMAIL_TIPOS[$e['tipo']] ?? $e['tipo'], null,
+            registrar_historico((int) $e['chamado_id'], 'email', 'fila:' . $e['id'], EMAIL_TIPOS[$e['tipo']] ?? $e['tipo'], null,
                 mb_substr(($modo === 'teste' ? 'Teste, enviado a ' . EMAIL_TESTE_PARA . ' no lugar de ' : 'Enviado para ') . $destino, 0, 255));
         }
         registrar("fila #{$e['id']} ({$e['tipo']}) enviado → $para");
     } elseif ($definitivo || $tentativas >= TENTATIVAS_MAX) {
         $db->prepare("UPDATE fila_email SET status = 'erro', tentativas = ?, erro = ? WHERE id = ?")->execute([$tentativas, $info, $e['id']]);
         if ($e['chamado_id']) {
-            registrar_historico((int) $e['chamado_id'], 'email', null, EMAIL_TIPOS[$e['tipo']] ?? $e['tipo'], null,
+            registrar_historico((int) $e['chamado_id'], 'email', 'fila:' . $e['id'], EMAIL_TIPOS[$e['tipo']] ?? $e['tipo'], null,
                 mb_substr('FALHOU para ' . $destino . ': ' . $info, 0, 255));
         }
         registrar("ERRO definitivo fila #{$e['id']}: $info");

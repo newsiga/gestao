@@ -158,7 +158,8 @@ function enfileirar_email(PDO $db, string $tipo, ?int $chamadoId, ?int $acaoId, 
        ->execute([$chamadoId, $acaoId, $tipo, $para, $cc ? implode(', ', $cc) : null, mb_substr($assunto, 0, 255), $corpo, $replyTo,
                   $anexos ? json_encode($anexos) : null, $enviarApos, $modo === 'desligado' ? 'suspenso' : 'pendente']);
     if ($modo === 'desligado' && $chamadoId) {
-        registrar_historico($chamadoId, 'email', null, EMAIL_TIPOS[$tipo] ?? $tipo, null,
+        // valor_anterior = "fila:<id>": liga a linha do histórico ao e-mail (link "Visualizar e-mail" no ticket)
+        registrar_historico($chamadoId, 'email', 'fila:' . $db->lastInsertId(), EMAIL_TIPOS[$tipo] ?? $tipo, null,
             mb_substr('Não enviado (envio de e-mail desligado) · para ' . implode(', ', array_merge([$para], $cc)), 0, 255));
     }
 }
