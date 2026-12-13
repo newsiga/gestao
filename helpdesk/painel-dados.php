@@ -29,7 +29,7 @@ function contar(PDO $db, string $filtro, array $params): array
 /** Pendentes mais antigos (por data de abertura), com dias aberto e dias parado. */
 function mais_antigos(PDO $db, string $filtro, array $params, int $limite): array
 {
-    $st = $db->prepare("SELECT c.id, c.assunto, c.status, c.justificativa, c.criado_em, c.ultima_acao_em,
+    $st = $db->prepare("SELECT c.id, c.assunto, c.status, c.justificativa, c.criado_em, c.ultima_acao_em, c.cliente_respondeu_em,
                                e.nome AS empresa, r.nome AS responsavel,
                                DATEDIFF(CURDATE(), DATE(c.criado_em)) AS dias_aberto,
                                DATEDIFF(CURDATE(), DATE(COALESCE(c.ultima_acao_em, c.criado_em))) AS dias_parado

@@ -95,6 +95,27 @@ function entrada_texto(array $p): string
 /** Tipos de imagem que a tela mostra no meio do texto, com a extensão do nome gravado. */
 const EXT_IMAGEM_EM_LINHA = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/jpg' => 'jpg', 'image/gif' => 'gif', 'image/webp' => 'webp'];
 
+/**
+ * ContentIDs das imagens que só aparecem dentro do histórico citado do HTML (depois do
+ * início da citação do Gmail, Outlook, Apple Mail ou Yahoo). Elas já estão no chamado.
+ */
+function entrada_imagens_citadas(string $html): array
+{
+    if ($html === '') return [];
+    $inicio = null;
+    foreach (['/class="[^"]*gmail_quote/i', '/<blockquote/i', '/id="(divRplyFwdMsg|appendonsend)"/i',
+              '/OutlookMessageHeader/i', '/class="[^"]*yahoo_quoted/i'] as $re) {
+        if (preg_match($re, $html, $m, PREG_OFFSET_CAPTURE) && ($inicio === null || $m[0][1] < $inicio)) $inicio = $m[0][1];
+    }
+    if ($inicio === null) return [];
+    $antes = $depois = [];
+    preg_match_all('/src\s*=\s*["\']?cid:([^"\'\s>]+)/i', $html, $ms, PREG_OFFSET_CAPTURE);
+    foreach ($ms[1] as [$id, $pos]) {
+        if ($pos < $inicio) $antes[entrada_cid($id)] = true; else $depois[entrada_cid($id)] = true;
+    }
+    return array_diff_key($depois, $antes);
+}
+
 /** ContentID sem o prefixo "cid:" e sem <>, para comparar com a marca do Outlook. */
 function entrada_cid(string $id): string
 {
@@ -205,6 +226,8 @@ function processar_entrada(PDO $db, array $p, int $emailId, ?int $forcarChamado 
     // Anexos: imagens pequenas em linha costumam ser logotipo de assinatura e ficam de fora.
     // Imagens em linha que ficam ganham o nome imagem-<ação>-N.<ext>, e a marca delas no texto
     // vira [esse nome], que a tela troca pela imagem (corpoComPrints em helpdesk.js).
+    // Imagens do histórico citado (o Gmail do celular reenvia as das mensagens anteriores) ficam de fora.
+    $citadas = entrada_imagens_citadas((string) ($p['HtmlBody'] ?? ''));
     $recusados = [];
     $emLinha = []; // ContentID (sem "cid:" e <>) => nome gravado, na ordem do e-mail
     $n = 0;
@@ -213,6 +236,7 @@ function processar_entrada(PDO $db, array $p, int $emailId, ?int $forcarChamado 
         if ($conteudo === false || $conteudo === '') continue;
         $inline = !empty($a['ContentID']) && strpos((string) ($a['ContentType'] ?? ''), 'image/') === 0;
         if ($inline && strlen($conteudo) < 15 * 1024) continue;
+        if ($inline && isset($citadas[entrada_cid((string) $a['ContentID'])])) continue;
         $nome = (string) ($a['Name'] ?? 'anexo');
         $ext = $inline ? (EXT_IMAGEM_EM_LINHA[strtolower((string) $a['ContentType'])] ?? null) : null;
         if ($ext) $nome = 'imagem-' . $acaoId . '-' . (++$n) . '.' . $ext;
@@ -237,5 +261,7 @@ function processar_entrada(PDO $db, array $p, int $emailId, ?int $forcarChamado 
         mudar_status($c, 'em_atendimento', null, $autorId, 'Resposta do cliente por e-mail');
     }
     tocar_chamado($cid);
+    // Destaque e aviso sonoro para a equipe (resposta de fora; a de consultor gravada na revisão não conta)
+    if (!$u || $u['tipo'] === 'cliente') marcar_cliente_respondeu($cid);
     return ['processado', $forcarChamado ? 'Gravado na revisão' : null, $cid, $acaoId];
 }

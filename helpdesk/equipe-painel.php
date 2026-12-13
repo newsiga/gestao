@@ -69,10 +69,10 @@ function htmlAntigos() {
   // Idade só conta com o chamado na mão da Newsiga (Novo ou Em atendimento); aguardando cliente não alerta
   const idade = c => ['novo', 'em_atendimento'].includes(c.status) ? Number(c.dias_aberto) : 0;
   if (!lista.length) return `<li class="vazio">${listaAtual === 'meus' ? 'Você não tem chamados pendentes.' : 'Nenhum chamado pendente.'}</li>`;
-  return lista.map(c => `<li class="${idade(c) >= IDADE_CRITICO ? 'velho critico' : idade(c) >= IDADE_ATENCAO ? 'velho' : ''}">
+  return lista.map(c => `<li class="${idade(c) >= IDADE_CRITICO ? 'velho critico' : idade(c) >= IDADE_ATENCAO ? 'velho' : ''}${c.cliente_respondeu_em ? ' respondeu' : ''}">
       <a href="equipe-chamado.php?id=${c.id}">
         <span class="antigo-txt">
-          <span class="antigo-tit">#${c.id} · ${esc(c.assunto)}</span>
+          <span class="antigo-tit">#${c.id} · ${esc(c.assunto)} ${chipRespondeu(c)}</span>
           <span class="suave">${esc(c.empresa)} · ${Number(c.dias_parado) ? "parado há " + textoDias(c.dias_parado) : "última ação hoje"}${listaAtual === 'todos' ? ' · ' + (c.responsavel ? esc(c.responsavel) : '<strong>sem responsável</strong>') : ''}</span>
         </span>
         <span class="antigo-dir">${alertaIdade(idade(c))}${chipStatus(c.status, c.status_rotulo)}</span>
@@ -149,8 +149,18 @@ document.querySelector('.abas-mini').addEventListener('click', ev => {
   document.getElementById('verAntigos').href = `equipe-tickets.php?escopo=${listaAtual}`;
 });
 
-getJson('painel-dados.php')
-  .then(d => { painel = d; render(); })
-  .catch(e => { document.getElementById('kpis').innerHTML = `<div class="vazio">${esc(e.message)}</div>`; });
+function carregarPainel() {
+  getJson('painel-dados.php')
+    .then(d => { painel = d; render(); })
+    .catch(e => { document.getElementById('kpis').innerHTML = `<div class="vazio">${esc(e.message)}</div>`; });
+}
+carregarPainel();
+// Resposta nova do cliente (aviso de helpdesk.js): recarrega para mostrar o destaque
+let respostasVistas = null;
+document.addEventListener('respostas-cliente', ev => {
+  const chave = ev.detail.map(r => r.id + '@' + r.em).join(',');
+  if (respostasVistas !== null && chave !== respostasVistas) carregarPainel();
+  respostasVistas = chave;
+});
 </script>
 <?php rodape(); ?>

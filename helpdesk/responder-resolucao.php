@@ -34,6 +34,7 @@ try {
 
     if ($resposta === 'nao_concordo') {
         mudar_status($chamado, 'em_atendimento', null, (int) $u['id'], 'Cliente não concordou com a resolução');
+        marcar_cliente_respondeu((int) $chamado['id']);
     } else {
         registrar_historico((int) $chamado['id'], 'status', 'Resolvido', 'Resolvido', (int) $u['id'], 'Cliente concordou com a resolução');
     }

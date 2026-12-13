@@ -118,7 +118,7 @@ Prazos: a definir com a equipe.
 - Quem pode ver os chamados da empresa toda (hoje no Movidesk) e se isso vem na importação.
 - Lista definitiva de serviços, categorias e tipos de hora: importar do Movidesk e revisar.
 - Conta no Postmark: criação e configuração do DNS (Cloudflare) feitas pelo Felipe (passo a passo na instalação, item 8).
-- Aviso ao consultor quando o cliente responde (pelo portal ou por e-mail): ainda não existe; avaliar na homologação.
+- Aviso ao consultor quando o cliente responde: feito na tela (selo, destaque, número no menu, aviso flutuante e som; ver "Aviso de resposta do cliente"). Falta decidir se também vai por e-mail ao responsável.
 - Grade de horário por tipo de hora (o Movidesk permite definir dias e horas em que cada tipo vale). Adiado: por ora o consultor escolhe o tipo de hora à mão (Felipe, 12/12/2026).
 
 ## Estrutura (fase 1)
@@ -229,6 +229,7 @@ Pendente para as próximas fases: e-mails, webhook de entrada, links de Concordo
    1. *phpMyAdmin* › aba *SQL* › colar `docs/helpdesk-migracao-004.sql` › *Executar*.
    2. No `config-helpdesk.php` do servidor, acrescentar `EMAIL_MODO` (`'desligado'`), `EMAIL_TESTE_PARA`, `EMAIL_REMETENTE` e `EMAIL_DOMINIO_RESPOSTA`, como no modelo. Sem `EMAIL_DOMINIO_RESPOSTA` os e-mails saem sem o endereço de resposta do chamado, e a resposta do cliente só é achada pelo `[#id]` do assunto (o "Visualizar e-mail" avisa). Sem `EMAIL_REMETENTE` vale `Newsiga Atendimento <atendimento@newsiga.com.br>`, o mesmo endereço que o Movidesk usa. O Postmark envia por ele sem a caixa existir (basta o domínio autenticado), e as respostas vão para o endereço do chamado. Ainda assim, criar `atendimento@` como redirecionamento para a equipe, porque algum cliente pode escrever direto para ele. Com o envio desligado, todo e-mail é montado e fica em *E-mails › Enviados* para conferência, sem sair.
    3. cPanel › *Cron Jobs*, a cada 15 minutos (`*/15`, o menor intervalo da Hostgator; os e-mails normais não dependem dele): `/usr/local/bin/php /home2/hgnew010/repos/gestao/helpdesk/cron-email.php >> /home2/hgnew010/helpdesk-email.log 2>&1`.
+   4. *phpMyAdmin* › aba *SQL* › colar `docs/helpdesk-migracao-005.sql` › *Executar* (aviso de resposta do cliente). Rodar **antes** do `git pull` que traz o aviso: as listas da equipe leem a coluna nova.
 8. **Fase 3, Postmark (quando for testar o envio de verdade):**
    1. Criar a conta e um *Server* "Helpdesk". O recebimento (*Inbound*) exige o plano Pro.
    2. *Sender Signatures › Domains*: adicionar `newsiga.com.br` e criar no Cloudflare os registros que o Postmark mostrar (TXT do DKIM e CNAME do Return-Path), só DNS. Não mexem no e-mail atual da Newsiga.
@@ -260,7 +261,7 @@ Não sai e-mail: ação interna, resolução automática por falta de retorno (d
 
 **Concordo / Não concordo** (`resolucao.php`): o link abre uma página de confirmação; a gravação é só no clique (POST), porque leitores de e-mail e antivírus abrem links sozinhos. Token de uso único (só o hash no banco), válido enquanto o chamado estiver Resolvido. Não concordo volta para Em atendimento e aceita um comentário opcional, gravado como ação pública.
 
-**Recebimento** (`webhook-email.php` + `email-entrada.php`): autenticação por `?chave=<WEBHOOK_SENHA>` (ou autenticação básica). Mesmo `MessageID` não grava duas vezes. Imagens pequenas em linha (< 15 KB, normalmente logotipo de assinatura) são ignoradas; as demais imagens coladas no corpo do e-mail aparecem no meio do texto, como os prints do portal: são gravadas como `imagem-<ação>-N.<ext>`, e a marca que o leitor de e-mail deixa no texto (`[image: nome]` no Gmail, `[cid:...]` no Outlook) vira `[imagem-...]`, que a tela troca pela imagem; marca de imagem descartada sai do texto (`entrada_marcas_imagem()` em `email-entrada.php`, 13/12/2026); anexo de tipo não aceito é citado na ação. Resposta de consultor por e-mail vai para revisão: ação da equipe tem apontamento e é feita no sistema.
+**Recebimento** (`webhook-email.php` + `email-entrada.php`): autenticação por `?chave=<WEBHOOK_SENHA>` (ou autenticação básica). Mesmo `MessageID` não grava duas vezes. Imagens pequenas em linha (< 15 KB, normalmente logotipo de assinatura) são ignoradas, e também as imagens que só aparecem no histórico citado do HTML (o Gmail do celular reenvia os prints das mensagens anteriores; `entrada_imagens_citadas()`); as demais imagens coladas no corpo do e-mail aparecem no meio do texto, como os prints do portal: são gravadas como `imagem-<ação>-N.<ext>`, e a marca que o leitor de e-mail deixa no texto (`[image: nome]` no Gmail, `[cid:...]` no Outlook) vira `[imagem-...]`, que a tela troca pela imagem; marca de imagem descartada sai do texto (`entrada_marcas_imagem()` em `email-entrada.php`, 13/12/2026); anexo de tipo não aceito é citado na ação. Resposta de consultor por e-mail vai para revisão: ação da equipe tem apontamento e é feita no sistema.
 
 **Tela E-mails** (admin): *Para revisão* (gravar no chamado escolhido ou descartar), *Recebidos* e *Enviados* (prévia de cada e-mail, reenviar com erro, cancelar pendente). O painel mostra a contagem para revisão.
 
@@ -278,3 +279,12 @@ Junto com o desligamento do Movidesk (fase 6). Nenhum endereço está fixo no c�
 4. **Postmark:** *Inbound* com o domínio `suporte.newsiga.com.br` (e, no cPanel, *Distribuição de e-mail* de `suporte.newsiga.com.br` como **Servidor de mensagens remoto**, como no item 8.4 da instalação) e o webhook em `https://suporte.newsiga.com.br/webhook-email.php?chave=...`.
 5. **Cron antigo do Movidesk:** o cPanel tem um `wget -q -O- https://suporte.newsiga.com.br/cron/index` a cada 15 minutos, provavelmente uma integração do Movidesk com o CRM, que não pode sair enquanto o Movidesk estiver ativo (Felipe, 13/12/2026). Antes de mudar o DNS de `suporte`, descobrir o que ele faz e trocar o endereço ou desligá-lo: depois da virada, ele passa a bater no helpdesk, que não tem essa página.
 6. **`helpdesk.newsiga.com.br` continua no ar**, para os links dos e-mails já enviados. O recebimento acha o chamado pelo endereço sem olhar o domínio, então as respostas aos e-mails antigos (`chamado-N-...@helpdesk.newsiga.com.br`) também entram, desde que ainda cheguem ao Postmark. Conferir se o *Inbound* aceita os dois domínios; se não aceitar, a perda fica restrita aos chamados dos pilotos.
+
+## Aviso de resposta do cliente (13/12/2026)
+
+Pedido do Felipe, como no Movidesk: o consultor precisa perceber na hora que o cliente respondeu.
+
+- **Quando marca:** resposta do cliente pelo portal (`salvar-acao.php`), por e-mail (`email-entrada.php`, inclusive a gravada na revisão, menos a de consultor) e "Não concordo" pelo portal ou pelo link do e-mail. Grava `chamados.cliente_respondeu_em` (migração 005, `marcar_cliente_respondeu()` em `comum.php`).
+- **Quando some:** quando o responsável abre o ticket; se o ticket não tem responsável, quando qualquer um da equipe abre (`chamado-dados.php`). Outro consultor abrindo não apaga o aviso do responsável.
+- **Onde aparece:** selo "💬 Cliente respondeu" e linha destacada na lista de tickets e nos pendentes do painel; filtro *Status › Cliente respondeu*; número no menu *Tickets* e no título da aba do navegador.
+- **Som:** as telas da equipe consultam `novidades.php` a cada minuto (tickets do usuário e sem responsável). Resposta nova toca um "ding-dong" gerado pelo navegador (sem arquivo de som) e mostra um aviso flutuante com link para o ticket. Cada resposta toca uma vez só, mesmo com várias abas abertas (registro no `localStorage`). O navegador só libera som depois do primeiro clique ou tecla na página: antes disso, o som fica pendente e toca no primeiro clique. Aba em segundo plano continua tocando.

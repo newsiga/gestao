@@ -48,7 +48,7 @@ async function iniciar() {
   document.getElementById('fEmpresa').innerHTML = opcoes(d.empresas, parametroUrl('empresa_id'), 'Todos');
   document.getElementById('fResp').innerHTML = opcoes(d.consultores, parametroUrl('responsavel_id'), 'Todos');
   document.getElementById('fServico').innerHTML = opcoes(d.servicos, parametroUrl('servico_id'), 'Todos');
-  document.getElementById('fStatus').innerHTML = opcoesMapa({ pendentes: 'Pendentes', novo: STATUS.novo, em_atendimento: STATUS.em_atendimento, aguardando_cliente: 'Aguardando » Retorno do cliente', aguardando_totvs: 'Aguardando » Chamado TOTVS', resolvido: STATUS.resolvido, fechado: STATUS.fechado, cancelado: STATUS.cancelado, todos: 'Todos' }, filtro.status);
+  document.getElementById('fStatus').innerHTML = opcoesMapa({ pendentes: 'Pendentes', novo: STATUS.novo, em_atendimento: STATUS.em_atendimento, aguardando_cliente: 'Aguardando » Retorno do cliente', aguardando_totvs: 'Aguardando » Chamado TOTVS', cliente_respondeu: 'Cliente respondeu', resolvido: STATUS.resolvido, fechado: STATUS.fechado, cancelado: STATUS.cancelado, todos: 'Todos' }, filtro.status);
   document.getElementById('fOrdem').value = parametroUrl('ordem') || '';
   marcarEscopo();
   carregar();
@@ -79,8 +79,8 @@ async function carregar() {
       </tr></thead><tbody>` + d.chamados.map(c => {
         const ativo = ['novo', 'em_atendimento'].includes(c.status);
         const alerta = ativo ? alertaIdade(c.dias_aberto) : '';
-        return `<tr>
-        <td><a class="tk-linha" href="equipe-chamado.php?id=${c.id}"><strong>#${c.id}</strong> ${esc(c.assunto)}</a>
+        return `<tr${c.cliente_respondeu_em ? ' class="respondeu"' : ''}>
+        <td><a class="tk-linha" href="equipe-chamado.php?id=${c.id}"><strong>#${c.id}</strong> ${esc(c.assunto)}</a> ${chipRespondeu(c)}
           <div class="suave mini">${[c.empresa, c.solicitante, c.servico, c.categoria].filter(Boolean).map(esc).join(' · ')}</div></td>
         <td>${chipStatus(c.status, c.status_rotulo)}</td>
         <td>${c.urgencia ? `<span class="urg ${c.urgencia}">${URGENCIAS[c.urgencia]}</span>` : '<span class="suave">—</span>'}</td>
@@ -109,6 +109,14 @@ document.getElementById('tagIdade').addEventListener('click', () => { filtro.ida
 document.getElementById('paginas').addEventListener('click', ev => {
   const p = ev.target.dataset?.pag;
   if (p) { filtro.pagina = Number(p); carregar(); }
+});
+
+// Resposta nova do cliente (aviso de helpdesk.js): atualiza a lista para mostrar o destaque
+let respostasVistas = null;
+document.addEventListener('respostas-cliente', ev => {
+  const chave = ev.detail.map(r => r.id + '@' + r.em).join(',');
+  if (respostasVistas !== null && chave !== respostasVistas) carregar();
+  respostasVistas = chave;
 });
 
 iniciar().catch(e => { document.getElementById('lista').innerHTML = `<div class="vazio">${esc(e.message)}</div>`; });

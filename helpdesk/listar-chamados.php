@@ -2,7 +2,7 @@
 /**
  * Lista de chamados (GET).
  * Cliente: aba = pendentes | aprovacao | encerrados | todos (só os que ele pode ver).
- * Equipe:  escopo = todos | meus | sem_responsavel; status = pendentes | <status> | aguardando_cliente | aguardando_totvs | todos;
+ * Equipe:  escopo = todos | meus | sem_responsavel; status = pendentes | <status> | aguardando_cliente | aguardando_totvs | cliente_respondeu | todos;
  *          periodo = hoje (abertos hoje); idade = N (abertos há N dias ou mais);
  *          ordem = recentes (última ação, padrão) | antigos (abertura) | parados (última ação mais velha);
  *          empresa_id, responsavel_id, servico_id, busca; pagina (50 por página).
@@ -40,6 +40,8 @@ if (!eh_equipe()) {
     // Aguardando separado por motivo (12/12/2026): cliente ou chamado TOTVS
     elseif ($status === 'aguardando_cliente') $where[] = "c.status = 'aguardando' AND (c.justificativa IS NULL OR c.justificativa = 'retorno_cliente')";
     elseif ($status === 'aguardando_totvs') $where[] = "c.status = 'aguardando' AND c.justificativa = 'chamado_totvs'";
+    // Resposta do cliente ainda não vista pelo responsável (migração 005)
+    elseif ($status === 'cliente_respondeu') $where[] = 'c.cliente_respondeu_em IS NOT NULL';
     elseif (isset(STATUS[$status])) { $where[] = 'c.status = ?'; $params[] = $status; }
 
     if (($_GET['periodo'] ?? '') === 'hoje') $where[] = 'DATE(c.criado_em) = CURDATE()';
@@ -80,6 +82,7 @@ try {
     $total = (int) $st->fetchColumn();
 
     $st = $db->prepare("SELECT c.id, c.assunto, c.criado_em, c.ultima_acao_em, c.status, c.justificativa, c.urgencia,
+                               " . (eh_equipe() ? 'c.cliente_respondeu_em' : 'NULL AS cliente_respondeu_em') . ",
                                DATEDIFF(CURDATE(), DATE(c.criado_em)) AS dias_aberto,
                                DATEDIFF(CURDATE(), DATE(COALESCE(c.ultima_acao_em, c.criado_em))) AS dias_parado,
                                e.nome AS empresa, s.nome AS solicitante, sv.nome AS servico, ca.nome AS categoria,

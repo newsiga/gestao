@@ -454,3 +454,15 @@ button.link.perigo { color: var(--erro); }
 .enviar-acesso { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--borda); padding-top: 12px; }
 .link-btn { background: none; border: 0; padding: 0; margin-top: 2px; font: inherit; font-size: 13px; color: #1F6FB2; text-decoration: underline; cursor: pointer; }
 .dlg-email #dlgEmailCorpo { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+
+/* Aviso de resposta do cliente (13/12/2026): selo, destaque na lista e no painel, número no menu e aviso flutuante */
+.chip.respondeu { background: #E4F6C4; color: #2F4A06; margin-left: 6px; vertical-align: 1px; }
+.lista-tk tr.respondeu td { background: #F6FCEB; }
+.lista-tk tr.respondeu td:first-child { box-shadow: inset 3px 0 0 #6FA81E; }
+.antigos li.respondeu a, .antigos li.velho.respondeu a, .antigos li.velho.critico.respondeu a { background: #F6FCEB; box-shadow: inset 3px 0 0 #6FA81E; }
+.badge-resp { display: inline-block; min-width: 18px; padding: 1px 6px; margin-left: 6px; border-radius: 999px; background: var(--destaque); color: var(--topo); font-size: 12px; font-weight: 700; text-align: center; }
+.aviso-resp { position: fixed; right: 24px; bottom: 24px; z-index: 50; max-width: 380px; display: flex; flex-direction: column; gap: 6px;
+  background: var(--cartao); border: 1px solid #B7D98A; border-left: 4px solid #6FA81E; border-radius: 12px; padding: 14px 40px 14px 16px; box-shadow: 0 8px 28px rgba(12, 42, 35, .18); }
+.aviso-resp a { text-decoration: none; color: var(--texto); font-size: 14px; }
+.aviso-resp a:hover { text-decoration: underline; }
+.aviso-resp button { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: var(--suave); }

@@ -31,6 +31,12 @@ try {
     $dados = array_merge($chamado, $st->fetch());
     $dados['status_rotulo'] = rotulo_status($chamado['status'], $chamado['justificativa']);
     unset($dados['token_resposta']);
+    // Resposta do cliente vista: o responsável (ou qualquer um da equipe, se não houver) abriu o ticket
+    if ($equipe && !empty($chamado['cliente_respondeu_em'])
+        && ($chamado['responsavel_id'] === null || (int) $chamado['responsavel_id'] === (int) usuario()['id'])) {
+        $db->prepare('UPDATE chamados SET cliente_respondeu_em = NULL WHERE id = ?')->execute([$id]);
+    }
+    if (!$equipe) unset($dados['cliente_respondeu_em']);
     // Informação comercial (cobrança, contrato) só para o administrador (Felipe, 12/12/2026)
     if (!eh_admin()) unset($dados['cobrar_cliente'], $dados['crm_contrato_id']);
 

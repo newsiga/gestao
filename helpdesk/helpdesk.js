@@ -185,6 +185,83 @@ document.addEventListener('click', ev => {
 });
 document.addEventListener('DOMContentLoaded', () => desenharAbas(window.ticketAtual));
 
+/* ---- Aviso de resposta do cliente, como no Movidesk (Felipe, 13/12/2026) ----
+   As telas da equipe consultam novidades.php a cada minuto. Resposta nova em ticket do
+   usuário (ou sem responsável) toca um som, mostra um aviso e o número no menu Tickets e
+   no título da aba. A marca some quando o responsável abre o ticket (chamado-dados.php).
+   O navegador só libera som depois do primeiro clique ou tecla na página: até lá, o aviso
+   sonoro fica pendente e toca no primeiro clique. */
+const RESP_CHAVE = 'hd_respostas_avisadas', RESP_INTERVALO = 60000;
+const TITULO_PAGINA = document.title;
+let somCtx = null, somPendente = null;
+function chipRespondeu(c) {
+  return c.cliente_respondeu_em ? `<span class="chip respondeu" title="Cliente respondeu em ${dataHora(c.cliente_respondeu_em)}"><span aria-hidden="true">💬</span> Cliente respondeu</span>` : '';
+}
+function respostasAvisadas() { try { return JSON.parse(localStorage.getItem(RESP_CHAVE)) || {}; } catch (e) { return {}; } }
+function liberarSom() {
+  try {
+    somCtx = somCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (somCtx.state === 'suspended') somCtx.resume().then(() => { if (somPendente) avisarRespostas(somPendente); });
+  } catch (e) { /* navegador sem áudio: fica só o aviso visual */ }
+}
+document.addEventListener('pointerdown', liberarSom);
+document.addEventListener('keydown', liberarSom);
+/* "Ding-dong" curto, gerado pelo navegador (sem arquivo de som). */
+function tocarAviso() {
+  if (!somCtx || somCtx.state !== 'running') return false;
+  const t0 = somCtx.currentTime;
+  [[988, 0], [740, 0.2]].forEach(([freq, atraso]) => {
+    const o = somCtx.createOscillator(), g = somCtx.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0 + atraso);
+    g.gain.exponentialRampToValueAtTime(0.3, t0 + atraso + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + atraso + 0.6);
+    o.connect(g).connect(somCtx.destination);
+    o.start(t0 + atraso); o.stop(t0 + atraso + 0.65);
+  });
+  return true;
+}
+/* Som + aviso na tela das respostas novas; só marca como avisadas se o som tocou. */
+function avisarRespostas(respostas) {
+  const avisadas = respostasAvisadas();
+  const novas = respostas.filter(r => avisadas[r.id] !== r.em);
+  if (!novas.length) { somPendente = null; return; }
+  if (!tocarAviso()) { somPendente = respostas; return; }
+  somPendente = null;
+  const agora = {};
+  respostas.forEach(r => { agora[r.id] = r.em; });
+  localStorage.setItem(RESP_CHAVE, JSON.stringify(agora));
+  let box = document.getElementById('avisoRespostas');
+  if (!box) { box = document.createElement('div'); box.id = 'avisoRespostas'; box.className = 'aviso-resp'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
+  box.innerHTML = `<button type="button" aria-label="Fechar o aviso" data-fechar-aviso-resp>×</button>
+    <strong>💬 Cliente respondeu</strong>` + novas.slice(0, 5).map(r =>
+      `<a href="equipe-chamado.php?id=${r.id}">#${r.id} · ${esc(r.assunto)} <span class="suave">${esc(r.empresa)}</span></a>`).join('');
+  box.classList.remove('oculto');
+}
+document.addEventListener('click', ev => { if (ev.target.closest('[data-fechar-aviso-resp]')) document.getElementById('avisoRespostas').classList.add('oculto'); });
+async function vigiarRespostas() {
+  let d;
+  try { d = await getJson('novidades.php'); } catch (e) { return; }
+  // O ticket aberto nesta tela já está sendo visto (a marca dele cai ao carregar)
+  d.respostas = d.respostas.filter(r => Number(r.id) !== Number(window.ticketAtual));
+  const n = d.respostas.length;
+  document.title = (n ? `(${n}) ` : '') + TITULO_PAGINA;
+  const link = document.querySelector('.topo nav a[href^="equipe-tickets.php"]');
+  if (link) {
+    let b = link.querySelector('.badge-resp');
+    if (n && !b) { b = document.createElement('span'); b.className = 'badge-resp'; link.appendChild(b); }
+    if (b) { b.textContent = n; b.title = `${n} ticket(s) com resposta do cliente`; b.classList.toggle('oculto', !n); }
+    link.href = n ? 'equipe-tickets.php?status=cliente_respondeu' : 'equipe-tickets.php';
+  }
+  avisarRespostas(d.respostas);
+  document.dispatchEvent(new CustomEvent('respostas-cliente', { detail: d.respostas }));
+}
+document.addEventListener('DOMContentLoaded', () => {
+  if (!document.getElementById('abasTickets')) return; // só nas telas da equipe
+  vigiarRespostas();
+  setInterval(vigiarRespostas, RESP_INTERVALO);
+});
+
 /* ---- Prints colados no corpo da mensagem (Felipe, 12/12/2026) ----
    Ctrl+V de uma imagem num textarea com data-colar-prints: a imagem vira anexo
    e o texto recebe a marca [print-...png] no ponto do cursor. Ao exibir a ação,

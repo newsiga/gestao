@@ -57,6 +57,7 @@ if (!$ap || !$chamado) {
                               '<p><em>Comentário enviado com o "Não concordo" (link do e-mail)</em></p>' . texto_para_html($comentario)]);
             }
             mudar_status($chamado, 'em_atendimento', null, null, 'Cliente não concordou com a resolução (link do e-mail)');
+            marcar_cliente_respondeu((int) $chamado['id']);
             $mensagem = 'Registramos que você não concorda com a resolução. O chamado #' . (int) $chamado['id'] . ' voltou para o consultor.';
         } else {
             registrar_historico((int) $chamado['id'], 'status', 'Resolvido', 'Resolvido', null, 'Cliente concordou com a resolução (link do e-mail)');

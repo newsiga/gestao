@@ -199,6 +199,15 @@ function tocar_chamado(int $chamadoId): void
     getDb()->prepare('UPDATE chamados SET ultima_acao_em = NOW() WHERE id = ?')->execute([$chamadoId]);
 }
 
+/**
+ * Cliente respondeu (portal, e-mail ou "Não concordo"): o ticket fica destacado e toca o aviso
+ * sonoro da equipe até o responsável abri-lo (chamado-dados.php). Migração 005.
+ */
+function marcar_cliente_respondeu(int $chamadoId): void
+{
+    getDb()->prepare('UPDATE chamados SET cliente_respondeu_em = NOW() WHERE id = ?')->execute([$chamadoId]);
+}
+
 /** "Equipe » Consultor" do responsável, para histórico e telas. */
 function rotulo_responsavel(?int $equipeId, ?int $responsavelId): string
 {
