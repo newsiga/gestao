@@ -74,6 +74,39 @@ function entrada_texto(array $p): string
     return trim(preg_replace("/\n{3,}/", "\n\n", str_replace("\r", '', $t)));
 }
 
+/** Tipos de imagem que a tela mostra no meio do texto, com a extensão do nome gravado. */
+const EXT_IMAGEM_EM_LINHA = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/jpg' => 'jpg', 'image/gif' => 'gif', 'image/webp' => 'webp'];
+
+/** ContentID sem o prefixo "cid:" e sem <>, para comparar com a marca do Outlook. */
+function entrada_cid(string $id): string
+{
+    return strtolower(trim(preg_replace('/^cid:/i', '', trim($id)), '<> '));
+}
+
+/**
+ * Marcas de imagem em linha no texto do e-mail: Gmail escreve "[image: nome]" e o Outlook
+ * "[cid:image001.png@01DA...]". Cada uma vira "[imagem-<ação>-N.ext]" (o nome gravado);
+ * a do Outlook pelo ContentID, a do Gmail pela ordem. Marca sem imagem gravada (logotipo
+ * de assinatura, tipo não aceito) sai do texto.
+ */
+function entrada_marcas_imagem(string $texto, array $emLinha): string
+{
+    $livres = array_values($emLinha);
+    $usados = [];
+    $texto = preg_replace_callback('/\[cid:([^\]\s]+)\]/i', static function (array $m) use ($emLinha, &$usados): string {
+        $nome = $emLinha[entrada_cid($m[1])] ?? null;
+        if ($nome === null) return '';
+        $usados[$nome] = true;
+        return '[' . $nome . ']';
+    }, $texto);
+    $livres = array_values(array_filter($livres, static fn ($n) => !isset($usados[$n])));
+    $texto = preg_replace_callback('/\[image: [^\]\r\n]*\]/i', static function () use (&$livres): string {
+        $nome = array_shift($livres);
+        return $nome === null ? '' : '[' . $nome . ']';
+    }, $texto);
+    return trim(preg_replace("/\n{3,}/", "\n\n", preg_replace('/[ \t]+\n/', "\n", $texto)));
+}
+
 /** Usuário ativo com o e-mail (ou null). */
 function entrada_usuario(PDO $db, string $email): ?array
 {
@@ -147,24 +180,35 @@ function processar_entrada(PDO $db, array $p, int $emailId, ?int $forcarChamado 
     if ($texto === '' && !$arquivos) return ['descartado', 'Mensagem vazia', $cid, null];
 
     $autorId = ($u && $u['tipo'] === 'cliente') ? (int) $u['id'] : null;
-    $html = ($autorId ? '' : '<p><em>Resposta por e-mail de ' . h($rem) . '</em></p>') . texto_para_html($texto !== '' ? $texto : '(sem texto, só anexos)');
-    $db->prepare("INSERT INTO chamado_acoes (chamado_id, autor_id, publica, texto_html, origem, email_recebido_id) VALUES (?,?,1,?,'email',?)")
-       ->execute([$cid, $autorId, $html, $emailId]);
+    $db->prepare("INSERT INTO chamado_acoes (chamado_id, autor_id, publica, texto_html, origem, email_recebido_id) VALUES (?,?,1,'',?,?)")
+       ->execute([$cid, $autorId, 'email', $emailId]);
     $acaoId = (int) $db->lastInsertId();
 
-    // Anexos: imagens pequenas em linha costumam ser logotipo de assinatura e ficam de fora
+    // Anexos: imagens pequenas em linha costumam ser logotipo de assinatura e ficam de fora.
+    // Imagens em linha que ficam ganham o nome imagem-<ação>-N.<ext>, e a marca delas no texto
+    // vira [esse nome], que a tela troca pela imagem (corpoComPrints em helpdesk.js).
     $recusados = [];
+    $emLinha = []; // ContentID (sem "cid:" e <>) => nome gravado, na ordem do e-mail
+    $n = 0;
     foreach ($arquivos as $a) {
         $conteudo = base64_decode((string) ($a['Content'] ?? ''), true);
         if ($conteudo === false || $conteudo === '') continue;
         $inline = !empty($a['ContentID']) && strpos((string) ($a['ContentType'] ?? ''), 'image/') === 0;
         if ($inline && strlen($conteudo) < 15 * 1024) continue;
+        $nome = (string) ($a['Name'] ?? 'anexo');
+        $ext = $inline ? (EXT_IMAGEM_EM_LINHA[strtolower((string) $a['ContentType'])] ?? null) : null;
+        if ($ext) $nome = 'imagem-' . $acaoId . '-' . (++$n) . '.' . $ext;
         try {
-            gravar_anexo_conteudo($db, $acaoId, (string) ($a['Name'] ?? 'anexo'), $conteudo, $inline ? 1 : 0);
+            gravar_anexo_conteudo($db, $acaoId, $nome, $conteudo, $inline ? 1 : 0);
+            if ($ext) $emLinha[entrada_cid((string) $a['ContentID'])] = $nome;
         } catch (InvalidArgumentException $ex) {
             $recusados[] = $ex->getMessage();
         }
     }
+
+    $texto = entrada_marcas_imagem($texto, $emLinha);
+    $html = ($autorId ? '' : '<p><em>Resposta por e-mail de ' . h($rem) . '</em></p>') . texto_para_html($texto !== '' ? $texto : '(sem texto, só anexos)');
+    $db->prepare('UPDATE chamado_acoes SET texto_html = ? WHERE id = ?')->execute([$html, $acaoId]);
     if ($recusados) {
         $db->prepare('UPDATE chamado_acoes SET texto_html = CONCAT(texto_html, ?) WHERE id = ?')
            ->execute(['<p><em>Anexos não aceitos: ' . h(implode(' ', $recusados)) . '</em></p>', $acaoId]);

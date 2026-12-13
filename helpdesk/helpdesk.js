@@ -245,7 +245,7 @@ function corpoComPrints(html, anexos) {
   const resto = [];
   (anexos || []).forEach(a => {
     const marca = `[${esc(a.nome_original)}]`;
-    if (/^image\/(png|jpeg|gif|webp)$/.test(a.mime || 'image/png') && /^print-[\w-]+\.png$/.test(a.nome_original) && html.includes(marca)) {
+    if (/^image\/(png|jpeg|gif|webp)$/.test(a.mime || 'image/png') && /^(print-[\w-]+\.png|imagem-\d+-\d+\.(png|jpg|gif|webp))$/.test(a.nome_original) && html.includes(marca)) {
       html = html.split(marca).join(`<a class="print-inline" href="baixar-anexo.php?id=${a.id}" target="_blank" rel="noopener"><img src="baixar-anexo.php?id=${a.id}" alt="Print ${esc(a.nome_original)}" loading="lazy"></a>`);
     } else resto.push(a);
   });
