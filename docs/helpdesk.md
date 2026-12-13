@@ -1,6 +1,6 @@
 # Helpdesk Newsiga (helpdesk.newsiga.com.br)
 
-Sistema de chamados que substitui o Movidesk. Especificação de 11/12/2026, a partir do escopo e do mockup aprovados pelo Felipe. **Nada implementado ainda.** Como os demais documentos de `docs/`, este é ponto de partida: o código real prevalece (ver `README.md`).
+Sistema de chamados que substitui o Movidesk. Especificação de 11/12/2026, a partir do escopo e do mockup aprovados pelo Felipe. **Fases 1, 2 e 3 implementadas e no ar em homologação** (13/12/2026), com o envio de e-mail desligado. Como os demais documentos de `docs/`, este é ponto de partida: o código real prevalece (ver `README.md`).
 
 Mockup das telas: https://claude.ai/artifact/V74R5B8g821jaVtj6ve5Jt
 
@@ -117,7 +117,7 @@ Prazos: a definir com a equipe.
 
 - Quem pode ver os chamados da empresa toda (hoje no Movidesk) e se isso vem na importação.
 - Lista definitiva de serviços, categorias e tipos de hora: importar do Movidesk e revisar.
-- Conta no Postmark: criação e configuração do DNS (Cloudflare) feitas pelo Felipe (passo a passo na instalação, item 9).
+- Conta no Postmark: criação e configuração do DNS (Cloudflare) feitas pelo Felipe (passo a passo na instalação, item 8).
 - Aviso ao consultor quando o cliente responde (pelo portal ou por e-mail): ainda não existe; avaliar na homologação.
 - Grade de horário por tipo de hora (o Movidesk permite definir dias e horas em que cada tipo vale). Adiado: por ora o consultor escolhe o tipo de hora à mão (Felipe, 12/12/2026).
 
@@ -225,17 +225,17 @@ Pendente para as próximas fases: e-mails, webhook de entrada, links de Concordo
    1. *phpMyAdmin* › banco `hgnew010_helpdesk` › aba *SQL* › colar `docs/helpdesk-migracao-002.sql` › *Executar*.
    2. *Cadastros › Tipos de hora*: cadastrar os tipos com o mesmo nome do Movidesk.
    3. cPanel › *Cron Jobs*, a cada hora (minuto 0): `/usr/local/bin/php /home2/hgnew010/repos/gestao/helpdesk/cron-status.php >> /home2/hgnew010/helpdesk-cron.log 2>&1`. Antes, rodar uma vez no Terminal com `--simular` para ver o que ele faria.
-8. **Fase 3, banco e telas (uma vez):**
+7. **Fase 3, banco e telas (uma vez):**
    1. *phpMyAdmin* › aba *SQL* › colar `docs/helpdesk-migracao-004.sql` › *Executar*.
-   2. No `config-helpdesk.php` do servidor, acrescentar `EMAIL_MODO` (`'desligado'`) e `EMAIL_TESTE_PARA`, como no modelo. Com o envio desligado, todo e-mail é montado e fica em *E-mails › Enviados* para conferência, sem sair.
+   2. No `config-helpdesk.php` do servidor, acrescentar `EMAIL_MODO` (`'desligado'`), `EMAIL_TESTE_PARA`, `EMAIL_REMETENTE` e `EMAIL_DOMINIO_RESPOSTA`, como no modelo. Sem `EMAIL_DOMINIO_RESPOSTA` os e-mails saem sem o endereço de resposta do chamado, e a resposta do cliente só é achada pelo `[#id]` do assunto (o "Visualizar e-mail" avisa). Sem `EMAIL_REMETENTE` vale `Newsiga Atendimento <atendimento@newsiga.com.br>`, o mesmo endereço que o Movidesk usa. O Postmark envia por ele sem a caixa existir (basta o domínio autenticado), e as respostas vão para o endereço do chamado. Ainda assim, criar `atendimento@` como redirecionamento para a equipe, porque algum cliente pode escrever direto para ele. Com o envio desligado, todo e-mail é montado e fica em *E-mails › Enviados* para conferência, sem sair.
    3. cPanel › *Cron Jobs*, a cada minuto: `/usr/local/bin/php /home2/hgnew010/repos/gestao/helpdesk/cron-email.php >> /home2/hgnew010/helpdesk-email.log 2>&1`.
-9. **Fase 3, Postmark (quando for testar o envio de verdade):**
+8. **Fase 3, Postmark (quando for testar o envio de verdade):**
    1. Criar a conta e um *Server* "Helpdesk". O recebimento (*Inbound*) exige o plano Pro.
    2. *Sender Signatures › Domains*: adicionar `newsiga.com.br` e criar no Cloudflare os registros que o Postmark mostrar (TXT do DKIM e CNAME do Return-Path), só DNS. Não mexem no e-mail atual da Newsiga.
    3. *Servers › Helpdesk › Settings › Inbound*: domínio de entrada `helpdesk.newsiga.com.br` e, no Cloudflare, registro `MX` `helpdesk` → `inbound.postmarkapp.com` (prioridade 10). Webhook: `https://helpdesk.newsiga.com.br/webhook-email.php?chave=<WEBHOOK_SENHA>`. Marcar *Include raw email content*: não precisa.
    4. No `config-helpdesk.php`: `POSTMARK_SERVER_TOKEN`, `WEBHOOK_SENHA` (gerada) e `EMAIL_MODO = 'teste'`. Só passar para `'producao'` quando for liberar para clientes.
    5. Enquanto o Postmark não aprovar a conta, ele só entrega para endereços do próprio domínio (`@newsiga.com.br`). Por isso o `EMAIL_TESTE_PARA` deve ser um e-mail `@newsiga.com.br`.
-10. **Limite de upload:** conferir se `upload_max_filesize` e `post_max_size` do PHP comportam o `anexo_max_mb` (20 MB). Se não, ajustar em *Selecionar versão do PHP* › *Opções* no cPanel.
+9. **Limite de upload:** conferir se `upload_max_filesize` e `post_max_size` do PHP comportam o `anexo_max_mb` (20 MB). Se não, ajustar em *Selecionar versão do PHP* › *Opções* no cPanel.
 
 ## E-mail (fase 3)
 

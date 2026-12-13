@@ -15,6 +15,6 @@ $e = $st->fetch();
 if (!$e) responder(['erro' => 'E-mail não encontrado.'], 404);
 
 if (!eh_admin()) $e['corpo_html'] = preg_replace('/(resolucao\.php\?t=)[a-f0-9]{48}/', '$1…', $e['corpo_html']);
-$e['de'] = defined('EMAIL_REMETENTE') ? EMAIL_REMETENTE : '';
+$e['de'] = email_remetente();
 $e['tipo_rotulo'] = EMAIL_TIPOS[$e['tipo']] ?? $e['tipo'];
 responder(['sucesso' => true, 'email' => $e]);

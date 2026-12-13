@@ -24,7 +24,9 @@ define('EMAIL_MODO', 'desligado');
 define('EMAIL_TESTE_PARA', 'seu-email-de-teste@exemplo.com');
 // Postmark: Server API token (Servers › <servidor> › API Tokens)
 define('POSTMARK_SERVER_TOKEN', 'troque-este-token');
-define('EMAIL_REMETENTE', 'Newsiga Suporte <suporte@newsiga.com.br>');
+// Mesmo remetente do Movidesk. Não precisa existir como caixa: as respostas vão para o Reply-To do chamado.
+// Vale criar como redirecionamento, para quem escrever direto para ele.
+define('EMAIL_REMETENTE', 'Newsiga Atendimento <atendimento@newsiga.com.br>');
 // Domínio das respostas (chamado-<id>-<código>@domínio). O MX dele aponta para inbound.postmarkapp.com
 define('EMAIL_DOMINIO_RESPOSTA', 'helpdesk.newsiga.com.br');
 // Senha do webhook de entrada. URL no Postmark: https://helpdesk.newsiga.com.br/webhook-email.php?chave=<WEBHOOK_SENHA>

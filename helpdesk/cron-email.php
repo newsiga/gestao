@@ -118,7 +118,7 @@ foreach ($fila as $e) {
 
     try {
         $msg = [
-            'From'          => EMAIL_REMETENTE,
+            'From'          => email_remetente(),
             'To'            => $para,
             'Subject'       => mb_substr($assunto, 0, 255),
             'HtmlBody'      => $e['corpo_html'],

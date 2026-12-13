@@ -525,6 +525,7 @@ document.addEventListener('click', async ev => {
         <div><strong>De:</strong> ${esc(e.de)}</div>
         <div><strong>Data:</strong> ${dataHora(e.enviado_em || e.criado_em)}</div>
         <div><strong>Para:</strong> ${esc(e.para)}${e.cc ? ' · <strong>Cc:</strong> ' + esc(e.cc) : ''}${e.para_original ? ' <span class="suave">(' + esc(e.para_original) + ')</span>' : ''}</div>
+        <div><strong>Responder para:</strong> ${e.reply_to ? esc(e.reply_to) : '<span class="suave">(sem endereço de resposta: falta EMAIL_DOMINIO_RESPOSTA no config)</span>'}</div>
         <div><strong>Assunto:</strong> ${esc(e.assunto)}</div>
         <div><strong>Situação:</strong> <span class="chip-fila ${e.status}">${SIT_EMAIL[e.status] || e.status}</span>${e.erro && e.status !== 'enviado' ? ' <span class="suave">' + esc(e.erro) + '</span>' : ''}</div>
       </div>

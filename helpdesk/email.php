@@ -38,6 +38,12 @@ function email_modo(): string
     return $m;
 }
 
+/** Remetente dos e-mails (config EMAIL_REMETENTE; o padrão vale se a constante faltar no servidor). */
+function email_remetente(): string
+{
+    return defined('EMAIL_REMETENTE') && EMAIL_REMETENTE ? EMAIL_REMETENTE : 'Newsiga Atendimento <atendimento@newsiga.com.br>';
+}
+
 function base_url(): string
 {
     return rtrim(defined('BASE_URL') ? BASE_URL : 'https://helpdesk.newsiga.com.br', '/');
