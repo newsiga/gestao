@@ -63,7 +63,9 @@ try {
                 MAX(CASE WHEN responsavel_id = ? AND status IN ('novo','em_atendimento') THEN DATEDIFF(CURDATE(), DATE(criado_em)) END) AS meu_mais_antigo
             FROM chamados WHERE status IN ('novo','em_atendimento','aguardando')");
         $k->execute([$diasCritico, $u['id'], $u['id']]);
-        $r['kpi'] = array_map(fn($v) => $v === null ? null : (int) $v, $k->fetch());
+        // Sem nenhum chamado pendente, as somas vêm NULL do banco: viram 0 (menos o "mais antigo", que fica sem valor)
+        $r['kpi'] = [];
+        foreach ($k->fetch() as $campo => $v) $r['kpi'][$campo] = $v === null ? ($campo === 'meu_mais_antigo' ? null : 0) : (int) $v;
         $r['kpi']['dias_critico'] = $diasCritico;
 
         // Aguardando há prazo − 1 dia ou mais: viram Resolvido no próximo dia
