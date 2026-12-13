@@ -291,7 +291,8 @@ Pedido do Felipe, como no Movidesk: o consultor precisa perceber na hora que o c
 
 ## Onboarding e "Como usar" (13/12/2026)
 
-- **E-mail de primeiro acesso = onboarding** (`email_link_senha()`, tipo `acesso`), no lugar do e-mail manual que o Felipe mandava no Movidesk com o POP em PDF: dados de acesso (endereço e login), botão "Criar minha senha" (72 h; senha nunca vai por e-mail), como abrir um chamado, como funcionam os status (prazos lidos de Cadastros › Parâmetros), por que usar o portal e o link para o passo a passo.
+- **E-mail de primeiro acesso de consultor e administrador**: boas-vindas da equipe (dados de acesso, criar senha, painel e aviso sonoro, apontamento obrigatório, status decidido pelo consultor, responder sempre pelo sistema, tela Horas e prazos automáticos), em vez do onboarding dos clientes (Felipe, 13/12/2026).
+- **E-mail de primeiro acesso do cliente = onboarding** (`email_link_senha()`, tipo `acesso`), no lugar do e-mail manual que o Felipe mandava no Movidesk com o POP em PDF: dados de acesso (endereço e login), botão "Criar minha senha" (72 h; senha nunca vai por e-mail), como abrir um chamado, como funcionam os status (prazos lidos de Cadastros › Parâmetros), por que usar o portal e o link para o passo a passo.
 - **`como-usar.php`**: página aberta (sem login, para o link do e-mail funcionar antes da senha) com acesso, abertura, acompanhamento, tabela de status e "por que usar". Substitui o POP em PDF, que tinha telas do Movidesk. Link no menu do cliente (*Como usar*) e na tela de entrada.
 - **Chamado só se abre pelo portal.** E-mail novo para endereços da Newsiga não abre chamado: o recebimento só aceita respostas ao endereço do chamado (`chamado-N-…@`). Decisão do Felipe (13/12/2026), pelo problema do Movidesk com e-mails para `atendimento@` com muita gente em cópia, que abriam e reabriam tickets de assuntos já resolvidos.
 

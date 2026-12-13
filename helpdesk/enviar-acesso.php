@@ -10,7 +10,7 @@ exigir_post();
 
 $id = post_int('usuario_id');
 $db = getDb();
-$st = $db->prepare("SELECT id, nome, email, status FROM usuarios WHERE id = ?");
+$st = $db->prepare("SELECT id, nome, email, status, tipo FROM usuarios WHERE id = ?");
 $st->execute([$id]);
 $usuario = $st->fetch();
 if (!$usuario) responder(['erro' => 'Usuário não encontrado.'], 404);

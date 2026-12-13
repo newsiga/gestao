@@ -303,7 +303,38 @@ function notificar_fechado(PDO $db, array $c, string $para): void
 function email_link_senha(PDO $db, array $usuario, string $token, string $tipo): void
 {
     $url = base_url() . '/redefinir-senha.php?t=' . urlencode($token);
-    if ($tipo === 'acesso') {
+    if ($tipo === 'acesso' && in_array($usuario['tipo'] ?? '', ['consultor', 'admin'], true)) {
+        // Boas-vindas da equipe (13/12/2026): o onboarding dos clientes não faz sentido para consultor
+        $titulo = 'Seu acesso ao Helpdesk da Newsiga';
+        $site = preg_replace('#^https?://#', '', base_url());
+        $li = fn(string $t) => '<li style="margin:0 0 6px">' . $t . '</li>';
+        $h3 = fn(string $t) => '<h3 style="font-size:16px;margin:22px 0 8px;color:#0C2A23">' . $t . '</h3>';
+        $corpo = '<p>Olá, ' . h($usuario['nome']) . '. Boas-vindas à equipe de atendimento!</p>'
+            . '<p>Criamos o seu acesso ao <strong>Helpdesk da Newsiga</strong>, onde você atende os chamados dos clientes e aponta as suas horas.</p>'
+            . $h3('Dados de acesso')
+            . '<p style="margin:0 0 4px"><strong>Endereço:</strong> <a href="' . h(base_url()) . '">' . h($site) . '</a></p>'
+            . '<p style="margin:0 0 12px"><strong>Login:</strong> ' . h($usuario['email']) . '</p>'
+            . '<p>' . botao_email($url, 'Criar minha senha') . '</p>'
+            . '<p style="font-size:13px;color:#6b756f">O link vale por 72 horas e só pode ser usado uma vez. '
+            . 'Se passar do prazo, use "Esqueci a senha" na tela de entrada.</p>'
+            . $h3('No dia a dia')
+            . '<ul style="padding-left:20px;margin:0">'
+            . $li('<strong>Painel:</strong> os seus chamados pendentes, do mais novo para o mais antigo. Chamado aberto há 15 dias ou mais fica destacado.')
+            . $li('<strong>Tickets:</strong> a lista completa, com filtros. Deixe o helpdesk aberto: quando um cliente responde, toca um aviso sonoro e o ticket fica destacado até você abri-lo.')
+            . $li('<strong>Toda ação tem apontamento de horas</strong> (data, início, fim e tipo de hora). Ação pública vai por e-mail ao cliente; a interna, só a equipe vê.')
+            . $li('<strong>Você decide o status</strong> ao enviar a ação: Em atendimento, Aguardando retorno do cliente ou Resolvido. Responder não muda o status sozinho.')
+            . $li('<strong>Responda sempre pelo sistema.</strong> Resposta de consultor por e-mail não entra no chamado (fica sem apontamento) e vai para revisão.')
+            . $li('<strong>Horas:</strong> acompanhe as suas horas do mês, com planilha para baixar.')
+            . '</ul>'
+            . $h3('Prazos automáticos')
+            . '<ul style="padding-left:20px;margin:0">'
+            . $li('Aguardando retorno do cliente sem resposta em ' . (int) parametro('prazo_aguardando_dias', '5') . ' dias corridos: vira Resolvido.')
+            . $li('Resolvido sem interação em ' . (int) parametro('prazo_fechamento_dias', '5') . ' dias corridos: vira Fechado e não aceita mais respostas.')
+            . $li('Se o cliente responder um chamado Aguardando ou Resolvido, ele volta para Em atendimento (e você é avisado).')
+            . '</ul>'
+            . '<p>O que o cliente vê está em ' . '<a href="' . h(base_url() . '/como-usar.php') . '">Como usar o portal</a>: vale conhecer para orientar quem tiver dúvida.</p>'
+            . '<p>Qualquer dúvida, fale com o Felipe.</p>';
+    } elseif ($tipo === 'acesso') {
         // Onboarding (13/12/2026), no lugar do e-mail manual do Movidesk com o POP em PDF:
         // o passo a passo completo fica na página "Como usar" (como-usar.php).
         $titulo = 'Seu acesso ao Portal de Suporte da Newsiga';
