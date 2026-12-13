@@ -48,6 +48,7 @@ let aba = 'pendentes', hoje = false;
 /* Mural como notificação (Felipe, 12/12/2026): aviso novo aparece numa faixa discreta;
    depois de lido fica guardado no botão "Avisos". Lidos ficam marcados neste navegador. */
 let avisos = [];
+const VE_EMPRESA = <?= !empty(usuario()['ve_chamados_empresa']) ? 'true' : 'false' ?>, EU_ID = <?= (int) usuario()['id'] ?>;
 const CHAVE_LIDOS = 'hd_avisos_lidos_<?= (int) usuario()['id'] ?>';
 const lidos = () => { try { return JSON.parse(localStorage.getItem(CHAVE_LIDOS)) || []; } catch (e) { return []; } };
 const naoLidos = () => avisos.filter(a => !lidos().includes(Number(a.id)));
@@ -102,15 +103,17 @@ async function carregarLista() {
   try {
     const d = await getJson('listar-chamados.php?' + (hoje ? 'aba=todos&periodo=hoje' : 'aba=' + aba));
     if (!d.chamados.length) { box.innerHTML = '<div class="vazio">Nenhum chamado aqui.</div>'; return; }
+    // Perfil de gestão (vê os chamados da empresa toda): coluna com o dono do chamado (Felipe, 13/12/2026)
     box.innerHTML = `<table class="t"><thead><tr>
-        <th scope="col">Nº</th><th scope="col">Assunto</th><th scope="col">Serviço · Categoria</th>
+        <th scope="col">Nº</th><th scope="col">Assunto</th>${VE_EMPRESA ? '<th scope="col">Solicitante</th>' : ''}<th scope="col">Serviço · Categoria</th>
         <th scope="col">Responsável</th><th scope="col">Status</th><th scope="col">Última ação</th>
       </tr></thead><tbody>` + d.chamados.map(c => `<tr>
         <td class="suave">${c.id}</td>
         <td><a class="assunto" href="cliente-chamado.php?id=${c.id}">${esc(c.assunto)}</a></td>
+        ${VE_EMPRESA ? `<td>${Number(c.solicitante_id) === EU_ID ? '<strong>Você</strong>' : esc(c.solicitante)}${c.departamento ? `<div class="suave mini">${esc(c.departamento)}</div>` : ''}</td>` : ''}
         <td class="suave">${esc([c.servico, c.categoria].filter(Boolean).join(' · '))}</td>
         <td>${c.responsavel ? esc(c.responsavel) : '<span class="suave">A definir</span>'}</td>
-        <td>${chipStatus(c.status, aguardaCliente(c) ? 'Aguardando seu retorno' : c.status_rotulo)}</td>
+        <td>${chipStatus(c.status, rotuloCliente(c))}</td>
         <td class="suave">${dataHora(c.ultima_acao_em || c.criado_em, true)}</td>
       </tr>`).join('') + '</tbody></table>';
   } catch (e) {

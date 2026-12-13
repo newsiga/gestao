@@ -81,12 +81,12 @@ try {
     $st->execute($params);
     $total = (int) $st->fetchColumn();
 
-    $st = $db->prepare("SELECT c.id, c.assunto, c.criado_em, c.ultima_acao_em, c.status, c.justificativa, c.urgencia,
+    $st = $db->prepare("SELECT c.id, c.assunto, c.solicitante_id, c.criado_em, c.ultima_acao_em, c.status, c.justificativa, c.urgencia,
                                " . (eh_equipe() ? 'c.cliente_respondeu_em' : 'NULL AS cliente_respondeu_em') . ",
                                DATEDIFF(CURDATE(), DATE(c.criado_em)) AS dias_aberto,
                                DATEDIFF(CURDATE(), DATE(COALESCE(c.ultima_acao_em, c.criado_em))) AS dias_parado,
                                e.nome AS empresa, s.nome AS solicitante, sv.nome AS servico, ca.nome AS categoria,
-                               r.nome AS responsavel, eq.nome AS equipe
+                               r.nome AS responsavel, eq.nome AS equipe, dp.nome AS departamento
                         FROM chamados c
                         JOIN empresas e ON e.id = c.empresa_id
                         JOIN usuarios s ON s.id = c.solicitante_id
@@ -94,6 +94,7 @@ try {
                         LEFT JOIN categorias ca ON ca.id = c.categoria_id
                         LEFT JOIN usuarios r ON r.id = c.responsavel_id
                         LEFT JOIN equipes eq ON eq.id = c.equipe_id
+                        LEFT JOIN departamentos dp ON dp.id = c.departamento_id
                         $sqlWhere
                         ORDER BY $ordem
                         LIMIT $porPagina OFFSET " . (($pagina - 1) * $porPagina));

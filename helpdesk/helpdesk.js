@@ -5,6 +5,14 @@ const JUSTIFICATIVAS = { retorno_cliente: 'Retorno do cliente', chamado_totvs: '
 const URGENCIAS = { baixa: 'Baixa', media: 'Média', alta: 'Alta', urgente: 'Urgente' };
 /* Aguardando o cliente (justificativa vazia = chamados antigos, também cliente). */
 function aguardaCliente(c) { return c.status === 'aguardando' && (!c.justificativa || c.justificativa === 'retorno_cliente'); }
+/* Rótulo do status no portal: "Aguardando seu retorno" para o dono do chamado; o gestor que vê
+   os chamados da empresa toda lê de quem é a vez ("Aguardando retorno de Fulano") (Felipe, 13/12/2026). */
+function rotuloCliente(c) {
+  if (!aguardaCliente(c)) return c.status_rotulo || STATUS[c.status];
+  const eu = Number(document.querySelector('meta[name="eu"]')?.content);
+  return !c.solicitante_id || Number(c.solicitante_id) === eu ? 'Aguardando seu retorno'
+    : 'Aguardando retorno de ' + String(c.solicitante || '').split(' ')[0];
+}
 /* Chave do status na tela da equipe: separa os dois Aguardando. */
 function chaveStatus(c) { return c.status === 'aguardando' && c.justificativa === 'chamado_totvs' ? 'aguardando_totvs' : c.status; }
 

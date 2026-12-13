@@ -30,6 +30,7 @@ function topo(string $titulo, string $ativo): void
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="csrf" content="<?= htmlspecialchars(csrf_token()) ?>">
+<meta name="eu" content="<?= (int) ($u['id'] ?? 0) ?>">
 <title>Newsiga Helpdesk — <?= htmlspecialchars($titulo) ?></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
