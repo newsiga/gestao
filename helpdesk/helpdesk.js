@@ -328,3 +328,39 @@ function corpoComPrints(html, anexos) {
   });
   return html + htmlAnexos(resto);
 }
+
+/* ---- Em cópia (Felipe, 13/12/2026) ----
+   Cliente e equipe incluem ou tiram e-mails em cópia pelo próprio ticket (ticket extenso que
+   passa a envolver outros colaboradores). Quem está em cópia recebe os e-mails do chamado.
+   Depois de gravar, recarrega a tela pela função carregar() da página. */
+function htmlCopias(chamadoId, copias, podeAlterar) {
+  return `<div class="copias-box" data-copias="${chamadoId}" data-lista="${esc(copias.join(', '))}">
+    <div class="copias-lista">${copias.length ? copias.map(esc).join('<br>') : '<span class="suave">Ninguém</span>'}</div>
+    ${podeAlterar ? `<button type="button" class="link" data-alterar-copias>${copias.length ? 'Incluir ou retirar' : 'Incluir e-mails em cópia'}</button>` : ''}
+  </div>`;
+}
+document.addEventListener('click', async ev => {
+  const box = ev.target.closest('[data-copias]');
+  if (!box) return;
+  if (ev.target.closest('[data-alterar-copias]')) {
+    box.innerHTML = `<label class="campo copias-campo"><span class="ajuda">E-mails separados por vírgula (até 10). Eles recebem os e-mails deste chamado.</span>
+        <textarea rows="3" data-copias-texto>${esc(box.dataset.lista)}</textarea></label>
+      <div class="copias-msg suave oculto" role="alert"></div>
+      <div class="copias-botoes"><button type="button" class="btn-mini" data-cancelar-copias>Cancelar</button><button type="button" class="btn" data-salvar-copias>Salvar</button></div>`;
+    box.querySelector('textarea').focus();
+  } else if (ev.target.closest('[data-cancelar-copias]')) {
+    const lista = box.dataset.lista ? box.dataset.lista.split(', ') : [];
+    box.outerHTML = htmlCopias(box.dataset.copias, lista, true);
+  } else if (ev.target.closest('[data-salvar-copias]')) {
+    const btn = ev.target.closest('[data-salvar-copias]');
+    btn.disabled = true;
+    try {
+      await postar('salvar-copias.php', { chamado_id: box.dataset.copias, copias: box.querySelector('[data-copias-texto]').value });
+      if (typeof carregar === 'function') carregar();
+    } catch (e) {
+      const m = box.querySelector('.copias-msg');
+      m.textContent = e.message; m.classList.remove('oculto'); m.style.color = 'var(--erro)';
+      btn.disabled = false;
+    }
+  }
+});

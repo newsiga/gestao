@@ -208,6 +208,22 @@ function marcar_cliente_respondeu(int $chamadoId): void
     getDb()->prepare('UPDATE chamados SET cliente_respondeu_em = NOW() WHERE id = ?')->execute([$chamadoId]);
 }
 
+/**
+ * E-mails em cópia digitados (separados por vírgula, ponto e vírgula, espaço ou linha):
+ * válidos, minúsculos, sem repetição, no máximo 10. Problemas vão para $erros.
+ */
+function ler_copias(string $texto, array &$erros): array
+{
+    $copias = [];
+    foreach (preg_split('/[\s,;]+/', $texto, -1, PREG_SPLIT_NO_EMPTY) as $email) {
+        $email = strtolower($email);
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { $erros[] = "E-mail em cópia inválido: $email"; continue; }
+        $copias[$email] = true;
+    }
+    if (count($copias) > 10) $erros[] = 'No máximo 10 pessoas em cópia.';
+    return array_keys($copias);
+}
+
 /** "Equipe » Consultor" do responsável, para histórico e telas. */
 function rotulo_responsavel(?int $equipeId, ?int $responsavelId): string
 {

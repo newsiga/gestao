@@ -21,14 +21,8 @@ if (!$mensagem) $erros[] = 'Descreva o problema na mensagem.';
 if (!$servicoId) $erros[] = 'Escolha o serviço.';
 if (!$categoriaId) $erros[] = 'Escolha a categoria.';
 
-// E-mails em cópia: válidos, sem repetição, no máximo 10
-$copias = [];
-foreach (preg_split('/[\s,;]+/', (string) ($_POST['copias'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $email) {
-    $email = strtolower($email);
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { $erros[] = "E-mail em cópia inválido: $email"; continue; }
-    $copias[$email] = true;
-}
-if (count($copias) > 10) $erros[] = 'No máximo 10 pessoas em cópia.';
+// E-mails em cópia: válidos, sem repetição, no máximo 10 (ler_copias em comum.php)
+$copias = array_fill_keys(ler_copias((string) ($_POST['copias'] ?? ''), $erros), true);
 
 try {
     $db = getDb();

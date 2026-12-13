@@ -336,7 +336,7 @@ function renderTela() {
             </div>
             <a class="tk-link-acessos" href="equipe-acessos.php?empresa_id=${c.empresa_id}" target="_blank" rel="noopener">🔑 Acessos da ${esc(c.empresa)}</a>
           </div>
-          ${dados.copias.length ? `<div class="tk-bloco"><div class="tk-rot">Em cópia</div><div class="tk-copias">${dados.copias.map(esc).join('<br>')}</div></div>` : ''}
+          ${dados.copias.length || dados.editavel ? `<div class="tk-bloco"><div class="tk-rot">Em cópia</div>${htmlCopias(c.id, dados.copias, dados.editavel)}</div>` : ''}
         </div>
         <div class="cartao tk-horas">
           <h2>Horas</h2>

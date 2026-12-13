@@ -64,7 +64,7 @@ function render() {
         <div><span>Responsável</span><strong>${esc(c.responsavel || 'A definir')}</strong></div>
         <div><span>Solicitante</span><strong>${esc(c.solicitante)}</strong></div>
         <div><span>Aberto em</span><strong>${dataHora(c.criado_em)}</strong></div>
-        <div><span>Em cópia</span><strong class="leve">${dados.copias.length ? dados.copias.map(esc).join('<br>') : '—'}</strong></div>
+        <div><span>Em cópia</span>${htmlCopias(c.id, dados.copias, dados.pode_responder)}</div>
       </div></aside>
     </div>`;
 }

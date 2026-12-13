@@ -496,3 +496,12 @@ button.link.perigo { color: var(--erro); }
 .grupo-depto .depto { padding: 6px 12px; border-radius: 999px; background: #EEF3EF; color: var(--primaria); font-weight: 600; font-size: 14px; text-decoration: none; }
 .grupo-depto .depto:hover { background: #DCE8DF; }
 .grupo-depto .depto.inativo { opacity: .55; text-decoration: line-through; }
+
+/* Em cópia editável no ticket (13/12/2026) */
+.copias-box { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.copias-lista { font-size: 14px; overflow-wrap: anywhere; }
+.copias-box .link { font-size: 13px; padding: 0; }
+.copias-campo { width: 100%; }
+.copias-campo textarea { width: 100%; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; }
+.copias-botoes { display: flex; gap: 8px; align-self: flex-end; }
+.ficha .copias-box span { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 400; }

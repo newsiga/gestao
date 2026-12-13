@@ -304,3 +304,11 @@ Tela **Horas** no menu da equipe (`equipe-horas.php` + `horas-dados.php`): horas
 - **Administrador** escolhe o consultor ou vê todos (com o agrupamento por consultor), inclusive consultores inativos, e vê também "Cobrar do cliente" (informação comercial).
 
 Motivo: no piloto (Becker, TI), Fernando Lins e Rodrigo Feitosa, pagos por hora, vão apontar no helpdesk novo, e o fechamento de consultores do CRM (`docs/fechamento-consultores-crm.md`) ainda calcula só pelo Movidesk. Até o CRM ler os apontamentos do helpdesk, o Felipe confere as horas aqui e as soma como adicional no fechamento.
+
+## Cópias alteradas pelo ticket (13/12/2026)
+
+Cliente e equipe incluem ou retiram e-mails em cópia pelo próprio ticket (card lateral **Em cópia**, `salvar-copias.php`), para o caso de um ticket extenso que passa a envolver outros colaboradores. A lista enviada substitui a atual (até 10 e-mails, mesma validação da abertura: `ler_copias()` em `comum.php`).
+
+- Cliente: enquanto o chamado aceita resposta (não Fechado nem Cancelado). Equipe: enquanto o chamado é editável.
+- Quem está em cópia recebe os e-mails do chamado e pode responder por e-mail (a resposta entra no chamado).
+- Cada troca vira uma ação interna do sistema ("Cópias alteradas por Fulano. Incluídos: … Retirados: …"), que só a equipe vê.
