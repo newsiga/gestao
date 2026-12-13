@@ -473,3 +473,10 @@ button.link.perigo { color: var(--erro); }
 .como-usar .cartao > p.suave { margin: 12px 0 0; }
 .status-ajuda td { vertical-align: top; line-height: 1.5; }
 .status-ajuda td:first-child { white-space: nowrap; width: 1%; }
+
+/* Horas (13/12/2026) */
+.horas-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.horas-grade:empty { display: none; }
+.horas-grade .t td { padding: 8px 6px; }
+.t .num { text-align: right; white-space: nowrap; }
+.t tfoot td { border-top: 1px solid var(--borda); background: #F8F9F6; padding: 12px; }

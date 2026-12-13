@@ -9,6 +9,7 @@ function topo(string $titulo, string $ativo): void
             'painel'   => ['equipe-painel.php', 'Painel'],
             'tickets'  => ['equipe-tickets.php', 'Tickets'],
             'acessos'  => ['equipe-acessos.php', 'Acessos'],
+            'horas'    => ['equipe-horas.php', 'Horas'],
         ];
         if (eh_admin()) {
             $links['emails'] = ['admin-emails.php', 'E-mails'];

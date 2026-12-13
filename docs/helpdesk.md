@@ -294,3 +294,12 @@ Pedido do Felipe, como no Movidesk: o consultor precisa perceber na hora que o c
 - **E-mail de primeiro acesso = onboarding** (`email_link_senha()`, tipo `acesso`), no lugar do e-mail manual que o Felipe mandava no Movidesk com o POP em PDF: dados de acesso (endereço e login), botão "Criar minha senha" (72 h; senha nunca vai por e-mail), como abrir um chamado, como funcionam os status (prazos lidos de Cadastros › Parâmetros), por que usar o portal e o link para o passo a passo.
 - **`como-usar.php`**: página aberta (sem login, para o link do e-mail funcionar antes da senha) com acesso, abertura, acompanhamento, tabela de status e "por que usar". Substitui o POP em PDF, que tinha telas do Movidesk. Link no menu do cliente (*Como usar*) e na tela de entrada.
 - **Chamado só se abre pelo portal.** E-mail novo para endereços da Newsiga não abre chamado: o recebimento só aceita respostas ao endereço do chamado (`chamado-N-…@`). Decisão do Felipe (13/12/2026), pelo problema do Movidesk com e-mails para `atendimento@` com muita gente em cópia, que abriam e reabriam tickets de assuntos já resolvidos.
+
+## Horas (13/12/2026)
+
+Tela **Horas** no menu da equipe (`equipe-horas.php` + `horas-dados.php`): horas apontadas no mês, com totais (mês, chamados, apontamentos), agrupadas por cliente e por tipo de hora, e a lista de apontamentos com link para o chamado. **Baixar planilha (CSV)** sai com separador `;`, horas decimais com vírgula e acentos certos no Excel.
+
+- **Consultor** vê só as próprias horas.
+- **Administrador** escolhe o consultor ou vê todos (com o agrupamento por consultor), inclusive consultores inativos, e vê também "Cobrar do cliente" (informação comercial).
+
+Motivo: no piloto (Becker, TI), Fernando Lins e Rodrigo Feitosa, pagos por hora, vão apontar no helpdesk novo, e o fechamento de consultores do CRM (`docs/fechamento-consultores-crm.md`) ainda calcula só pelo Movidesk. Até o CRM ler os apontamentos do helpdesk, o Felipe confere as horas aqui e as soma como adicional no fechamento.
