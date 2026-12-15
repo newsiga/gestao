@@ -51,6 +51,14 @@ Registro das decisões do Felipe que valem hoje, por assunto, com a data. Quando
 | 15/12/2026 | **Virada para `suporte.newsiga.com.br` em 01/01/2027**, junto com o go-live. Senão os clientes continuam abrindo chamado no Movidesk. |
 | 15/12/2026 | Onboarding em massa dos clientes (e-mail de primeiro acesso) na virada para a produção. A página "Como usar" está pronta. |
 | 15/12/2026 | Quem vê os chamados da empresa toda: se o dado não vier do Movidesk, o Felipe marca à mão (são poucos clientes). |
+| 15/12/2026 | Migração dos abertos (HD-03): **ensaios na homologação agora** e a **importação definitiva na virada**, com o Movidesk congelado. Antes da definitiva, os dados dos ensaios são apagados. |
+| 15/12/2026 | Chamados abertos **criados há mais de um ano** não são migrados (descartados). |
+| 15/12/2026 | Só pessoas **ativas** no Movidesk são migradas. Elas entram sem senha e sem e-mail; o acesso vai no onboarding da virada. |
+| 15/12/2026 | "Aguardando » Equipe de desenvolvimento" entra como **Em atendimento**; se for o caso, reclassifica depois. |
+| 15/12/2026 | O helpdesk **não tem equipes**: uma equipe só atende todos os serviços. Os serviços do Movidesk (primeiro nível) são cadastrados à mão, menos Boletos, que não é usado. |
+| 15/12/2026 | Na Noronha e na Pernambuco Química, as "organizações" do Movidesk que são departamentos (Contabilidade, Financeiro, PCP, Price, Gestão Pessoal) viram **departamentos da empresa** no helpdesk. |
+| 15/12/2026 | Apontamento migrado em **Hora Extra** (só um, de 1 minuto, no #8589) entra como **Horário Comercial**. Departamentos da Noronha e da PQ cadastrados à mão pelo Felipe. |
+| 15/12/2026 | Apontamentos migrados do Movidesk ficam como histórico: já foram faturados e pagos pelo Movidesk. O CRM lê do helpdesk só as horas a partir de 01/01/2027 (HD-02). |
 
 ## Piloto
 
