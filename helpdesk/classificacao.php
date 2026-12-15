@@ -46,14 +46,7 @@ function aplicar_classificacao(PDO $db, array $chamado, array $u): array
         }
     }
 
-    if (array_key_exists('cobrar_cliente', $_POST)) {
-        $novo = post_bool('cobrar_cliente');
-        if ($novo !== (int) $chamado['cobrar_cliente']) {
-            if (!eh_admin()) throw new InvalidArgumentException('Só o administrador muda a cobrança do chamado.');
-            $sets[] = 'cobrar_cliente = ?'; $vals[] = $novo;
-            registrar_historico((int) $chamado['id'], 'cobrar_cliente', $chamado['cobrar_cliente'] ? 'Sim' : 'Não', $novo ? 'Sim' : 'Não', (int) $u['id']);
-        }
-    }
+    // "Cobrar do cliente" saiu em 15/12/2026 (HD-35): todo atendimento é cobrado. A coluna fica no banco, sem uso.
 
     if ($sets) {
         $vals[] = $chamado['id'];

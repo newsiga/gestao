@@ -63,10 +63,6 @@ async function carregar() {
     let kpis = `<div class="kpi"><span class="kpi-n">${hm(total)}</span><span class="kpi-r">Total no mês</span></div>
       <div class="kpi"><span class="kpi-n">${chamados}</span><span class="kpi-r">Chamados</span></div>
       <div class="kpi"><span class="kpi-n">${ap.length}</span><span class="kpi-r">Apontamentos</span></div>`;
-    if (d.admin) {
-      const semCobrar = ap.filter(a => !Number(a.cobrar_cliente)).reduce((s, a) => s + Number(a.minutos), 0);
-      kpis += `<div class="kpi"><span class="kpi-n">${hm(semCobrar)}</span><span class="kpi-r">Em chamados sem cobrar do cliente</span></div>`;
-    }
     document.getElementById('kpis').innerHTML = kpis;
 
     document.getElementById('grupos').innerHTML = ap.length
@@ -79,7 +75,6 @@ async function carregar() {
     box.innerHTML = `<table class="t"><thead><tr>
         <th scope="col">Data</th><th scope="col">Horário</th><th scope="col" class="num">Horas</th>
         ${todos ? '<th scope="col">Consultor</th>' : ''}<th scope="col">Cliente</th><th scope="col">Chamado</th><th scope="col">Tipo de hora</th>
-        ${d.admin ? '<th scope="col">Cobrar</th>' : ''}
       </tr></thead><tbody>` + ap.map(a => `<tr>
         <td>${dataHora(a.data)}</td>
         <td class="suave">${String(a.inicio || '').slice(0, 5)}–${String(a.fim || '').slice(0, 5)}</td>
@@ -88,8 +83,7 @@ async function carregar() {
         <td>${esc(a.empresa)}</td>
         <td><a href="equipe-chamado.php?id=${a.chamado_id}">#${a.chamado_id}</a> ${esc(a.assunto)}</td>
         <td>${esc(a.tipo_hora)}</td>
-        ${d.admin ? `<td>${Number(a.cobrar_cliente) ? 'Sim' : '<span class="suave">Não</span>'}</td>` : ''}
-      </tr>`).join('') + `</tbody><tfoot><tr><td colspan="2"><strong>Total</strong></td><td class="num"><strong>${hm(total)}</strong></td><td colspan="${3 + (todos ? 1 : 0) + (d.admin ? 1 : 0)}"></td></tr></tfoot></table>`;
+      </tr>`).join('') + `</tbody><tfoot><tr><td colspan="2"><strong>Total</strong></td><td class="num"><strong>${hm(total)}</strong></td><td colspan="${3 + (todos ? 1 : 0)}"></td></tr></tfoot></table>`;
   } catch (e) {
     box.innerHTML = `<div class="vazio">${esc(e.message)}</div>`;
   }

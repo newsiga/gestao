@@ -120,7 +120,6 @@ function camposClassificacao() {
   // apagava a classificação da tela ao reabrir.
   const r = {};
   Object.keys(CAMPOS_CLASS).forEach(k => { r[k] = form.elements[k]?.value || ''; });
-  if (ehAdmin && form.elements['cobrar_cliente']) r.cobrar_cliente = form.elements['cobrar_cliente'].checked ? 1 : 0;
   return r;
 }
 
@@ -168,7 +167,6 @@ function restaurarClassificacao(antes) {
   if (!antes) return;
   const form = document.getElementById('formClass');
   ['servico_id', 'categoria_id', 'urgencia', 'responsavel_id'].forEach(k => { if (form.elements[k]) form.elements[k].value = antes[k]; });
-  if (ehAdmin && form.elements['cobrar_cliente']) form.elements['cobrar_cliente'].checked = !!antes.cobrar_cliente;
   marcarFaltando(Object.keys(CAMPOS_CLASS).filter(k => !form.elements[k]?.value));
 }
 
@@ -322,8 +320,6 @@ function renderTela() {
             <span class="tk-rot-linha"><label for="selResp">Responsável</label><button type="button" class="link" id="btnParaMim">Atribuir para mim</button></span>
             <select name="responsavel_id" id="selResp">${opcoes(op.consultores, c.responsavel_id, 'Não atribuído')}</select>
           </div>
-          ${ehAdmin ? `<label class="check"><input type="checkbox" name="cobrar_cliente" value="1" ${Number(c.cobrar_cliente) ? 'checked' : ''}>
-              <span>Cobrar do cliente<br><span class="suave" style="font-size:12px">Desmarcado: horas fora da fatura; o consultor recebe.</span></span></label>` : ''}
           </fieldset>
         </form>
         <div class="cartao tk-form">
@@ -341,7 +337,7 @@ function renderTela() {
         <div class="cartao tk-horas">
           <h2>Horas</h2>
           ${porConsultor.length ? `<ul class="tk-porcons">${porConsultor.map(([nome, m]) => `<li><span>${esc(nome)}</span><strong>${fmtMin(m)}</strong></li>`).join('')}
-             <li class="total"><span>Total${ehAdmin && !Number(c.cobrar_cliente) ? ' (fora da fatura)' : ''}</span><strong>${fmtMin(totalMin)}</strong></li></ul>`
+             <li class="total"><span>Total</span><strong>${fmtMin(totalMin)}</strong></li></ul>`
              : '<div class="suave">Nenhuma hora apontada.</div>'}
           ${avulsos.length ? `<div class="tk-rot" style="margin-top:12px">Sem ação vinculada (testes antigos)</div>${htmlListaAp(avulsos)}` : ''}
         </div>
@@ -403,7 +399,7 @@ raiz.addEventListener('click', ev => {
 
 raiz.addEventListener('change', async ev => {
   const t = ev.target;
-  if (t.form?.id === 'formClass' && (CAMPOS_CLASS[t.name] || t.name === 'cobrar_cliente')) {
+  if (t.form?.id === 'formClass' && CAMPOS_CLASS[t.name]) {
     salvarClassificacao([t.name], t);
   } else if (t.dataset.ver) {
     ver[t.dataset.ver] = t.checked;

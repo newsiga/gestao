@@ -95,7 +95,7 @@ CREATE TABLE tipos_hora (
 -- Chamados. O id continua a numeração do Movidesk: os migrados mantêm o número
 -- original e o AUTO_INCREMENT parte do maior número migrado + 1.
 -- justificativa: complemento do status (ex.: 'retorno_cliente' em 'aguardando').
--- cobrar_cliente = 0: horas fora da fatura (acordo comercial); o consultor recebe igual.
+-- cobrar_cliente: sem uso desde 15/12/2026 (HD-35, todo atendimento é cobrado); a coluna ficou no banco.
 -- token_resposta: código do endereço de resposta (chamado-<id>-<token>@...).
 CREATE TABLE chamados (
     id INT AUTO_INCREMENT PRIMARY KEY,

@@ -30,7 +30,7 @@ Mockup das telas: https://claude.ai/artifact/V74R5B8g821jaVtj6ve5Jt
 **Administrador:**
 - Cadastros: usuários clientes, equipe, empresas, departamentos (agrupados por cliente), serviços, categorias, tipos de hora, avisos e parâmetros.
 - E-mails: para revisão, recebidos e enviados. Só o admin vê o card "E-mails para revisão".
-- "Cobrar do cliente" (informação comercial) só para o admin.
+- ~~"Cobrar do cliente" (informação comercial) só para o admin.~~ Retirado em 15/12/2026 (HD-35): todo atendimento é cobrado.
 
 **No ar em homologação (15/12/2026):** banco `hgnew010_helpdesk`, migrações 002 a 005 rodadas, crons `cron-status.php` (de hora em hora) e `cron-email.php` (a cada 15 minutos, reserva). Banco zerado em 13/12/2026: os 19 chamados de teste foram apagados (backup exportado pelo Felipe antes); ficaram cadastros, acessos e avisos. PHP 8.3 no computador do Felipe, igual ao servidor: a sintaxe é conferida antes de cada commit.
 
@@ -121,7 +121,7 @@ Implementado na fase 3 (12/12/2026). Detalhes de funcionamento na seção "E-mai
 
 Hoje o CRM busca horas no Movidesk (`crm/movidesk-client.php`) para o fechamento mensal e o de consultores. **Decisão do Felipe (11/12/2026): o CRM continua lendo o Movidesk até o helpdesk ser homologado e entrar em produção.** Só então:
 
-- O CRM passa a ler `apontamentos` do helpdesk (usuário só de leitura no banco do helpdesk), com a mesma regra atual: horas por consultor e por empresa; `cobrar_cliente = 0` sai da fatura mas paga o consultor.
+- O CRM passa a ler `apontamentos` do helpdesk (usuário só de leitura no banco do helpdesk), com a mesma regra atual: horas por consultor e por empresa.
 - Vínculos por **id**, não mais por nome: `empresas.crm_cliente_id`, `usuarios.crm_fornecedor_id`, `chamados.crm_contrato_id`.
 - O cálculo de valor (franquia, excedente, taxa por tipo de hora), que hoje o Movidesk faz, passa a ser do CRM. A lógica de taxa diferenciada já existe em cópia no CRM e na Área do Cliente.
 - **Prazo:** antes do fechamento de janeiro, que roda em 01/02/2027 (backlog HD-02 e ECO-03). O fechamento de dezembro, em 01/01/2027, ainda lê o Movidesk.
@@ -380,7 +380,7 @@ Pedido do Felipe, como no Movidesk: o consultor precisa perceber na hora que o c
 Tela **Horas** no menu da equipe (`equipe-horas.php` + `horas-dados.php`): horas apontadas no mês, com totais (mês, chamados, apontamentos), agrupadas por cliente e por tipo de hora, e a lista de apontamentos com link para o chamado. **Baixar planilha (CSV)** sai com separador `;`, horas decimais com vírgula e acentos certos no Excel.
 
 - **Consultor** vê só as próprias horas.
-- **Administrador** escolhe o consultor ou vê todos (com o agrupamento por consultor), inclusive consultores inativos, e vê também "Cobrar do cliente" (informação comercial).
+- **Administrador** escolhe o consultor ou vê todos (com o agrupamento por consultor), inclusive consultores inativos.
 
 Motivo: no piloto (Becker, TI), Fernando Lins e Rodrigo Feitosa, pagos por hora, vão apontar no helpdesk novo, e o fechamento de consultores do CRM (`docs/fechamento-consultores-crm.md`) ainda calcula só pelo Movidesk. Até o CRM ler os apontamentos do helpdesk, o Felipe confere as horas aqui e as soma como adicional no fechamento.
 

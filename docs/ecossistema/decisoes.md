@@ -37,7 +37,7 @@ Registro das decisões do Felipe que valem hoje, por assunto, com a data. Quando
 | 15/12/2026 | **Hora Extra não é cadastrada** no helpdesk (sem grade e sem uso de junho a dezembro/2026). |
 | 15/12/2026 | Tipos de hora cadastrados à mão no helpdesk, com os nomes exatos do Movidesk (lista em `docs/helpdesk.md`, "Tipos de hora"). Serviços e categorias também à mão, sem importar do Movidesk. |
 | 12/12/2026 | Toda ação da equipe tem apontamento; não existe apontamento sem ação. |
-| 11/12/2026 | "Cobrar do cliente = não" tira as horas da fatura, mas o consultor recebe igual. |
+| 11/12/2026 | ~~"Cobrar do cliente = não" tira as horas da fatura, mas o consultor recebe igual.~~ Substituída em 15/12/2026. |
 
 ## Migração e virada
 
@@ -58,7 +58,7 @@ Registro das decisões do Felipe que valem hoje, por assunto, com a data. Quando
 | 15/12/2026 | O helpdesk **não tem equipes**: uma equipe só atende todos os serviços. Os serviços do Movidesk (primeiro nível) são cadastrados à mão, menos Boletos, que não é usado. |
 | 15/12/2026 | Na Noronha e na Pernambuco Química, as "organizações" do Movidesk que são departamentos (Contabilidade, Financeiro, PCP, Price, Gestão Pessoal) viram **departamentos da empresa** no helpdesk. |
 | 15/12/2026 | Ações migradas mantêm a **formatação do Movidesk** (tabelas, listas, negrito, links) e as **imagens coladas** (prints); logotipos de assinatura ficam de fora. |
-| 15/12/2026 | A opção **"Cobrar do cliente"** perde o sentido: todo atendimento é cobrado (HD-35). |
+| 15/12/2026 | A opção **"Cobrar do cliente"** sai do helpdesk: todo atendimento é cobrado; o que muda é o contrato (valor fixo ou hora aberta), no CRM (HD-35). |
 | 15/12/2026 | Apontamento migrado em **Hora Extra** (só um, de 1 minuto, no #8589) entra como **Horário Comercial**. Departamentos da Noronha e da PQ cadastrados à mão pelo Felipe. |
 | 15/12/2026 | Apontamentos migrados do Movidesk ficam como histórico: já foram faturados e pagos pelo Movidesk. O CRM lê do helpdesk só as horas a partir de 01/01/2027 (HD-02). |
 

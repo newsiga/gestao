@@ -7,7 +7,7 @@
  *   resolvido). A ação NÃO muda o status sozinha: quem decide é o consultor
  *   (decisão do Felipe, 11/12/2026).
  * - Campos de classificação (servico_id, categoria_id, urgencia,
- *   responsavel_id, cobrar_cliente): gravados junto com a ação. O chamado precisa
+ *   responsavel_id): gravados junto com a ação. O chamado precisa
  *   ficar classificado, senão nada é gravado (Felipe, 12/12/2026).
  * - Apontamento obrigatório: ap_data, ap_inicio, ap_fim, ap_tipo_hora_id. Toda ação
  *   da equipe tem horas (Felipe, 12/12/2026).

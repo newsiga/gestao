@@ -4,7 +4,6 @@
  * mes = AAAA-MM (padrão: mês atual); consultor_id: só o administrador escolhe
  * (vazio = todos); o consultor vê sempre as próprias horas.
  * formato=csv baixa a lista em planilha (separador ";", horas com vírgula).
- * "Cobrar do cliente" é informação comercial: só para o administrador.
  *
  * Serve para o consultor acompanhar as horas e para o Felipe conferir o fechamento
  * dos consultores, que no CRM ainda lê só o Movidesk (docs/helpdesk.md, "Horas").
@@ -26,7 +25,7 @@ try {
     $params = [$ini, $fim];
     if ($consultorId) { $where .= ' AND ap.consultor_id = ?'; $params[] = $consultorId; }
 
-    $st = $db->prepare("SELECT ap.id, ap.data, ap.inicio, ap.fim, ap.minutos, ap.chamado_id, c.assunto, c.cobrar_cliente,
+    $st = $db->prepare("SELECT ap.id, ap.data, ap.inicio, ap.fim, ap.minutos, ap.chamado_id, c.assunto,
                                e.id AS empresa_id, e.nome AS empresa, t.nome AS tipo_hora, u.id AS consultor_id, u.nome AS consultor
                         FROM apontamentos ap
                         JOIN chamados c ON c.id = ap.chamado_id
@@ -37,8 +36,6 @@ try {
                         ORDER BY ap.data, ap.inicio, ap.id");
     $st->execute($params);
     $linhas = $st->fetchAll();
-    if (!$admin) foreach ($linhas as &$l) unset($l['cobrar_cliente']);
-    unset($l);
 
     if (($_GET['formato'] ?? '') === 'csv') {
         $horas = fn(int $m) => number_format($m / 60, 2, ',', '');
@@ -47,13 +44,11 @@ try {
         $out = fopen('php://output', 'w');
         fwrite($out, "\xEF\xBB\xBF"); // BOM: o Excel abre os acentos certos
         $cab = ['Data', 'Início', 'Fim', 'Horas', 'Duração', 'Consultor', 'Cliente', 'Chamado', 'Assunto', 'Tipo de hora'];
-        if ($admin) $cab[] = 'Cobrar do cliente';
         fputcsv($out, $cab, ';');
         foreach ($linhas as $l) {
             $row = [date('d/m/Y', strtotime($l['data'])), substr((string) $l['inicio'], 0, 5), substr((string) $l['fim'], 0, 5),
                     $horas((int) $l['minutos']), formatar_minutos((int) $l['minutos']), $l['consultor'], $l['empresa'],
                     $l['chamado_id'], $l['assunto'], $l['tipo_hora']];
-            if ($admin) $row[] = $l['cobrar_cliente'] ? 'Sim' : 'Não';
             fputcsv($out, $row, ';');
         }
         fclose($out);

@@ -37,8 +37,9 @@ try {
         $db->prepare('UPDATE chamados SET cliente_respondeu_em = NULL WHERE id = ?')->execute([$id]);
     }
     if (!$equipe) unset($dados['cliente_respondeu_em']);
-    // Informação comercial (cobrança, contrato) só para o administrador (Felipe, 12/12/2026)
-    if (!eh_admin()) unset($dados['cobrar_cliente'], $dados['crm_contrato_id']);
+    // "Cobrar do cliente" saiu em 15/12/2026 (HD-35). Contrato: informação comercial, só para o administrador.
+    unset($dados['cobrar_cliente']);
+    if (!eh_admin()) unset($dados['crm_contrato_id']);
 
     // Ações (cliente: só públicas) com o tipo do autor, para colorir as da equipe
     $st = $db->prepare('SELECT a.id, a.publica, a.texto_html, a.origem, a.criado_em, a.autor_id,

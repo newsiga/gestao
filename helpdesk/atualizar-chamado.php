@@ -1,8 +1,8 @@
 <?php
 /**
  * Classificação e status pela equipe. POST: chamado_id e os campos de
- * classificação (servico_id, categoria_id, urgencia, responsavel_id,
- * cobrar_cliente só admin) e/ou status (novo | em_atendimento | aguardando | aguardando_totvs |
+ * classificação (servico_id, categoria_id, urgencia, responsavel_id)
+ * e/ou status (novo | em_atendimento | aguardando | aguardando_totvs |
  * resolvido | cancelado). Regras da classificação em classificacao.php.
  *
  * A tela salva cada campo de classificação assim que ele muda (triagem sem
