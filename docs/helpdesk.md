@@ -300,6 +300,7 @@ Feito depois, na fase 3: e-mails, webhook de entrada, links de Concordo / Não c
    2. No `config-helpdesk.php` do servidor, acrescentar `EMAIL_MODO` (`'desligado'`), `EMAIL_TESTE_PARA`, `EMAIL_REMETENTE` e `EMAIL_DOMINIO_RESPOSTA`, como no modelo. Sem `EMAIL_DOMINIO_RESPOSTA` os e-mails saem sem o endereço de resposta do chamado, e a resposta do cliente só é achada pelo `[#id]` do assunto (o "Visualizar e-mail" avisa). Sem `EMAIL_REMETENTE` vale `Newsiga Atendimento <atendimento@newsiga.com.br>`, o mesmo endereço que o Movidesk usa. O Postmark envia por ele sem a caixa existir (basta o domínio autenticado), e as respostas vão para o endereço do chamado. Ainda assim, criar `atendimento@` como redirecionamento para a equipe, porque algum cliente pode escrever direto para ele. Com o envio desligado, todo e-mail é montado e fica em *E-mails › Enviados* para conferência, sem sair.
    3. cPanel › *Cron Jobs*, a cada 15 minutos (`*/15`, o menor intervalo da Hostgator; os e-mails normais não dependem dele): `/usr/local/bin/php /home2/hgnew010/repos/gestao/helpdesk/cron-email.php >> /home2/hgnew010/helpdesk-email.log 2>&1`.
    4. *phpMyAdmin* › aba *SQL* › colar `docs/helpdesk-migracao-005.sql` › *Executar* (aviso de resposta do cliente). Rodar **antes** do `git pull` que traz o aviso: as listas da equipe leem a coluna nova.
+   5. *phpMyAdmin* › aba *SQL* › colar `docs/helpdesk-migracao-006.sql` › *Executar* (e-mail ao responsável, HD-13). Rodar **antes** do `git pull`: sem o tipo novo na fila, o aviso não é gravado (a resposta do cliente é gravada normalmente, e a falha vai para o log).
 8. **Fase 3, Postmark (quando for testar o envio de verdade):**
    1. Criar a conta e um *Server* "Helpdesk". O recebimento (*Inbound*) exige o plano Pro.
    2. *Sender Signatures › Domains*: adicionar `newsiga.com.br` e criar no Cloudflare os registros que o Postmark mostrar (TXT do DKIM e CNAME do Return-Path), só DNS. Não mexem no e-mail atual da Newsiga.
@@ -323,8 +324,9 @@ Feito depois, na fase 3: e-mails, webhook de entrada, links de Concordo / Não c
 | Resposta por e-mail a chamado Fechado/Cancelado | Aviso de chamado encerrado | Só com `avisar_resposta_fechado` = 1; a resposta não é gravada |
 | Admin clica "Enviar link de acesso" | Primeiro acesso | Link de criar senha, 72 h |
 | "Esqueci a senha" no login | Redefinição de senha | Link de 1 h, até 3 pedidos por hora; resposta igual exista ou não o e-mail |
+| Cliente responde (portal ou e-mail) ou clica em Não concordo | **Aviso ao responsável** (para a equipe, não para o cliente) | Ver "Aviso de resposta do cliente". HD-13, 15/12/2026 |
 
-Não sai e-mail: ação interna, resolução automática por falta de retorno (decisão do Felipe), fechamento automático, cancelamento, resposta do cliente.
+Não sai e-mail **para o cliente**: ação interna, resolução automática por falta de retorno (decisão do Felipe), fechamento automático, cancelamento, resposta do cliente.
 
 **Modo de envio** (`EMAIL_MODO` no config): `desligado` (padrão; o e-mail é montado, fica como "suspenso" em *E-mails › Enviados* e vai ao histórico como "não enviado"), `teste` (tudo vai para `EMAIL_TESTE_PARA`, com o destinatário real no assunto) e `producao`. Sem token do Postmark, vale `desligado`. Com o envio desligado, o cron marca os pendentes como suspensos, para não disparar e-mail velho quando ligar.
 
@@ -359,6 +361,12 @@ Pedido do Felipe, como no Movidesk: o consultor precisa perceber na hora que o c
 - **Quando some:** quando o responsável abre o ticket; se o ticket não tem responsável, quando qualquer um da equipe abre (`chamado-dados.php`). Outro consultor abrindo não apaga o aviso do responsável.
 - **Onde aparece:** selo "💬 Cliente respondeu" e linha destacada na lista de tickets e nos pendentes do painel; filtro *Status › Cliente respondeu*; número no menu *Tickets* e no título da aba do navegador.
 - **Som:** as telas da equipe consultam `novidades.php` a cada minuto (tickets do usuário e sem responsável). Resposta nova toca um "ding-dong" gerado pelo navegador (sem arquivo de som) e mostra um aviso flutuante com link para o ticket. Cada resposta toca uma vez só, mesmo com várias abas abertas (registro no `localStorage`). O navegador só libera som depois do primeiro clique ou tecla na página: antes disso, o som fica pendente e toca no primeiro clique. Aba em segundo plano continua tocando.
+- **E-mail ao responsável** (HD-13, decisão do Felipe de 15/12/2026; `notificar_resposta_cliente()` em `email.php`): a cada resposta do cliente (portal ou e-mail) e a cada Não concordo (portal ou link do e-mail), sai um e-mail para o responsável do chamado com o texto da resposta e o botão "Abrir o ticket" (tela da equipe). Prints e imagens não vão no aviso: ficam no chamado, e o aviso diz quantos anexos chegaram.
+  - **Sem responsável**, ou com o responsável inativo: vai para os administradores ativos, com o destaque "sem responsável".
+  - **Sem o endereço de resposta do chamado** e com o assunto `Chamado #N · Cliente respondeu: …` (sem `[#N]`): a equipe responde pelo sistema, com apontamento, e um aviso encaminhado ao endereço de entrada não vira resposta no chamado.
+  - Entra no histórico do chamado como os outros e-mails ("Aviso ao responsável: cliente respondeu"), visível só para a equipe.
+  - Parâmetro `email_resposta_cliente` (1 liga, 0 desliga), em Cadastros › Parâmetros. Migração 006.
+  - Uma falha ao montar o aviso vai só para o log: nunca impede a resposta do cliente de ser gravada.
 
 ## Onboarding e "Como usar" (13/12/2026)
 

@@ -262,6 +262,9 @@ function processar_entrada(PDO $db, array $p, int $emailId, ?int $forcarChamado 
     }
     tocar_chamado($cid);
     // Destaque e aviso sonoro para a equipe (resposta de fora; a de consultor gravada na revisão não conta)
-    if (!$u || $u['tipo'] === 'cliente') marcar_cliente_respondeu($cid);
+    if (!$u || $u['tipo'] === 'cliente') {
+        marcar_cliente_respondeu($cid);
+        notificar_resposta_cliente($db, $cid, $acaoId, 'resposta', $u ? (string) $u['nome'] : $rem);
+    }
     return ['processado', $forcarChamado ? 'Gravado na revisão' : null, $cid, $acaoId];
 }

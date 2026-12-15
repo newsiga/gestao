@@ -71,6 +71,7 @@ try {
             mudar_status($chamado, 'em_atendimento', null, (int) $u['id'], 'Resposta do cliente');
         }
         marcar_cliente_respondeu((int) $chamado['id']);
+        notificar_resposta_cliente($db, (int) $chamado['id'], $acaoId, 'resposta', (string) $u['nome']);
     } else {
         $token = $novoStatus ? aplicar_status_equipe($chamado, $novoStatus, (int) $u['id']) : null;
         // Ação pública da equipe vai por e-mail: a de resolução com Concordo / Não concordo, as outras como interação

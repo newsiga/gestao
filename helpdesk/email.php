@@ -21,6 +21,7 @@ const EMAIL_TIPOS = [
     'interacao'     => 'Interação',
     'resolvido'     => 'Resolução (Concordo / Não concordo)',
     'fechado_aviso' => 'Aviso de chamado fechado',
+    'resposta_cliente' => 'Aviso ao responsável: cliente respondeu',
     'acesso'        => 'Primeiro acesso',
     'senha'         => 'Redefinição de senha',
 ];
@@ -297,6 +298,76 @@ function notificar_fechado(PDO $db, array $c, string $para): void
         . botao_email(base_url() . '/cliente-novo.php', 'Abrir um novo chamado');
     enfileirar_email($db, 'fechado_aviso', (int) $c['id'], null, $para, [], assunto_chamado($c, 'Chamado encerrado'),
         layout_email('Chamado encerrado', $corpo));
+}
+
+/**
+ * 8. Aviso ao responsável quando o cliente responde (portal, e-mail ou "Não concordo"), além do
+ * destaque e do som na tela (backlog HD-13, Felipe, 15/12/2026). Sem responsável ativo, vai para os
+ * administradores. Sai sem o endereço de resposta do chamado: a equipe responde pelo sistema, com
+ * apontamento. Parâmetro email_resposta_cliente = 0 desliga.
+ * $evento: 'resposta' ou 'nao_concordo'. $quem: nome de quem respondeu (vazio = solicitante).
+ * Uma falha aqui só vai para o log: o aviso nunca impede a resposta do cliente de ser gravada.
+ */
+function notificar_resposta_cliente(PDO $db, int $chamadoId, ?int $acaoId, string $evento, string $quem = ''): void
+{
+    try {
+        montar_aviso_resposta_cliente($db, $chamadoId, $acaoId, $evento, $quem);
+    } catch (Throwable $e) {
+        error_log('[helpdesk] aviso ao responsável, chamado ' . $chamadoId . ': ' . $e->getMessage());
+    }
+}
+
+function montar_aviso_resposta_cliente(PDO $db, int $chamadoId, ?int $acaoId, string $evento, string $quem): void
+{
+    if (parametro('email_resposta_cliente', '1') !== '1') return;
+    $c = carregar_chamado($chamadoId);
+    if (!$c) return;
+
+    $para = [];
+    if ($c['responsavel_id']) {
+        $st = $db->prepare("SELECT email FROM usuarios WHERE id = ? AND status = 'ativo' AND tipo IN ('consultor','admin')");
+        $st->execute([$c['responsavel_id']]);
+        if ($email = $st->fetchColumn()) $para[] = strtolower($email);
+    }
+    if (!$para) {
+        $para = array_map('strtolower', $db->query("SELECT email FROM usuarios WHERE tipo = 'admin' AND status = 'ativo' ORDER BY id")
+                                              ->fetchAll(PDO::FETCH_COLUMN));
+    }
+    if (!$para) return;
+
+    if ($quem === '') {
+        $st = $db->prepare('SELECT nome FROM usuarios WHERE id = ?');
+        $st->execute([$c['solicitante_id']]);
+        $quem = (string) $st->fetchColumn() ?: 'O cliente';
+    }
+
+    $citacao = '';
+    if ($acaoId) {
+        $st = $db->prepare('SELECT texto_html FROM chamado_acoes WHERE id = ?');
+        $st->execute([$acaoId]);
+        // Prints e imagens coladas ficam só no chamado: o aviso leva o texto e o link
+        $html = preg_replace('/\[(?:print|imagem)-[\w.-]+\]/', '<em>[imagem no chamado]</em>', (string) $st->fetchColumn());
+        $st = $db->prepare('SELECT COUNT(*) FROM anexos WHERE acao_id = ? AND nome_original NOT REGEXP ?');
+        $st->execute([$acaoId, '^(print|imagem)-']);
+        $nAnexos = (int) $st->fetchColumn();
+        $citacao = '<div style="border-left:3px solid #3F8C63;background:#f6f8f5;padding:10px 14px;margin:12px 0">' . $html . '</div>'
+            . ($nAnexos ? '<p style="font-size:13px;color:#6b756f">' . $nAnexos . ($nAnexos === 1 ? ' anexo' : ' anexos') . ' no chamado.</p>' : '');
+    }
+
+    $semResponsavel = !$c['responsavel_id'];
+    $acao = $evento === 'nao_concordo'
+        ? 'não concordou com a resolução do chamado'
+        : 'respondeu ao chamado';
+    $corpo = '<p><strong>' . h($quem) . '</strong> ' . $acao . ' <strong>#' . $c['id'] . ' · ' . h($c['assunto']) . '</strong>'
+        . ($evento === 'nao_concordo' ? ', que voltou para Em atendimento' : '') . '.</p>'
+        . ($semResponsavel ? '<p style="background:#fff7dd;border:1px solid #f0d98a;border-radius:6px;padding:10px 14px">O chamado está <strong>sem responsável</strong>.</p>' : '')
+        . $citacao
+        . botao_email(base_url() . '/equipe-chamado.php?id=' . (int) $c['id'], 'Abrir o ticket')
+        . '<p style="font-size:13px;color:#6b756f">Responda pelo sistema: a resposta por e-mail não entra no chamado.</p>';
+    $titulo = $evento === 'nao_concordo' ? 'Cliente não concordou' : 'Cliente respondeu';
+    // Assunto sem "[#id]": se o aviso for encaminhado ao endereço de entrada, não é confundido com resposta ao chamado
+    enfileirar_email($db, 'resposta_cliente', (int) $c['id'], $acaoId, array_shift($para), $para,
+        'Chamado #' . (int) $c['id'] . ' · ' . $titulo . ': ' . $c['assunto'], layout_email($titulo, $corpo));
 }
 
 /** 6 e 7. Link para criar (primeiro acesso) ou redefinir a senha. */

@@ -10,6 +10,7 @@
  */
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/comum.php';
+require_once __DIR__ . '/email.php';
 
 header('Content-Type: text/html; charset=UTF-8');
 header('Referrer-Policy: no-referrer');
@@ -51,13 +52,16 @@ if (!$ap || !$chamado) {
 
         if ($resp === 'nao_concordo') {
             $comentario = trim(mb_substr((string) ($_POST['comentario'] ?? ''), 0, 5000));
+            $acaoComentario = null;
             if ($comentario !== '') {
                 $db->prepare("INSERT INTO chamado_acoes (chamado_id, autor_id, publica, texto_html, origem) VALUES (?,?,1,?,'email')")
                    ->execute([$chamado['id'], $chamado['solicitante_id'],
                               '<p><em>Comentário enviado com o "Não concordo" (link do e-mail)</em></p>' . texto_para_html($comentario)]);
+                $acaoComentario = (int) $db->lastInsertId();
             }
             mudar_status($chamado, 'em_atendimento', null, null, 'Cliente não concordou com a resolução (link do e-mail)');
             marcar_cliente_respondeu((int) $chamado['id']);
+            notificar_resposta_cliente($db, (int) $chamado['id'], $acaoComentario, 'nao_concordo');
             $mensagem = 'Registramos que você não concorda com a resolução. O chamado #' . (int) $chamado['id'] . ' voltou para o consultor.';
         } else {
             registrar_historico((int) $chamado['id'], 'status', 'Resolvido', 'Resolvido', null, 'Cliente concordou com a resolução (link do e-mail)');

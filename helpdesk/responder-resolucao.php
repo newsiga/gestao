@@ -5,6 +5,7 @@
  * (Fase 3: o mesmo pelos links do e-mail, com token e sem login.)
  */
 require_once __DIR__ . '/api.php';
+require_once __DIR__ . '/email.php';
 exigir_post();
 
 $u = usuario();
@@ -35,6 +36,7 @@ try {
     if ($resposta === 'nao_concordo') {
         mudar_status($chamado, 'em_atendimento', null, (int) $u['id'], 'Cliente não concordou com a resolução');
         marcar_cliente_respondeu((int) $chamado['id']);
+        notificar_resposta_cliente($db, (int) $chamado['id'], null, 'nao_concordo', (string) $u['nome']);
     } else {
         registrar_historico((int) $chamado['id'], 'status', 'Resolvido', 'Resolvido', (int) $u['id'], 'Cliente concordou com a resolução');
     }
