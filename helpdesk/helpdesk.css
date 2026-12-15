@@ -186,6 +186,12 @@ a.hoje .hoje-r { font-size: 13px; font-weight: 600; margin-top: 6px; }
 .tl-num { font-size: 18px; font-weight: 700; color: var(--suave); line-height: 1; }
 .tl-corpo { padding: 16px 18px; line-height: 1.6; overflow-wrap: anywhere; }
 .tl-corpo img { max-width: 100%; height: auto; }
+/* Texto com formatação (ações migradas do Movidesk): parágrafos sem margem, tabelas com borda */
+.tl-corpo p, .acao .texto p { margin: 0; }
+.tl-corpo ul, .tl-corpo ol, .acao .texto ul, .acao .texto ol { margin: 4px 0; padding-left: 22px; }
+.tl-corpo table, .acao .texto table { border-collapse: collapse; margin: 8px 0; display: block; max-width: 100%; overflow-x: auto; }
+.tl-corpo th, .tl-corpo td, .acao .texto th, .acao .texto td { border: 1px solid #DDE3DF; padding: 4px 8px; vertical-align: top; text-align: left; }
+.tl-corpo th, .acao .texto th { background: #F3F5F2; }
 .tl-evento { align-items: center; font-size: 13px; color: #2C3F38; }
 .tl-ponto { width: 12px; height: 12px; margin: 0 auto; border-radius: 50%; background: #fff; border: 2px solid #9AA7B0; box-shadow: 0 0 0 4px var(--fundo); }
 

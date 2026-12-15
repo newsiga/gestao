@@ -57,6 +57,8 @@ Registro das decisões do Felipe que valem hoje, por assunto, com a data. Quando
 | 15/12/2026 | "Aguardando » Equipe de desenvolvimento" entra como **Em atendimento**; se for o caso, reclassifica depois. |
 | 15/12/2026 | O helpdesk **não tem equipes**: uma equipe só atende todos os serviços. Os serviços do Movidesk (primeiro nível) são cadastrados à mão, menos Boletos, que não é usado. |
 | 15/12/2026 | Na Noronha e na Pernambuco Química, as "organizações" do Movidesk que são departamentos (Contabilidade, Financeiro, PCP, Price, Gestão Pessoal) viram **departamentos da empresa** no helpdesk. |
+| 15/12/2026 | Ações migradas mantêm a **formatação do Movidesk** (tabelas, listas, negrito, links) e as **imagens coladas** (prints); logotipos de assinatura ficam de fora. |
+| 15/12/2026 | A opção **"Cobrar do cliente"** perde o sentido: todo atendimento é cobrado (HD-35). |
 | 15/12/2026 | Apontamento migrado em **Hora Extra** (só um, de 1 minuto, no #8589) entra como **Horário Comercial**. Departamentos da Noronha e da PQ cadastrados à mão pelo Felipe. |
 | 15/12/2026 | Apontamentos migrados do Movidesk ficam como histórico: já foram faturados e pagos pelo Movidesk. O CRM lê do helpdesk só as horas a partir de 01/01/2027 (HD-02). |
 

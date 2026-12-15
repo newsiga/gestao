@@ -160,27 +160,58 @@ function gravar_arquivo_migrado(PDO $db, int $acaoId, string $nome, string $cont
 }
 
 /**
- * HTML da ação do Movidesk vira texto simples (como o e-mail recebido), sem tags do Movidesk.
- * As imagens coladas viram marcas \x01N\x01; devolve [texto, lista de [src, pequena]].
+ * HTML da ação do Movidesk limpo para gravar: mantém parágrafos, quebras, negrito, itálico,
+ * listas, tabelas e links; tira estilos, classes, scripts e qualquer outro atributo.
+ * As imagens coladas viram marcas @@IMGn@@; devolve [html, lista de [src, pequena]].
  * pequena = exibida com até MVD_IMAGEM_MAX_PX de largura e altura (logotipo de assinatura).
  */
-function html_para_texto(string $html): array
+function html_seguro(string $html): array
 {
     $imagens = [];
-    $html = preg_replace_callback('#<img\b[^>]*\bsrc\s*=\s*(["\'])(.*?)\1[^>]*>#is', function ($m) use (&$imagens) {
-        $w = preg_match('#\bwidth\s*=\s*["\']?(\d+)#i', $m[0], $x) ? (int) $x[1] : null;
-        $hh = preg_match('#\bheight\s*=\s*["\']?(\d+)#i', $m[0], $x) ? (int) $x[1] : null;
-        $imagens[] = [html_entity_decode($m[2], ENT_QUOTES, 'UTF-8'), $w && $hh && $w <= MVD_IMAGEM_MAX_PX && $hh <= MVD_IMAGEM_MAX_PX];
-        return "\x01" . (count($imagens) - 1) . "\x01";
-    }, $html);
-    $html = preg_replace('#<(style|script|head)[^>]*>.*?</\1>#is', '', $html);
-    $html = preg_replace('#<br\s*/?>|</p>|</div>|</tr>|</li>|</h\d>#i', "\n", $html);
-    $html = preg_replace('#</t[dh]>#i', ' ', $html);
-    $t = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    $t = str_replace("\u{00A0}", ' ', $t);
-    $t = preg_replace(["/[ \t]+\n/", "/\n[ \t]+/"], "\n", $t);
-    $t = preg_replace("/\n{3,}/", "\n\n", $t);
-    return [trim($t), $imagens];
+    $doc = new DOMDocument();
+    $doc->loadHTML('<?xml encoding="UTF-8"><div id="mvd">' . $html . '</div>', LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+    $raiz = $doc->getElementById('mvd');
+    if (!$raiz) return ['', []];
+    $permitidas = ['p','br','b','strong','i','em','u','s','ul','ol','li','table','thead','tbody','tfoot','tr','td','th','a','blockquote','pre','code','h1','h2','h3','h4','h5','h6','hr','sub','sup'];
+    $descartar = ['script','style','head','title','meta','link','iframe','object','embed','form','input','button','select','textarea','svg','noscript','video','audio'];
+    $limpar = function (DOMNode $no) use (&$limpar, &$imagens, $doc, $permitidas, $descartar) {
+        foreach (iterator_to_array($no->childNodes) as $filho) {
+            if ($filho instanceof DOMComment) { $no->removeChild($filho); continue; }
+            if (!($filho instanceof DOMElement)) continue;
+            $tag = strtolower($filho->nodeName);
+            if (in_array($tag, $descartar, true)) { $no->removeChild($filho); continue; }
+            if ($tag === 'img') {
+                $w = (int) $filho->getAttribute('width'); $h = (int) $filho->getAttribute('height');
+                $imagens[] = [$filho->getAttribute('src'), $w && $h && $w <= MVD_IMAGEM_MAX_PX && $h <= MVD_IMAGEM_MAX_PX];
+                $no->replaceChild($doc->createTextNode('@@IMG' . (count($imagens) - 1) . '@@'), $filho);
+                continue;
+            }
+            $limpar($filho);
+            if (!in_array($tag, $permitidas, true)) {
+                // div, span, font...: fica o conteúdo; div vira parágrafo para não colar as linhas
+                $troca = $tag === 'div' ? $doc->createElement('p') : $doc->createDocumentFragment();
+                while ($filho->firstChild) $troca->appendChild($filho->firstChild);
+                $no->replaceChild($troca, $filho);
+                continue;
+            }
+            $href = $tag === 'a' ? trim($filho->getAttribute('href')) : '';
+            $span = in_array($tag, ['td', 'th'], true) ? [(int) $filho->getAttribute('colspan'), (int) $filho->getAttribute('rowspan')] : [0, 0];
+            foreach (iterator_to_array($filho->attributes) as $at) $filho->removeAttribute($at->nodeName);
+            if ($tag === 'a' && preg_match('#^(https?://|mailto:)#i', $href)) {
+                $filho->setAttribute('href', $href);
+                $filho->setAttribute('target', '_blank');
+                $filho->setAttribute('rel', 'noopener noreferrer');
+            }
+            if ($span[0] > 1) $filho->setAttribute('colspan', (string) min($span[0], 50));
+            if ($span[1] > 1) $filho->setAttribute('rowspan', (string) min($span[1], 50));
+        }
+    };
+    $limpar($raiz);
+    $out = '';
+    foreach ($raiz->childNodes as $filho) $out .= $doc->saveHTML($filho);
+    // Parágrafos vazios em sequência (comuns no editor do Movidesk) viram um só
+    $out = preg_replace('#(<p>(\s|&nbsp;|\x{00A0}|<br>)*</p>\s*){2,}#u', '<p><br></p>', $out);
+    return [trim($out), $imagens];
 }
 
 /** Conexão nova com o banco do helpdesk (mesmas opções de getDb() em db.php). */
@@ -466,10 +497,11 @@ foreach ($chamadosMvd as $num => $t) {
                 if ($autor !== null && $autor < 0) $autor = null;
             }
             $html = $htmlAcoes[(int) $a['id']] ?? '';
-            [$texto, $imagens] = $html !== '' ? html_para_texto($html) : [trim((string) $a['description']), []];
+            // Com o HTML do Movidesk: HTML limpo. Sem ele (simulação): texto simples da API.
+            [$texto, $imagens] = $html !== '' ? html_seguro($html) : [texto_para_html(trim((string) $a['description'])), []];
             $anexosMvd = $a['attachments'] ?? [];
             $apontMvd = $a['timeAppointments'] ?? [];
-            if ($texto === '' && !$anexosMvd && !$apontMvd && !$imagens) continue;
+            if (trim(strip_tags($texto)) === '' && !$anexosMvd && !$apontMvd && !$imagens) continue;
             $res['acoes']++;
             $res['anexos'] += count($anexosMvd);
             $res['apontamentos'] += count($apontMvd);
@@ -531,17 +563,17 @@ foreach ($chamadosMvd as $num => $t) {
                 // Imagem colada vira imagem em linha, com a marca [imagem-<ação>-N.ext] no texto (como no e-mail)
                 $n = 0; $troca = [];
                 foreach ($p['imgs'] as $i => $img) {
-                    $troca["\x01$i\x01"] = $img === null ? '[imagem não migrada]' : '';
+                    $troca["@@IMG$i@@"] = $img === null ? '[imagem não migrada]' : '';
                     if (!$img) continue;
                     $nome = 'imagem-' . $acaoId . '-' . (++$n) . '.' . $img[1];
                     gravar_arquivo_migrado($db, $acaoId, $nome, $img[0], 1, $mes, $arquivosGravados);
-                    $troca["\x01$i\x01"] = "\n[$nome]\n";
+                    $troca["@@IMG$i@@"] = "<br>[$nome]<br>";
                     $res['imagens']++;
                 }
-                $texto = trim(preg_replace("/\n{3,}/", "\n\n", strtr($p['texto'], $troca)));
+                $texto = trim(strtr($p['texto'], $troca));
                 $cab = $p['autor'] ? '' : '<p><em>' . htmlspecialchars($p['autorNome'] . ' (Movidesk)', ENT_QUOTES, 'UTF-8') . '</em></p>';
                 $db->prepare('UPDATE chamado_acoes SET texto_html = ? WHERE id = ?')
-                   ->execute([$cab . texto_para_html($texto !== '' ? $texto : '(sem texto, só anexos)'), $acaoId]);
+                   ->execute([$cab . (trim(strip_tags($texto)) !== '' || str_contains($texto, '[imagem-') ? $texto : '<p>(sem texto, só anexos)</p>'), $acaoId]);
                 foreach ($p['arquivos'] as [$nome, $conteudo]) gravar_arquivo_migrado($db, $acaoId, $nome, $conteudo, 0, $mes, $arquivosGravados);
                 foreach ($p['apontamentos'] as $ap) {
                     $db->prepare('INSERT INTO apontamentos (chamado_id, acao_id, consultor_id, data, inicio, fim, minutos, tipo_hora_id, movidesk_id, criado_em) VALUES (?,?,?,?,?,?,?,?,?,?)')

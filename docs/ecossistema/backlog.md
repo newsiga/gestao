@@ -31,6 +31,7 @@ Lista única de tudo o que falta fazer. Substitui o backlog da nota do cofre *He
 | HD-10 | **Conferir o backup** do banco `hgnew010_helpdesk` e da pasta `~/helpdesk-anexos`, com um teste de restauração. | Helpdesk | A fazer | P | — |
 | HD-12 | **Monitoramento automático:** e-mail ao Felipe se o envio de e-mails falhar (fila com erro), se um cron parar de rodar ou se o site sair do ar. Problema precisa aparecer antes de o cliente reclamar. | Helpdesk | A fazer | M | — |
 | ECO-12 | **DMARC** do `newsiga.com.br` (registro `_dmarc` no Cloudflare). Hoje não existe; ajuda o onboarding em massa a não cair em spam. | E-mail | Aguardando Felipe | P | — |
+| HD-35 | **Retirar a opção "Cobrar do cliente"** do chamado: todo atendimento é cobrado; o que muda é o contrato (valor fixo ou hora aberta), que fica no CRM. Observação do Felipe em 15/12/2026. Ver o efeito no fechamento dos consultores e no HD-02 antes de tirar. | Helpdesk | A fazer | P | — |
 
 ## 1º fechamento (até 31/01/2027)
 
