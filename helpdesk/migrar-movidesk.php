@@ -37,6 +37,9 @@ const MVD_INTERVALO = 6.5;            // segundos entre chamadas à API
 const MVD_IDADE_MAX_DIAS = 365;       // abertos criados antes disso não são migrados
 const MVD_ANEXO_MAX_MB = 100;         // anexos maiores ficam de fora (com aviso)
 const MVD_IMAGEM_MIN_BYTES = 15360;   // imagem colada menor que isso é logotipo de assinatura
+const MVD_IMAGEM_MAX_PX = 200;        // imagem exibida com até 200 px de largura e altura também (logotipo da Newsiga: 96 x 107)
+// Imagens coladas: o link do S3 guardado no texto expira; o arquivo continua no download do Movidesk
+const MVD_STORAGE = 'https://newsiga.movidesk.com/Storage/Download?id=';
 // Organização do Movidesk com nome diferente da empresa no helpdesk (nomes normalizados)
 const MVD_EMPRESA_APELIDOS = ['becker' => 'industrias becker'];
 // Tipo de hora do Movidesk que não existe no helpdesk => tipo usado (nomes normalizados).
@@ -158,13 +161,16 @@ function gravar_arquivo_migrado(PDO $db, int $acaoId, string $nome, string $cont
 
 /**
  * HTML da ação do Movidesk vira texto simples (como o e-mail recebido), sem tags do Movidesk.
- * As imagens coladas viram marcas \x01N\x01; devolve [texto, lista de src].
+ * As imagens coladas viram marcas \x01N\x01; devolve [texto, lista de [src, pequena]].
+ * pequena = exibida com até MVD_IMAGEM_MAX_PX de largura e altura (logotipo de assinatura).
  */
 function html_para_texto(string $html): array
 {
     $imagens = [];
     $html = preg_replace_callback('#<img\b[^>]*\bsrc\s*=\s*(["\'])(.*?)\1[^>]*>#is', function ($m) use (&$imagens) {
-        $imagens[] = html_entity_decode($m[2], ENT_QUOTES, 'UTF-8');
+        $w = preg_match('#\bwidth\s*=\s*["\']?(\d+)#i', $m[0], $x) ? (int) $x[1] : null;
+        $hh = preg_match('#\bheight\s*=\s*["\']?(\d+)#i', $m[0], $x) ? (int) $x[1] : null;
+        $imagens[] = [html_entity_decode($m[2], ENT_QUOTES, 'UTF-8'), $w && $hh && $w <= MVD_IMAGEM_MAX_PX && $hh <= MVD_IMAGEM_MAX_PX];
         return "\x01" . (count($imagens) - 1) . "\x01";
     }, $html);
     $html = preg_replace('#<(style|script|head)[^>]*>.*?</\1>#is', '', $html);
@@ -482,8 +488,9 @@ foreach ($chamadosMvd as $num => $t) {
 
             // Imagens coladas: [posição no texto, conteúdo ou null se não baixou]
             $imgs = [];
-            foreach ($imagens as $i => $src) {
-                if (!url_do_movidesk($src)) { $imgs[$i] = false; continue; }
+            foreach ($imagens as $i => [$src, $pequena]) {
+                if ($pequena || !url_do_movidesk($src)) { $imgs[$i] = false; continue; }
+                if (preg_match('#^https://s3\.amazonaws\.com/movidesk-files/([0-9A-Fa-f]+)#', $src, $k)) $src = MVD_STORAGE . $k[1];
                 $conteudo = baixar_url($src);
                 if ($conteudo === null) { $res['anexos_falha'][] = "#$num ação {$a['id']}: imagem colada não baixou"; $imgs[$i] = null; continue; }
                 $mime = (new finfo(FILEINFO_MIME_TYPE))->buffer($conteudo);

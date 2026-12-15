@@ -32,7 +32,7 @@ Só pela linha de comando, no servidor, a partir de `~/repos/gestao`. Por enquan
 
 - Não envia e-mail. Lê o token de `private/newsiga-movidesk.php` (o mesmo da Área do Cliente) ou da variável `MOVIDESK_TOKEN`.
 - Por chamado, baixa tudo do Movidesk primeiro e grava depois, numa transação curta com conexão nova (a Hostgator derruba conexão parada).
-- O texto das ações vira texto simples (como o e-mail recebido); imagens coladas viram imagem em linha (marca `[imagem-<ação>-N.ext]`); logotipos de assinatura (menos de 15 KB) ficam de fora. Anexos de tipo fora da lista do upload (ex.: vídeo) entram e só baixam. Limite de 100 MB por anexo.
+- O texto das ações vira texto simples (como o e-mail recebido); imagens coladas viram imagem em linha (marca `[imagem-<ação>-N.ext]`); logotipos de assinatura (menos de 15 KB ou exibidos com até 200 px) ficam de fora. O link do S3 guardado no texto expira: a imagem é baixada pelo `Storage/Download` do Movidesk. Anexos de tipo fora da lista do upload (ex.: vídeo) entram e só baixam. Limite de 100 MB por anexo.
 - Nos chamados em Aguardando, o prazo de "sem interação" começa na migração: nenhum é resolvido sozinho logo após a virada.
 - Depois de um ensaio, o próximo chamado aberto no helpdesk ganha número acima do maior migrado, que o Movidesk ainda pode usar. **Antes da importação definitiva, zerar o helpdesk.**
 
