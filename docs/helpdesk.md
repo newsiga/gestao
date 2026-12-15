@@ -1,8 +1,38 @@
 # Helpdesk Newsiga (helpdesk.newsiga.com.br)
 
-Sistema de chamados que substitui o Movidesk. Especificação de 11/12/2026, a partir do escopo e do mockup aprovados pelo Felipe. **Fases 1, 2 e 3 implementadas e no ar em homologação** (13/12/2026), com o envio de e-mail desligado. Como os demais documentos de `docs/`, este é ponto de partida: o código real prevalece (ver `README.md`).
+Sistema de chamados que substitui o Movidesk. Especificação de 11/12/2026, a partir do escopo e do mockup aprovados pelo Felipe. **Fases 1, 2 e 3 implementadas e no ar em homologação** (13/12/2026), com o e-mail em modo teste (tudo vai só para o Felipe). **Go-live em 01/01/2027.** Como os demais documentos de `docs/`, este é ponto de partida: o código real prevalece (ver `README.md`).
+
+Este arquivo é a **especificação**: o que o sistema faz e as regras de funcionamento. O projeto (backlog, decisões, go-live, migração, roadmap do ecossistema) está em `docs/ecossistema/`, a partir do `README.md` de lá. Desde 15/12/2026 o repositório é a fonte única: a nota do cofre é só um resumo.
 
 Mockup das telas: https://claude.ai/artifact/V74R5B8g821jaVtj6ve5Jt
+
+## O que o sistema faz (13/12/2026)
+
+**Cliente (portal):**
+- Painel com pendentes, abertos hoje e resolvidos aguardando aprovação; abas Pendentes, Aguardando minha aprovação, Encerrados e Todos.
+- Abrir chamado com serviço, categoria, assunto, mensagem, prints colados (Ctrl+V), anexos de até 20 MB e cópias.
+- Responder pelo portal ou pelo e-mail; Concordo / Não concordo pelo portal ou pelos botões do e-mail, sem login.
+- Incluir ou retirar e-mails em cópia pelo ticket.
+- Status com dono: "Aguardando seu retorno", "Aguardando » Chamado TOTVS".
+- Perfil de gestão ("Vê todos os chamados da empresa"): coluna Solicitante e "Aguardando retorno de Fulano".
+- Mural de avisos da Newsiga, com faixa de aviso novo.
+- Página **Como usar o portal** (aberta, sem login), no lugar do POP em PDF do Movidesk.
+
+**Equipe:**
+- Painel centrado na idade dos chamados: cards clicáveis, chamados pendentes (alerta a partir de 15 dias), abertos por serviço e ranking da equipe por resolvidos no mês, com medalhas para os três primeiros.
+- Lista de tickets com filtros, ordenação, abas de tickets abertos (como no Movidesk) e filtro "Cliente respondeu".
+- **Aviso de resposta do cliente:** som, aviso flutuante, número no menu e no título da aba, selo "Cliente respondeu" até o responsável abrir o ticket.
+- Ticket: classificação obrigatória (serviço, categoria, urgência, responsável), validada no Enviar; o consultor decide o status; ações públicas e internas; toda ação tem apontamento; ticket travado em Resolvido, Fechado e Cancelado.
+- **Horas:** cada consultor vê as próprias horas do mês; o admin vê todos, com planilha CSV.
+- **Acessos dos clientes:** senhas criptografadas, cada visualização registrada; menu Acessos e link no card Solicitante do ticket.
+- Visualizar e-mail no histórico do ticket.
+
+**Administrador:**
+- Cadastros: usuários clientes, equipe, empresas, departamentos (agrupados por cliente), serviços, categorias, tipos de hora, avisos e parâmetros.
+- E-mails: para revisão, recebidos e enviados. Só o admin vê o card "E-mails para revisão".
+- "Cobrar do cliente" (informação comercial) só para o admin.
+
+**No ar em homologação (15/12/2026):** banco `hgnew010_helpdesk`, migrações 002 a 005 rodadas, crons `cron-status.php` (de hora em hora) e `cron-email.php` (a cada 15 minutos, reserva). Banco zerado em 13/12/2026: os 19 chamados de teste foram apagados (backup exportado pelo Felipe antes); ficaram cadastros, acessos e avisos. PHP 8.3 no computador do Felipe, igual ao servidor: a sintaxe é conferida antes de cada commit.
 
 ## O que o Movidesk faz hoje e o sistema precisa fazer
 
@@ -18,15 +48,18 @@ Mockup das telas: https://claude.ai/artifact/V74R5B8g821jaVtj6ve5Jt
 | Item | Decisão |
 |---|---|
 | Pasta | `helpdesk/`, no mesmo modelo de `obras/` e `crm/` (PHP puro, PDO, endpoints JSON `listar-*`, `salvar-*`...) |
-| Endereço | `helpdesk.newsiga.com.br` na homologação e nos pilotos, raiz em `~/repos/gestao/helpdesk`. Na virada de chave o sistema passa a ser `suporte.newsiga.com.br`, que hoje aponta para o Movidesk (Felipe, 13/12/2026; ver "Virada para suporte.newsiga.com.br") |
+| Endereço | `helpdesk.newsiga.com.br` na homologação e nos pilotos, raiz em `~/repos/gestao/helpdesk`. **Em 01/01/2027** o sistema passa a ser `suporte.newsiga.com.br`, que hoje aponta para o Movidesk (Felipe, 13/12/2026, data definida em 15/12/2026; ver "Virada para suporte.newsiga.com.br") |
 | Banco | Próprio (`hgnew010_helpdesk`), schema em `docs/helpdesk-schema.sql` |
+| Ambientes | Homologação e produção separadas, cada uma com banco e endereço próprios (decisão de 15/12/2026, backlog HD-16). O banco atual vira o de produção |
 | Contratos | Ficam no CRM. O helpdesk lê do banco do CRM com um usuário MySQL **só de leitura** (`clientes`, `contratos`, `fornecedores`) |
 | Configuração | `config-helpdesk.php` um nível acima de `helpdesk/`, fora do Git (entrar no `.gitignore` antes de criar). Modelo em `docs/helpdesk-config.example.php` |
-| E-mail | Postmark, plano Pro (envio pela API HTTP + recebimento por webhook). Conta e DNS (SPF, DKIM, DMARC) só na fase 3; antes disso os e-mails ficam na fila sem envio |
+| E-mail | Postmark, plano Pro de 10.000 e-mails (US$ 16,50/mês): envio pela API HTTP e recebimento por webhook. Conta aprovada e domínio `newsiga.com.br` autenticado (DKIM e Return-Path no Cloudflare) em 13/12/2026. Sem DMARC ainda (ECO-12) |
 | Anexos | `~/helpdesk-anexos`, fora do Git e da pasta pública; só abrem com login e permissão no chamado (mesmo padrão de `obras/baixar-anexo.php`) |
 | Rotinas | Cron da Hostgator: `cron-email.php` (a cada 15 minutos: reserva da fila de envio) e `cron-status.php` (a cada hora: prazos automáticos) |
 
 **Por que não evoluir a Área do Cliente:** o código dela é compacto (uma linha por arquivo), o banco não tem as tabelas de chamado e as regras de valor dela estão desatualizadas. O helpdesk novo absorve o que ela faz (login de cliente, acompanhamento), e a Área do Cliente é desligada junto com o Movidesk. Os usuários de cliente dela são importados.
+
+**Portal único (15/12/2026):** o portal do helpdesk é o único portal do cliente. A função que justificou a Área do Cliente, o acompanhamento do consumo de horas, passa para ele (HD-15), só para os clientes com contrato de hora aberta: **Fiabesa e Pernambuco Química**. Quem não tem hora aberta não acompanha consumo. A Área do Cliente é desligada depois disso (HD-11). Isso ajusta o mockup de 11/12/2026 ("portal sem consumo de horas"), que já previa: "se um dia vier a ver, será em outra tela e com critérios".
 
 ## Perfis
 
@@ -91,35 +124,35 @@ Hoje o CRM busca horas no Movidesk (`crm/movidesk-client.php`) para o fechamento
 - O CRM passa a ler `apontamentos` do helpdesk (usuário só de leitura no banco do helpdesk), com a mesma regra atual: horas por consultor e por empresa; `cobrar_cliente = 0` sai da fatura mas paga o consultor.
 - Vínculos por **id**, não mais por nome: `empresas.crm_cliente_id`, `usuarios.crm_fornecedor_id`, `chamados.crm_contrato_id`.
 - O cálculo de valor (franquia, excedente, taxa por tipo de hora), que hoje o Movidesk faz, passa a ser do CRM. A lógica de taxa diferenciada já existe em cópia no CRM e na Área do Cliente.
+- **Prazo:** antes do fechamento de janeiro, que roda em 01/02/2027 (backlog HD-02 e ECO-03). O fechamento de dezembro, em 01/01/2027, ainda lê o Movidesk.
+- **Papel do helpdesk no faturamento** (Felipe, 15/12/2026): o helpdesk é a fonte das horas que geram a fatura dos clientes e o pagamento dos consultores, como o Movidesk é hoje. O cálculo e a cobrança continuam no CRM, onde as regras já estão implementadas.
 
 ## Migração do Movidesk
 
-Script único, rodado por fases e idempotente (usa os campos `movidesk_id`):
-
-1. Empresas, departamentos, pessoas (clientes e equipe), serviços, categorias e tipos de hora.
-2. Chamados com ações, histórico de status, apontamentos e anexos (`storage/download`, validado no chamado 9900). Respeitar o limite da API (~6 s entre chamadas).
-3. Conferência: total de horas por empresa e por mês no helpdesk = consumo do Movidesk, para os últimos 12 meses.
-
-Os chamados mantêm o número do Movidesk; os novos continuam a sequência.
+Plano completo em `docs/ecossistema/migracao-movidesk.md` (15/12/2026). Resumo: script único, rodado por fases e idempotente (campos `movidesk_id`); chamados abertos antes do go-live (HD-03) e histórico depois (HD-14); os chamados mantêm o número do Movidesk e os novos continuam a sequência.
 
 ## Fases
 
-1. **Base:** banco, login (cliente/equipe), cadastros, abrir chamado, lista e atendimento com ações e anexos.
-2. **Horas e status:** apontamentos, histórico, regras e cron de prazos.
-3. **E-mail:** Postmark (envio e recebimento), revisão de e-mails, Concordo / Não concordo.
-4. **Piloto interno** (demandas da própria Newsiga) e **piloto com um cliente**, com o fechamento conferido à mão.
+1. **Base:** banco, login (cliente/equipe), cadastros, abrir chamado, lista e atendimento com ações e anexos. Feito.
+2. **Horas e status:** apontamentos, histórico, regras e cron de prazos. Feito.
+3. **E-mail:** Postmark (envio e recebimento), revisão de e-mails, Concordo / Não concordo. Feito.
+4. **Piloto** na Becker, com o fechamento conferido à mão (data em aberto).
 5. **Migração** do histórico, CRM lendo os apontamentos, aviso aos clientes, novo manual de onboarding.
 6. **Desligar** Movidesk e Área do Cliente.
 
-Prazos: a definir com a equipe.
+Desde 15/12/2026 o andamento é acompanhado pelo backlog (`docs/ecossistema/backlog.md`), com o go-live em 01/01/2027 (`docs/ecossistema/go-live.md`).
 
 ## Em aberto
 
-- Quem pode ver os chamados da empresa toda (hoje no Movidesk) e se isso vem na importação.
-- Lista definitiva de serviços, categorias e tipos de hora: importar do Movidesk e revisar.
-- Conta no Postmark: criação e configuração do DNS (Cloudflare) feitas pelo Felipe (passo a passo na instalação, item 8).
-- Aviso ao consultor quando o cliente responde: feito na tela (selo, destaque, número no menu, aviso flutuante e som; ver "Aviso de resposta do cliente"). Falta decidir se também vai por e-mail ao responsável.
-- Grade de horário por tipo de hora (o Movidesk permite definir dias e horas em que cada tipo vale). Adiado: por ora o consultor escolhe o tipo de hora à mão (Felipe, 12/12/2026).
+Itens de 11 e 12/12/2026, resolvidos em 15/12/2026:
+
+- Quem pode ver os chamados da empresa toda: se o dado não vier da importação do Movidesk, o Felipe marca à mão (poucos clientes).
+- Lista definitiva de serviços, categorias e tipos de hora: cadastrada à mão pelo Felipe, sem importar. Tipos de hora com os nomes do Movidesk (ver "Tipos de hora").
+- Conta no Postmark e DNS: feitos pelo Felipe e validados (13 e 15/12/2026).
+- Aviso por e-mail ao responsável quando o cliente responde: **sim, antes do go-live** (HD-13).
+- Grade de horário por tipo de hora: **antes do go-live** (HD-05), aguardando a definição das faixas pelo Felipe.
+
+O que continua em aberto está no backlog, com status "Aguardando Felipe".
 
 ## Estrutura (fase 1)
 
@@ -198,11 +231,48 @@ Base da fatura (CRM) e do pagamento dos consultores, por isso as regras são rí
 
 Migração do banco: `docs/helpdesk-migracao-002.sql` (acrescenta `apontamento` ao campo do histórico).
 
+## Tipos de hora
+
+Cadastrados à mão pelo Felipe, com o nome **exatamente igual** ao do Movidesk, porque o CRM e a migração ligam pelo nome. Levantamento na API do Movidesk em 15/12/2026 (contratos ativos e apontamentos de junho a dezembro/2026):
+
+| Tipo de hora | Apontamentos (jun a dez/2026) | Contratos com taxa própria |
+|---|---|---|
+| Horário Comercial | 1.034 | Fiabesa (R$ 150,00) e PE Química (R$ 150,00; excedente R$ 180,00) |
+| Hora Normal | 42 | PE Química (R$ 150,00; excedente R$ 180,00) |
+| Sábados | 24 | Fiabesa (R$ 150,00) |
+| Domingos e Feriados | 16 | Fiabesa (R$ 150,00) |
+| Hora Extra | 0 | Fiabesa (R$ 150,00) |
+
+A atividade é sempre "Suporte". Só Fiabesa e PE Química têm taxa por tipo de hora (são os contratos de hora aberta). **O tipo automático pela data e horário entra antes do go-live** (HD-05); até lá, o consultor escolhe à mão.
+
+### Grade de horários (HD-05, Felipe, 15/12/2026)
+
+Copiada do cadastro do Movidesk (telas enviadas pelo Felipe em 15/12/2026):
+
+| Tipo de hora | Quando vale |
+|---|---|
+| Horário Comercial | Segunda a sexta, 07:00 às 23:59 |
+| Sábados | Sábado, 08:00 às 18:00 |
+| Domingos e Feriados | Domingo, 08:00 às 22:00 (no Movidesk, também feriados, 08:00 às 22:00) |
+| Hora Normal | **Todo horário que nenhum outro tipo cobre**: segunda a sexta de 00:00 às 06:59, sábado fora de 08:00 às 18:00, domingo fora de 08:00 às 22:00. É o tipo padrão do Movidesk, que não pode ser excluído |
+| Hora Extra | Sem grade nas telas e sem uso de junho a dezembro/2026. Só aparece no contrato da Fiabesa. **Não é cadastrada no helpdesk** (Felipe, 15/12/2026) |
+
+Regras:
+
+- **O tipo é sempre automático.** O consultor não escolhe nem altera.
+- **Apontamento que cruza o limite de uma faixa é dividido** em dois apontamentos, cada um com o seu tipo, porque cada parte é cobrada pelo valor do seu tipo (ex.: sábado das 17:00 às 19:00 vira 17:00 às 18:00 em Sábados e 18:00 às 19:00 em Hora Normal). É a mesma regra que já existe para a meia-noite. No Movidesk, nenhum apontamento de junho a dezembro/2026 cruza limite.
+- **Feriados ficam de fora** por ora: não há cadastro de feriados, e o feriado em dia útil cai na grade do dia da semana. O Movidesk tratava feriado nacional como Domingos e Feriados (ex.: 12/10/2026, segunda, 22:00 às 22:17 caiu em Hora Normal porque passou das 22:00 da grade de feriado).
+- Conferência nos dados do Movidesk (junho a dezembro/2026): os apontamentos em Hora Normal são de madrugada, noite de sábado ou de domingo, como a grade diz. Só um, de 2025 (chamado 7426, quinta das 08:00 às 12:00), foge da grade.
+
+**Hora Normal e Horário Comercial não são a mesma coisa** no Movidesk, embora tenham o mesmo valor no contrato da PE Química: Hora Normal é a sobra fora das outras grades. **Decisão do Felipe (15/12/2026):** por ora ficam os quatro tipos com os nomes do Movidesk, para a migração e os contratos da Fiabesa e da PE Química ligarem pelo nome. Hora Normal e Horário Comercial serão unificados depois (HD-34), porque não faz sentido ter os dois.
+
+**Para o HD-02:** horas de um tipo sem taxa no contrato (ex.: Sábados na PE Química, cujo contrato só tem Hora Normal e Horário Comercial) não entram no cálculo da taxa diferenciada da Área do Cliente (`portal_differentiated_values()` pula o tipo sem regra). O CRM precisa de uma regra explícita para esse caso.
+
 ## Prazos automáticos (fase 2)
 
 `cron-status.php` roda de hora em hora pelo cron da Hostgator e aplica as duas regras de prazo da tabela de status, com os dias de `prazo_aguardando_dias` e `prazo_fechamento_dias` (dias corridos; 0 desliga a regra). Cada chamado é relido com trava antes de mudar, para não atropelar uma resposta do cliente que chegou no meio. O autor no histórico é "Sistema". Com `--simular`, só lista o que faria.
 
-Pendente para as próximas fases: e-mails, webhook de entrada, links de Concordo / Não concordo e recuperação de senha (fase 3); cadastro de avisos do mural.
+Feito depois, na fase 3: e-mails, webhook de entrada, links de Concordo / Não concordo, recuperação de senha e cadastro de avisos do mural.
 
 ## Instalação da homologação (uma vez)
 
@@ -237,7 +307,8 @@ Pendente para as próximas fases: e-mails, webhook de entrada, links de Concordo
    4. cPanel › *Distribuição de e-mail* (*Email Routing*), domínio `helpdesk.newsiga.com.br`: **Servidor de mensagens remoto**. Sem isso, a Hostgator, onde o subdomínio foi criado, se acha dona dos endereços `@helpdesk` e recusa com "550 No Such User Here" os e-mails enviados pelo servidor dela (contas `@newsiga.com.br`) em vez de seguir o MX até o Postmark. Clientes de fora não são afetados (13/12/2026). Na virada, o mesmo vale para `suporte.newsiga.com.br`.
    5. No `config-helpdesk.php`: `POSTMARK_SERVER_TOKEN`, `WEBHOOK_SENHA` (gerada) e `EMAIL_MODO = 'teste'`. Só passar para `'producao'` quando for liberar para clientes.
    6. Enquanto o Postmark não aprovar a conta, ele só entrega para endereços do próprio domínio (`@newsiga.com.br`). Por isso o `EMAIL_TESTE_PARA` deve ser um e-mail `@newsiga.com.br`.
-9. **Limite de upload:** conferir se `upload_max_filesize` e `post_max_size` do PHP comportam o `anexo_max_mb` (20 MB). Se não, ajustar em *Selecionar versão do PHP* › *Opções* no cPanel.
+   7. **Feito em 13/12/2026** (itens 1 a 5). Validado em 15/12/2026: MX e Return-Path corretos no DNS, token e senha do webhook no config, `EMAIL_MODO = 'teste'`, 11 e-mails enviados pelo Postmark sem erro.
+9. **Limite de upload:** conferir se `upload_max_filesize` e `post_max_size` do PHP comportam o `anexo_max_mb` (20 MB). Se não, ajustar em *Selecionar versão do PHP* › *Opções* no cPanel. **Conferido em 15/12/2026:** o PHP do servidor aceita 64 MB, e o `helpdesk/.user.ini` define 21 MB por arquivo e 220 MB por envio.
 
 ## E-mail (fase 3)
 
@@ -271,7 +342,7 @@ Não sai e-mail: ação interna, resolução automática por falta de retorno (d
 
 ## Virada para suporte.newsiga.com.br
 
-Junto com o desligamento do Movidesk (fase 6). Nenhum endereço está fixo no código: tudo vem do config.
+**Em 01/01/2027, junto com o go-live** (decisão do Felipe de 15/12/2026; antes era junto com o desligamento do Movidesk): se `suporte` continuar no Movidesk, os clientes continuam abrindo chamado lá. Roteiro da virada e contingência em `docs/ecossistema/go-live.md`. Nenhum endereço está fixo no código: tudo vem do config.
 
 1. **Cloudflare:** o registro `suporte` deixa de apontar para o Movidesk e passa a `A` → `108.167.188.154`, só DNS. Acrescentar `MX` `suporte` → `inbound.postmarkapp.com` (prioridade 10).
 2. **cPanel:** criar o subdomínio `suporte.newsiga.com.br` com a mesma raiz (`~/repos/gestao/helpdesk`); o AutoSSL emite o certificado.

@@ -1,6 +1,8 @@
 # newsiga/gestao — guia de desenvolvimento
 
-Este repositório reúne os sistemas de gestão da Newsiga: CRM (`crm/`), área do cliente e site institucional (`site/`). O desenvolvimento é feito via Claude Code, com deploy manual pra Hostgator (ver `docs/deploy.md`).
+Este repositório reúne os sistemas de gestão da Newsiga: CRM (`crm/`), helpdesk (`helpdesk/`), área do cliente e site institucional (`site/`). O desenvolvimento é feito via Claude Code, com deploy manual pra Hostgator (ver `docs/deploy.md`).
+
+O projeto que integra esses sistemas (Ecossistema Newsiga: backlog, decisões, go-live do helpdesk e roadmap) está em `docs/ecossistema/README.md`. Antes de começar qualquer item do backlog, ler esse arquivo.
 
 Este arquivo reúne práticas que valem para **qualquer** funcionalidade nova, não só uma específica — o Claude Code deveria ler isto antes de começar a trabalhar em qualquer parte do projeto.
 
