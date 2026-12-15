@@ -40,6 +40,14 @@ Só pela linha de comando, no servidor, a partir de `~/repos/gestao`. Por enquan
 
 90 chamados (301 ações, 136 apontamentos, 84 anexos); 1 fora por ter mais de um ano (#7426); 140 clientes a criar e 3 já existentes; 49 pessoas ativas sem organização (não migradas). Faltavam os departamentos da Noronha e da PQ: o Felipe cadastrou no mesmo dia.
 
+## Chamados de validação (15/12/2026)
+
+Para os consultores validarem a migração na tela, foram importados 11 chamados abertos de verdade: #9457 (Tron), #9458 (PQ » Gestão Pessoal), #9535 (Mari Louças, 37 anexos), #9866 (Edilimp, serviço Boletos: entra sem serviço), #9868 (Becker), #9801 (Noronha » Contabilidade), #9415 (Dragão, "Equipe de desenvolvimento" → Em atendimento), #9874 (Noronha » Price), #9946 (Fiabesa), #9527 (Noronha) e #9557 (Noronha » Financeiro). Cobrem os 6 consultores e todos os status. Total: 117 ações, 58 apontamentos, 50 anexos, 26 prints.
+
+- São **cópias para validação**: o atendimento de verdade continua no Movidesk até a virada. Tudo é apagado antes da importação definitiva (`--apagar-migrados`).
+- O e-mail precisa continuar em **modo teste** enquanto eles existirem: uma ação de consultor neles mandaria e-mail ao cliente.
+- Enquanto existirem, chamado novo aberto no helpdesk ganha número acima do maior migrado (que o Movidesk ainda vai usar).
+
 ## Tamanho (consulta à API em 15/12/2026)
 
 - **82 chamados abertos:** 48 Novos, 25 Em atendimento e 9 Parados (Aguardando). O mais antigo é de junho/2025.
