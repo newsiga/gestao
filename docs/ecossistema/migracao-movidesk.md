@@ -26,7 +26,7 @@ Só pela linha de comando, no servidor, a partir de `~/repos/gestao`. Por enquan
 | Comando | O que faz |
 |---|---|
 | `php helpdesk/migrar-movidesk.php` | Simulação (padrão): lê o Movidesk e o banco, mostra o relatório, não grava nada. Uns 4 minutos. |
-| `php helpdesk/migrar-movidesk.php --gravar --chamado=N` | Ensaio com um chamado. Cria também os clientes ativos (sem senha e sem e-mail). |
+| `php helpdesk/migrar-movidesk.php --gravar --chamado=N` | Ensaio com um chamado (ou vários: `--chamado=N1,N2`). Cria também os clientes ativos (sem senha e sem e-mail). |
 | `php helpdesk/migrar-movidesk.php --gravar` | Migra todos os abertos. Chamado já migrado é pulado. Uns 30 minutos (limite da API): rodar com `nohup`. |
 | `php helpdesk/migrar-movidesk.php --apagar-migrados` | Apaga os chamados migrados (ações, anexos, apontamentos, histórico). Pessoas e cadastros ficam. |
 

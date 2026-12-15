@@ -6,7 +6,7 @@
  * Só pela linha de comando, no servidor:
  *   php helpdesk/migrar-movidesk.php                  simulação (padrão): lê tudo, não grava nada
  *   php helpdesk/migrar-movidesk.php --gravar         grava pessoas e chamados
- *   php helpdesk/migrar-movidesk.php --gravar --chamado=9893   só um chamado (ensaio)
+ *   php helpdesk/migrar-movidesk.php --gravar --chamado=9893   só esse chamado (ensaio); aceita lista: --chamado=9893,9457
  *   php helpdesk/migrar-movidesk.php --apagar-migrados          apaga os chamados migrados (antes da definitiva)
  *
  * O que faz:
@@ -30,7 +30,7 @@ require_once __DIR__ . '/anexos.php';
 
 $opcoes = getopt('', ['gravar', 'chamado:', 'apagar-migrados']);
 $GRAVAR = isset($opcoes['gravar']);
-$SO_CHAMADO = isset($opcoes['chamado']) ? (int) $opcoes['chamado'] : null;
+$SO_CHAMADOS = isset($opcoes['chamado']) ? array_values(array_filter(array_map('intval', explode(',', (string) $opcoes['chamado'])))) : [];
 
 const MVD_API = 'https://api.movidesk.com/public/v1';
 const MVD_INTERVALO = 6.5;            // segundos entre chamadas à API
@@ -396,9 +396,11 @@ $EXPAND = 'owner,clients($expand=organization),actions($select=id,type,origin,de
 $FILTRO = "baseStatus eq 'New' or baseStatus eq 'InAttendance' or baseStatus eq 'Stopped'";
 
 $chamadosMvd = [];
-if ($SO_CHAMADO) {
-    $t = mvd_get('tickets', ['id' => $SO_CHAMADO, '$select' => $SELECT, '$expand' => $EXPAND]);
-    if (!empty($t['id'])) $chamadosMvd[(int) $t['id']] = $t;
+if ($SO_CHAMADOS) {
+    foreach ($SO_CHAMADOS as $id) {
+        $t = mvd_get('tickets', ['id' => $id, '$select' => $SELECT, '$expand' => $EXPAND]);
+        if (!empty($t['id'])) $chamadosMvd[(int) $t['id']] = $t; else aviso("#$id não encontrado no Movidesk");
+    }
 } else {
     msg('Lendo chamados abertos (recentes)...');
     for ($skip = 0; $skip < 2000; $skip += 10) {
