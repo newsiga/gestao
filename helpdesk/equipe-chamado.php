@@ -31,14 +31,17 @@ function duracao(ini, fim) {
   return (h2 * 60 + m2) - (h1 * 60 + m1);
 }
 
+/* Relógio ao lado da hora: um clique grava a hora atual, sem abrir o seletor (Felipe, 15/12/2026). */
+const BOTAO_AGORA = '<button type="button" class="ap-agora" data-agora title="Usar a hora atual" aria-label="Usar a hora atual">🕒</button>';
+
 function camposAp(pref, inicio = '') {
   if (!op.tipos_hora.length) {
     return `<div class="aviso erro">Nenhum tipo de hora cadastrado. ${ehAdmin ? 'Cadastre em <a href="admin-cadastros.php">Cadastros › Tipos de hora</a>.' : 'Peça ao administrador para cadastrar.'}</div>`;
   }
   return `<div class="ap-campos">
     <label>Data<input type="date" name="${pref}data" value="${hojeIso()}" max="${hojeIso()}" required></label>
-    <label>Início<input type="time" name="${pref}inicio" value="${inicio}" required></label>
-    <label>Fim<input type="time" name="${pref}fim" required></label>
+    <label>Início<span class="ap-hora"><input type="time" name="${pref}inicio" value="${inicio}" required>${BOTAO_AGORA}</span></label>
+    <label>Fim<span class="ap-hora"><input type="time" name="${pref}fim" required>${BOTAO_AGORA}</span></label>
     <output class="ap-dur" aria-live="polite"></output>
   </div>`;
 }
@@ -97,6 +100,13 @@ function atualizarDuracao(caixa) {
   }
   out.textContent = txt;
   out.classList.toggle('erro', m !== null && m <= 0);
+}
+
+/* "Status depois" sem repetir o status atual, que já é o "Manter" (Felipe, 15/12/2026). */
+function opcoesStatusDepois(atual, interna) {
+  return [['em_atendimento', 'Em atendimento'], ['aguardando', 'Aguardando » Retorno do cliente', true], ['aguardando_totvs', 'Aguardando » Chamado TOTVS'], ['resolvido', 'Resolvido', true]]
+    .filter(([v, , soPublica]) => v !== atual && !(interna && soPublica))
+    .map(([v, r]) => `<option value="${v}">${r}</option>`).join('');
 }
 
 const STATUS_EQUIPE = { novo: 'Novo', em_atendimento: 'Em atendimento', aguardando: 'Aguardando » Retorno do cliente', aguardando_totvs: 'Aguardando » Chamado TOTVS', resolvido: 'Resolvido', cancelado: 'Cancelado' };
@@ -302,10 +312,7 @@ function renderTela() {
               <label class="suave">Status depois
                 <select name="novo_status">
                   <option value="">Manter (${esc(c.status_rotulo)})</option>
-                  <option value="em_atendimento">Em atendimento</option>
-                  ${interna ? '' : '<option value="aguardando">Aguardando » Retorno do cliente</option>'}
-                  <option value="aguardando_totvs">Aguardando » Chamado TOTVS</option>
-                  ${interna ? '' : '<option value="resolvido">Resolvido</option>'}
+                  ${opcoesStatusDepois(chaveStatus(c), interna)}
                 </select>
               </label>
               <button type="submit" class="btn">Enviar</button>
@@ -463,6 +470,16 @@ raiz.addEventListener('change', async ev => {
 });
 
 /* Clicou num campo de hora vazio: preenche com a hora atual (Felipe, 12/12/2026). */
+function horaAgora(ev) {
+  const b = ev.target.closest('[data-agora]');
+  if (!b) return;
+  ev.preventDefault();
+  const campo = b.parentElement.querySelector('input[type="time"]');
+  campo.value = agoraHm();
+  atualizarDuracao(b.closest('.ap-campos'));
+}
+raiz.addEventListener('click', horaAgora);
+
 function horaAtualSeVazio(ev) {
   const t = ev.target;
   if (t.type !== 'time' || t.value || !t.closest('.ap-campos')) return;
