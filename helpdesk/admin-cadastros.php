@@ -33,12 +33,28 @@ const ehAbaUsuarios = () => aba === 'usuarios' || aba === 'consultores';
 const daAba = u => (aba === 'usuarios') === (u.tipo === 'cliente');
 const msg = document.getElementById('msg');
 
+const DIAS_SEMANA = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+/* "12345", 07:00, 23:59 -> "Seg a Sex, 07:00 às 23:59" */
+function textoGrade(c) {
+  if (Number(c.padrao)) return 'Padrão: horário fora das grades';
+  if (!c.hora_inicio || !c.dias) return 'Sem grade';
+  const d = String(c.dias).split('').map(Number).sort();
+  const seq = d.length > 2 && d.every((x, i) => i === 0 || x === d[i - 1] + 1);
+  const nomes = seq ? DIAS_SEMANA[d[0] - 1] + ' a ' + DIAS_SEMANA[d[d.length - 1] - 1] : d.map(x => DIAS_SEMANA[x - 1]).join(', ');
+  return `${nomes}, ${c.hora_inicio} às ${c.hora_fim}`;
+}
 const simples = {
   empresas:      { extra: c => `<label class="campo">Id do cliente no CRM<input type="number" name="crm_cliente_id" value="${esc(c.crm_cliente_id ?? '')}"></label>`, ativo: true },
   departamentos: { ajuda: 'Setor do usuário dentro da empresa cliente. Permite mostrar ao cliente quais departamentos abrem chamados.', extra: c => `<label class="campo">Empresa<select name="empresa_id" required>${opcoes(cad.empresas, c.empresa_id, 'Selecione')}</select></label>`, ativo: false },
   servicos:      { ativo: true },
   categorias:    { ativo: true },
-  tipos_hora:    { ativo: true },
+  tipos_hora:    { ativo: true, ajuda: 'O tipo de hora do apontamento é automático, pela grade: o consultor não escolhe. Apontamento que cruza o limite de uma faixa é dividido. O horário fora de todas as grades fica com o tipo padrão. O fim da faixa não entra: 08:00 às 18:00 vale até 17:59.', extra: c => {
+    const dias = String(c.dias || '');
+    return `<fieldset class="campo" style="border:0;padding:0;margin:0"><legend>Dias da grade</legend><div style="display:flex;gap:10px;flex-wrap:wrap">${DIAS_SEMANA.map((n, i) => `<label class="check"><input type="checkbox" name="dia${i + 1}" value="1" ${dias.includes(String(i + 1)) ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div></fieldset>
+      <label class="campo">Das<input type="time" name="hora_inicio" value="${esc(c.hora_inicio ?? '')}"></label>
+      <label class="campo">Às<input type="time" name="hora_fim" value="${esc(c.hora_fim ?? '')}"></label>
+      <label class="check"><input type="checkbox" name="padrao" value="1" ${Number(c.padrao) ? 'checked' : ''}><span>Padrão (horário fora das grades)</span></label>`;
+  } },
 };
 
 function formSimples(c = {}) {
@@ -135,7 +151,7 @@ function render() {
   const linhas = cad[aba];
   lista.innerHTML = linhas.length ? `<table class="t"><thead><tr><th scope="col">Nome</th><th scope="col">Detalhe</th><th scope="col">Situação</th></tr></thead><tbody>` +
     linhas.map((c, i) => `<tr><td><a href="#" data-editar="${i}" class="assunto">${esc(c.nome)}</a></td>
-      <td class="suave">${esc(c.empresa || (c.crm_cliente_id ? 'CRM #' + c.crm_cliente_id : ''))}</td>
+      <td class="suave">${esc(aba === 'tipos_hora' ? textoGrade(c) : c.empresa || (c.crm_cliente_id ? 'CRM #' + c.crm_cliente_id : ''))}</td>
       <td>${c.ativo === undefined || Number(c.ativo) ? 'Ativo' : 'Inativo'}</td></tr>`).join('') + '</tbody></table>' : '<div class="vazio">Nenhum cadastro.</div>';
 }
 

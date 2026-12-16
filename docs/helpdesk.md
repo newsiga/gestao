@@ -113,7 +113,7 @@ Implementado na fase 3 (12/12/2026). Detalhes de funcionamento na seção "E-mai
 | Cliente | Chamado: ações públicas, responder, Concordo / Não concordo, botão Detalhes |
 | Equipe | Painel: Meus tickets, Minha equipe, Todos (pendentes, novos, em atendimento, aguardando, abertos hoje); mural de avisos; e-mails para revisão |
 | Equipe | Tickets: filtros e colunas número, assunto, aberto em, última ação, cliente, solicitante, serviço, responsável, urgência, status, justificativa |
-| Equipe | Atendimento: ação pública/interna, apontamento de horas, classificação, responsável, cobrar do cliente, histórico |
+| Equipe | Atendimento: ação pública/interna, apontamento de horas, classificação, responsável, histórico |
 | Admin | Revisão de e-mails, parâmetros, cadastros (serviços, categorias, tipos de hora, empresas, departamentos, usuários) |
 | Público | Login, esqueci a senha, Concordo / Não concordo (link com token, sem login) |
 
@@ -150,7 +150,7 @@ Itens de 11 e 12/12/2026, resolvidos em 15/12/2026:
 - Lista definitiva de serviços, categorias e tipos de hora: cadastrada à mão pelo Felipe, sem importar. Tipos de hora com os nomes do Movidesk (ver "Tipos de hora").
 - Conta no Postmark e DNS: feitos pelo Felipe e validados (13 e 15/12/2026).
 - Aviso por e-mail ao responsável quando o cliente responde: **sim, antes do go-live** (HD-13).
-- Grade de horário por tipo de hora: **antes do go-live** (HD-05), aguardando a definição das faixas pelo Felipe.
+- Grade de horário por tipo de hora: **antes do go-live** (HD-05). Faixas definidas pelo Felipe em 15/12/2026; código pronto (seção "Grade de horários").
 
 O que continua em aberto está no backlog, com status "Aguardando Felipe".
 
@@ -218,7 +218,7 @@ Tema: cores do site (`site/institucional/assets/site.css`): verde-tinta `#0C2A23
 
 Base da fatura (CRM) e do pagamento dos consultores, por isso as regras são rígidas:
 
-- Cada apontamento tem data, início, fim e tipo de hora. A duração é calculada (fim − início). Passou da meia-noite: dois apontamentos.
+- Cada apontamento tem data, início, fim e tipo de hora. O tipo é automático pela grade (HD-05). A duração é calculada (fim − início). Passou da meia-noite: dois apontamentos.
 - A data não pode ser futura.
 - O consultor não pode ter dois apontamentos que se sobrepõem, em nenhum chamado. O sistema recusa e diz em qual chamado está o outro.
 - **Toda ação da equipe tem apontamento** (Felipe, 12/12/2026): os campos de hora fazem parte da resposta e são obrigatórios. O início vem preenchido com a hora em que o consultor abriu o ticket (ou a do último envio); o fim fica em branco para ele preencher ao terminar.
@@ -263,6 +263,13 @@ Regras:
 - **Apontamento que cruza o limite de uma faixa é dividido** em dois apontamentos, cada um com o seu tipo, porque cada parte é cobrada pelo valor do seu tipo (ex.: sábado das 17:00 às 19:00 vira 17:00 às 18:00 em Sábados e 18:00 às 19:00 em Hora Normal). É a mesma regra que já existe para a meia-noite. No Movidesk, nenhum apontamento de junho a dezembro/2026 cruza limite.
 - **Feriados ficam de fora** por ora: não há cadastro de feriados, e o feriado em dia útil cai na grade do dia da semana. O Movidesk tratava feriado nacional como Domingos e Feriados (ex.: 12/10/2026, segunda, 22:00 às 22:17 caiu em Hora Normal porque passou das 22:00 da grade de feriado).
 - Conferência nos dados do Movidesk (junho a dezembro/2026): os apontamentos em Hora Normal são de madrugada, noite de sábado ou de domingo, como a grade diz. Só um, de 2025 (chamado 7426, quinta das 08:00 às 12:00), foge da grade.
+
+**Como funciona no sistema (HD-05, 15/12/2026):**
+
+- A grade fica no cadastro de cada tipo de hora (*Cadastros › Tipos de hora*): dias da semana, início e fim. O fim não entra: 08:00 às 18:00 vale até 17:59. Hora Normal é marcada como **padrão** (cobre o horário fora das grades) e não tem grade. Só um tipo é padrão, e duas grades ativas não podem se sobrepor no mesmo dia. Colunas criadas pela `docs/helpdesk-migracao-007.sql`.
+- O formulário de apontamento não tem mais o campo "Tipo de hora". Ao lado da duração aparece a prévia (ex.: "= 2h00 · 1h00 Sábados + 1h00 Hora Normal").
+- Ao gravar, `dividir_por_tipo_hora()` (`apontamentos.php`) divide o intervalo pela grade e grava um apontamento por parte, cada um no histórico. A prévia da tela segue a mesma regra, mas quem decide é o servidor.
+- Os apontamentos migrados do Movidesk mantêm o tipo que tinham lá.
 
 **Hora Normal e Horário Comercial não são a mesma coisa** no Movidesk, embora tenham o mesmo valor no contrato da PE Química: Hora Normal é a sobra fora das outras grades. **Decisão do Felipe (15/12/2026):** por ora ficam os quatro tipos com os nomes do Movidesk, para a migração e os contratos da Fiabesa e da PE Química ligarem pelo nome. Hora Normal e Horário Comercial serão unificados depois (HD-34), porque não faz sentido ter os dois.
 

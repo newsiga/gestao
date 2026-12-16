@@ -35,13 +35,10 @@ function camposAp(pref, inicio = '') {
   if (!op.tipos_hora.length) {
     return `<div class="aviso erro">Nenhum tipo de hora cadastrado. ${ehAdmin ? 'Cadastre em <a href="admin-cadastros.php">Cadastros › Tipos de hora</a>.' : 'Peça ao administrador para cadastrar.'}</div>`;
   }
-  const ultimo = localStorage.getItem('hd_tipo_hora');
-  const padrao = op.tipos_hora.some(t => String(t.id) === ultimo) ? ultimo : (op.tipos_hora.length === 1 ? op.tipos_hora[0].id : '');
   return `<div class="ap-campos">
     <label>Data<input type="date" name="${pref}data" value="${hojeIso()}" max="${hojeIso()}" required></label>
     <label>Início<input type="time" name="${pref}inicio" value="${inicio}" required></label>
     <label>Fim<input type="time" name="${pref}fim" required></label>
-    <label class="ap-tipo">Tipo de hora<select name="${pref}tipo_hora_id" required>${opcoes(op.tipos_hora, padrao, 'Escolha')}</select></label>
     <output class="ap-dur" aria-live="polite"></output>
   </div>`;
 }
@@ -65,12 +62,40 @@ function htmlFormAp(acaoId) {
   </form>`;
 }
 
+/* Tipo de hora automático (HD-05): prévia da divisão pela grade, a mesma regra de
+   dividir_por_tipo_hora() em apontamentos.php, que é quem decide ao gravar. */
+function partesTipoHora(data, ini, fim) {
+  const hm = v => Number(String(v).slice(0, 2)) * 60 + Number(String(v).slice(3, 5));
+  const d = new Date(data + 'T12:00:00');
+  if (isNaN(d)) return [];
+  const dia = String(d.getDay() || 7);
+  const a = hm(ini), b = hm(fim);
+  const faixas = op.tipos_hora.filter(t => t.hora_inicio && t.hora_fim && String(t.dias || '').includes(dia)).map(t => [hm(t.hora_inicio), hm(t.hora_fim), t]);
+  const padrao = op.tipos_hora.find(t => Number(t.padrao)) || null;
+  const cortes = [...new Set([a, b, ...faixas.flatMap(([i, f]) => [i, f]).filter(c => c > a && c < b)])].sort((x, y) => x - y);
+  const partes = [];
+  for (let i = 0; i < cortes.length - 1; i++) {
+    const t = (faixas.find(([fi, ff]) => fi <= cortes[i] && cortes[i] < ff) || [, , padrao])[2];
+    const m = cortes[i + 1] - cortes[i], ult = partes[partes.length - 1];
+    if (ult && t && ult.tipo === t) ult.min += m; else partes.push({ tipo: t, min: m });
+  }
+  return partes;
+}
+
 function atualizarDuracao(caixa) {
   const ini = caixa.querySelector('input[name$="inicio"]')?.value, fim = caixa.querySelector('input[name$="fim"]')?.value;
+  const data = caixa.querySelector('input[name$="data"]')?.value;
   const out = caixa.querySelector('.ap-dur');
   if (!out) return;
   const m = duracao(ini, fim);
-  out.textContent = m === null ? '' : m > 0 ? '= ' + fmtMin(m) : 'Fim antes do início';
+  let txt = m === null ? '' : m > 0 ? '= ' + fmtMin(m) : 'Fim antes do início';
+  if (m > 0 && data) {
+    const p = partesTipoHora(data, ini, fim);
+    if (p.some(x => !x.tipo)) txt += ' · sem tipo de hora para parte do horário';
+    else if (p.length === 1) txt += ' · ' + p[0].tipo.nome;
+    else if (p.length > 1) txt += ' · ' + p.map(x => fmtMin(x.min) + ' ' + x.tipo.nome).join(' + ');
+  }
+  out.textContent = txt;
   out.classList.toggle('erro', m !== null && m <= 0);
 }
 
@@ -404,8 +429,6 @@ raiz.addEventListener('change', async ev => {
   } else if (t.dataset.ver) {
     ver[t.dataset.ver] = t.checked;
     document.querySelector('.tl').innerHTML = linhaDoTempo();
-  } else if (t.name && /tipo_hora_id$/.test(t.name) && t.value) {
-    localStorage.setItem('hd_tipo_hora', t.value);
   } else if (t.id === 'arquivos') {
     const n = t.files.length;
     document.getElementById('nArquivos').textContent = n ? `${n} arquivo${n > 1 ? 's' : ''} selecionado${n > 1 ? 's' : ''}` : 'Anexar arquivos';
@@ -475,7 +498,7 @@ raiz.addEventListener('submit', async ev => {
         ...classif,
         chamado_id: id, texto: form.texto.value, publica: interna ? 0 : 1,
         novo_status: form.novo_status.value, arquivos: [...document.getElementById('arquivos').files, ...printsParaEnviar(form.texto)],
-        ap_data: f.get('ap_data'), ap_inicio: f.get('ap_inicio'), ap_fim: f.get('ap_fim'), ap_tipo_hora_id: f.get('ap_tipo_hora_id'),
+        ap_data: f.get('ap_data'), ap_inicio: f.get('ap_inicio'), ap_fim: f.get('ap_fim'),
       });
       form.texto.value = '';
       limparPrints();
@@ -486,7 +509,7 @@ raiz.addEventListener('submit', async ev => {
       const f = new FormData(form);
       await postar('salvar-apontamento.php', {
         chamado_id: id, acao_id: form.dataset.acao,
-        data: f.get('data'), inicio: f.get('inicio'), fim: f.get('fim'), tipo_hora_id: f.get('tipo_hora_id'),
+        data: f.get('data'), inicio: f.get('inicio'), fim: f.get('fim'),
       });
       formApAberto = null;
     } else if (form.id === 'formClass') {

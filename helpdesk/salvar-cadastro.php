@@ -8,6 +8,43 @@ $PERFIL_API = 'admin';
 require_once __DIR__ . '/api.php';
 exigir_post();
 
+/**
+ * Grade do tipo de hora (HD-05): dia1..dia7 (1 = segunda), hora_inicio, hora_fim e padrao.
+ * Sem horário, o tipo não tem grade. O padrão cobre o que nenhuma grade cobre e é um só:
+ * marcar um desmarca os outros. Duas grades ativas não podem se sobrepor no mesmo dia.
+ */
+function grade_tipo_hora(PDO $db, ?int $id, int $ativo): array
+{
+    $dias = '';
+    for ($d = 1; $d <= 7; $d++) if (post_bool("dia$d")) $dias .= $d;
+    $ini = post_texto('hora_inicio') ?: null;
+    $fim = post_texto('hora_fim') ?: null;
+    $padrao = post_bool('padrao');
+    $hm = '/^([01]\d|2[0-3]):[0-5]\d$/';
+    if ($ini === null && $fim === null) {
+        if ($dias !== '') responder(['erro' => 'Informe o horário da grade (início e fim) ou desmarque os dias.'], 422);
+        if (!$padrao) $dias = null;
+    } else {
+        if (!$ini || !$fim || !preg_match($hm, $ini) || !preg_match($hm, $fim)) responder(['erro' => 'Informe o início e o fim da grade no formato 08:00.'], 422);
+        if ($fim <= $ini) responder(['erro' => 'O fim da grade precisa ser depois do início, no mesmo dia.'], 422);
+        if ($dias === '') responder(['erro' => 'Marque os dias da semana da grade.'], 422);
+        if ($padrao) responder(['erro' => 'O tipo padrão cobre o horário fora das grades e não tem grade própria. Tire o horário ou desmarque "Padrão".'], 422);
+        if ($ativo) {
+            $st = $db->prepare("SELECT nome, dias, TIME_FORMAT(hora_inicio, '%H:%i') ini, TIME_FORMAT(hora_fim, '%H:%i') fim
+                                FROM tipos_hora WHERE ativo = 1 AND hora_inicio IS NOT NULL AND id <> ?");
+            $st->execute([$id ?? 0]);
+            foreach ($st as $o) {
+                $comum = array_intersect(str_split($dias), str_split((string) $o['dias']));
+                if ($comum && $ini < $o['fim'] && $o['ini'] < $fim) {
+                    responder(['erro' => sprintf('A grade se sobrepõe à de "%s" (%s às %s). Ajuste os dias ou o horário.', $o['nome'], $o['ini'], $o['fim'])], 422);
+                }
+            }
+        }
+    }
+    if ($padrao) $db->prepare('UPDATE tipos_hora SET padrao = 0 WHERE id <> ?')->execute([$id ?? 0]);
+    return ['dias' => $padrao ? null : $dias, 'hora_inicio' => $ini, 'hora_fim' => $fim, 'padrao' => $padrao];
+}
+
 $tabela = post_opcao('tabela', ['servicos', 'categorias', 'tipos_hora', 'empresas', 'departamentos', 'parametros']);
 if (!$tabela) responder(['erro' => 'Cadastro inválido.'], 422);
 
@@ -39,7 +76,10 @@ try {
     switch ($tabela) {
         case 'equipes':    $colunas['ativa'] = $ativo; break;
         case 'categorias': $colunas['ativa'] = $ativo; break;
-        case 'tipos_hora': $colunas['ativo'] = $ativo; break;
+        case 'tipos_hora':
+            $colunas['ativo'] = $ativo;
+            $colunas += grade_tipo_hora($db, $id, $ativo);
+            break;
         case 'servicos':   $colunas['ativo'] = $ativo; break;
         case 'empresas':   $colunas['status'] = $ativo ? 'ativa' : 'inativa'; $colunas['crm_cliente_id'] = post_int('crm_cliente_id'); break;
         case 'departamentos':

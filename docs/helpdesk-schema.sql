@@ -86,10 +86,16 @@ CREATE TABLE categorias (
 );
 
 -- Tipos de hora: o nome precisa bater com a franquia/taxa por tipo de hora do contrato no CRM.
+-- O tipo do apontamento é automático (HD-05): vem da grade (dias 1 = segunda ... 7 = domingo,
+-- hora_fim exclusiva); o horário fora de todas as grades fica com o tipo padrão.
 CREATE TABLE tipos_hora (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
-    ativo TINYINT(1) NOT NULL DEFAULT 1
+    ativo TINYINT(1) NOT NULL DEFAULT 1,
+    dias VARCHAR(7) NULL,
+    hora_inicio TIME NULL,
+    hora_fim TIME NULL,
+    padrao TINYINT(1) NOT NULL DEFAULT 0
 );
 
 -- Chamados. O id continua a numeração do Movidesk: os migrados mantêm o número

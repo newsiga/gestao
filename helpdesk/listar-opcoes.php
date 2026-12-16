@@ -13,7 +13,7 @@ try {
         $r['consultores'] = $db->query("SELECT id, nome FROM usuarios
                                          WHERE tipo IN ('consultor','admin') AND status = 'ativo' ORDER BY nome")->fetchAll();
         $r['empresas'] = $db->query("SELECT id, nome FROM empresas WHERE status = 'ativa' ORDER BY nome")->fetchAll();
-        $r['tipos_hora'] = $db->query('SELECT id, nome FROM tipos_hora WHERE ativo = 1 ORDER BY nome')->fetchAll();
+        $r['tipos_hora'] = $db->query('SELECT id, nome, dias, hora_inicio, hora_fim, padrao FROM tipos_hora WHERE ativo = 1 ORDER BY id')->fetchAll();
     }
     responder($r);
 } catch (Throwable $e) {

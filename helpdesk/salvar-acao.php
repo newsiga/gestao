@@ -9,7 +9,7 @@
  * - Campos de classificação (servico_id, categoria_id, urgencia,
  *   responsavel_id): gravados junto com a ação. O chamado precisa
  *   ficar classificado, senão nada é gravado (Felipe, 12/12/2026).
- * - Apontamento obrigatório: ap_data, ap_inicio, ap_fim, ap_tipo_hora_id. Toda ação
+ * - Apontamento obrigatório: ap_data, ap_inicio, ap_fim (tipo de hora automático, HD-05). Toda ação
  *   da equipe tem horas (Felipe, 12/12/2026).
  * Regras de status: docs/helpdesk.md, seção "Regras de status".
  */

@@ -1,7 +1,7 @@
 <?php
 /**
  * Inclui mais um apontamento de horas numa ação da equipe (POST, equipe): chamado_id,
- * acao_id (obrigatório), data, inicio, fim, tipo_hora_id. O consultor é sempre quem
+ * acao_id (obrigatório), data, inicio, fim. O tipo de hora é automático (HD-05). O consultor é sempre quem
  * está logado. Não existe apontamento sem ação: o cliente pode pedir o extrato do
  * ticket e cada hora precisa ter a ação que a justifica (Felipe, 12/12/2026).
  * Regras em apontamentos.php.
