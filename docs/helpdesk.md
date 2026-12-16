@@ -281,6 +281,23 @@ Regras:
 
 Feito depois, na fase 3: e-mails, webhook de entrada, links de Concordo / Não concordo, recuperação de senha e cadastro de avisos do mural.
 
+## Ambiente de homologação (HD-16, 15/12/2026)
+
+Dois ambientes no mesmo servidor, com o mesmo código do Git:
+
+| | Produção | Homologação |
+|---|---|---|
+| Endereço | `helpdesk.newsiga.com.br` (em 01/01/2027, `suporte.newsiga.com.br`) | `helpdesk-hml.newsiga.com.br` |
+| Código | `~/repos/gestao` | `~/repos/gestao-hml` (outro clone do mesmo repositório) |
+| Banco | `hgnew010_helpdesk` | `hgnew010_helpdesk_hml` (usuário `hgnew010_hdhml`) |
+| Anexos | `~/helpdesk-anexos` | `~/helpdesk-anexos-hml` (`ANEXOS_DIR` no config; sem ele, a homologação gravaria na pasta da produção) |
+| E-mail | conforme `EMAIL_MODO` | sempre `'teste'` e sem `EMAIL_DOMINIO_RESPOSTA`, para resposta a e-mail da homologação não cair no webhook da produção |
+| Crons | `cron-status.php` e `cron-email.php` | nenhum (rodar à mão quando precisar testar) |
+
+- O `config-helpdesk.php` da homologação foi gerado a partir do de produção, com banco, endereço, anexos e senha do webhook próprios. Mesma `ACESSOS_CHAVE`, porque o banco é cópia da produção.
+- Em 15/12/2026 o banco e os anexos da homologação receberam uma cópia da produção (11 chamados, 150 usuários, 77 arquivos). Os logins são os mesmos da produção. Para recopiar, o destino precisa estar vazio (apagar as tabelas no phpMyAdmin antes).
+- **Rotina de publicação:** commit e push; `git pull` em `~/repos/gestao-hml`; testar na homologação; só então `git pull` em `~/repos/gestao`. Migração de banco: rodar primeiro em `hgnew010_helpdesk_hml`, depois em `hgnew010_helpdesk`.
+
 ## Instalação da homologação (uma vez)
 
 1. **Banco** (cPanel da Hostgator):
