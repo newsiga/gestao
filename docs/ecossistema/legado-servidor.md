@@ -41,7 +41,7 @@ Foram plantados provavelmente por uma falha da versão antiga do Perfex. Hoje o 
 
 **Removido em 15/12/2026** (aprovação do Felipe, que confirmou ser a instalação de teste de 2023): cron apagado e pasta tirada do servidor. Antes, cópia completa.
 
-**Cópia guardada** em `~/legado/perfex-2026-12-15/` (fora da web, só o dono lê):
+**Cópia guardada** (feita em `~/legado/perfex-2026-12-15/`; em 15/12/2026 o Felipe baixou a pasta para o computador e o Drive e a apagou do servidor):
 
 | Arquivo | Conteúdo |
 |---|---|
@@ -51,10 +51,25 @@ Foram plantados provavelmente por uma falha da versão antiga do Perfex. Hoje o 
 
 **Como recuperar:** criar de novo o banco e o usuário no cPanel, importar o `.sql.gz` no phpMyAdmin, extrair o `.tar.gz` no home (`tar -xzf ... -C ~`), apagar os dois arquivos `MALICIOSO-*` e recriar o subdomínio. Não recolocar o cron.
 
-**Falta:** apagar o banco `hgnew010_perfex` e o usuário `hgnew010_perfex` no cPanel (*Bancos de dados MySQL*), e baixar a cópia para o Drive.
+Banco `hgnew010_perfex` apagado pelo Felipe no cPanel em 15/12/2026.
 
-## Outros itens antigos (não urgentes)
+## Outros itens da conta (levantamento de 15/12/2026)
 
-- `public_html/area-do-cliente-backup-antigo`: cópia antiga da Área do Cliente, acessível pela web.
-- `~/crm.newsiga.com.br`: pasta antiga do CRM (a raiz atual é `~/repos/gestao/crm`), com scripts de teste do ASAAS.
-- `~/help.newsiga.com.br`: aplicação com `.env` (não levantada).
+Só leitura; nada foi apagado. "No ar" = responde na web.
+
+| Item | O que é | Tamanho / última mudança | No ar? | Proposta |
+|---|---|---|---|---|
+| `~/help.newsiga.com.br` | Terceira tentativa de helpdesk: Laravel "NewSiga Helpdesk", banco `hgnew010_help` | 202 MB | **Sim**, com `APP_DEBUG=true`: um erro mostra a configuração na tela, inclusive a senha do banco. Só robôs acessam | **Removido em 15/12/2026** |
+| `public_html/area-do-cliente-backup-antigo` | Cópia antiga da Área do Cliente, com o `config.php` dela | 204 KB, 04/09/2026 | Era (`newsiga.com.br/area-do-cliente-backup-antigo/`) | **Removido em 15/12/2026** |
+| `~/crm.newsiga.com.br` | Pasta antiga do CRM (a raiz atual é `~/repos/gestao/crm`), com scripts de teste do ASAAS | 36 MB, 03/09/2026 | Não | **Removido em 15/12/2026** |
+| `~/Backup` | Site WordPress antigo: `public_html.zip`, banco `hgnew010_wp34.sql` e a Área do Cliente | 814 MB, 24/08/2026 | Não | Baixar para o Drive e apagar |
+| `~/softaculous_backups` | Três backups do WordPress feitos pelo Softaculous | 38 MB, 20/08/2026 | Não | Baixar para o Drive e apagar |
+| `~/gestao.newsiga.com.br` | "Agente Newsiga — Gestão de Projetos", com `proxy.php` e `teste.php` | 196 KB, 07/10/2026 | **Sim** | **Manter:** projeto futuro (Felipe, 15/12/2026) |
+| `~/portal.newsiga.com.br` | "Portal do Cliente" (pastas `mari` e `tron`), com dois `.zip` de backup dentro da pasta pública | 688 KB, 22/08/2026 | **Sim** (os `.zip` podem ser baixados por quem souber o nome) | **Manter:** projeto futuro (Felipe, 15/12/2026) |
+| `~/vendedores.newsiga.com.br` | Pasta com `mari` e `config` | 172 KB, 07/06/2026 | Responde 403 | **Manter:** projeto futuro (Felipe, 15/12/2026) |
+
+**Limpeza de 15/12/2026** (aprovação do Felipe): `help.newsiga.com.br`, `area-do-cliente-backup-antigo` e a pasta antiga `crm.newsiga.com.br` foram tirados do servidor. Antes, cópia completa em `~/legado/limpeza-2026-12-15/`: um `.tar.gz` por pasta (todos os arquivos conferidos) e o banco `hgnew010_help` exportado (`banco-hgnew010_help.sql.gz`). Depois da limpeza, o CRM, a Área do Cliente, o helpdesk e o site continuaram respondendo normalmente.
+
+Para recuperar: extrair o `.tar.gz` na pasta de origem (`tar -xzf ... -C ~`, ou `-C ~/public_html` para a Área do Cliente antiga) e importar o banco no phpMyAdmin. O `help` tinha `APP_DEBUG=true` no `.env`: desligar antes de pôr no ar de novo.
+
+Subdomínio `help.newsiga.com.br`, banco e usuário `hgnew010_help` apagados pelo Felipe no cPanel em 15/12/2026. **Falta:** baixar `~/legado/limpeza-2026-12-15` para o Drive e apagar a pasta do servidor.
