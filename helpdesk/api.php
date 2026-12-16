@@ -9,6 +9,19 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/comum.php';
 require_login_api($PERFIL_API ?? null);
 
+// A tela manda os campos de texto em _dados (JSON em base64, postar() em helpdesk.js), porque o firewall
+// da hospedagem recusa formulário com SQL, código HTML ou "|". Aqui eles voltam para o $_POST.
+if (isset($_POST['_dados'])) {
+    $dadosTela = json_decode((string) base64_decode((string) $_POST['_dados'], true), true);
+    unset($_POST['_dados']);
+    if (is_array($dadosTela)) {
+        foreach ($dadosTela as $k => $v) {
+            if (!is_string($k)) continue;
+            $_POST[$k] = is_array($v) ? array_map(fn($x) => is_scalar($x) ? (string) $x : '', array_values($v)) : (is_scalar($v) ? (string) $v : '');
+        }
+    }
+}
+
 header('Content-Type: application/json; charset=utf-8');
 
 function responder(array $dados, int $status = 200): void

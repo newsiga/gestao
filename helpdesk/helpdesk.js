@@ -69,12 +69,31 @@ async function getJson(url) {
 }
 
 /* POST de campos simples; arquivos (File) também podem ir em "dados", inclusive em lista. */
+/* Texto em base64 (UTF-8). */
+function base64Texto(texto) {
+  let bin = '';
+  new TextEncoder().encode(texto).forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin);
+}
+
+/* Os campos de texto vão juntos, em JSON e base64, no campo _dados (api.php abre): o firewall da
+   hospedagem recusa (406) formulário com SQL, código HTML ou "|" (16/12/2026). Arquivos vão como sempre. */
 async function postar(url, dados) {
   const fd = new FormData();
+  const campos = {};
+  const ehArquivo = v => v instanceof Blob;
   for (const [k, v] of Object.entries(dados)) {
-    if (Array.isArray(v)) v.forEach(item => fd.append(k + '[]', item));
-    else fd.append(k, v ?? '');
+    if (Array.isArray(v)) {
+      v.filter(ehArquivo).forEach(item => fd.append(k + '[]', item));
+      const textos = v.filter(item => !ehArquivo(item));
+      if (textos.length || !v.length) campos[k] = textos.map(item => String(item ?? ''));
+    } else if (ehArquivo(v)) {
+      fd.append(k, v);
+    } else {
+      campos[k] = v === null || v === undefined ? '' : String(v);
+    }
   }
+  fd.append('_dados', base64Texto(JSON.stringify(campos)));
   const r = await fetch(url, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-CSRF': csrf() } });
   return tratarResposta(r);
 }

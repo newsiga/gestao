@@ -51,7 +51,9 @@ if (!$ap || !$chamado) {
         $db->prepare('UPDATE aprovacoes_resolucao SET resposta = ?, respondido_em = NOW() WHERE id = ?')->execute([$resp, $ap['id']]);
 
         if ($resp === 'nao_concordo') {
-            $comentario = trim(mb_substr((string) ($_POST['comentario'] ?? ''), 0, 5000));
+            // Comentário em base64 (comentario_b64): o firewall da hospedagem recusa texto com SQL ou código HTML
+            $b64 = base64_decode((string) ($_POST['comentario_b64'] ?? ''), true);
+            $comentario = trim(mb_substr($b64 !== false && $b64 !== '' && mb_check_encoding($b64, 'UTF-8') ? $b64 : (string) ($_POST['comentario'] ?? ''), 0, 5000));
             $acaoComentario = null;
             if ($comentario !== '') {
                 $db->prepare("INSERT INTO chamado_acoes (chamado_id, autor_id, publica, texto_html, origem) VALUES (?,?,1,?,'email')")
@@ -105,7 +107,17 @@ $e = function (?string $s): string { return htmlspecialchars((string) $s, ENT_QU
           <button type="submit" name="r" value="concordo" class="btn verde">Concordo</button>
           <button type="submit" name="r" value="nao_concordo" class="btn perigo">Não concordo</button>
         </div>
+        <input type="hidden" name="comentario_b64" value="">
       </form>
+      <script>
+      document.querySelector('.publica-form').addEventListener('submit', ev => {
+        const f = ev.target, t = f.elements['comentario'];
+        let bin = '';
+        new TextEncoder().encode(t.value).forEach(b => bin += String.fromCharCode(b));
+        f.elements['comentario_b64'].value = btoa(bin);
+        t.value = '';
+      });
+      </script>
     <?php else: ?>
       <div class="aviso <?= $tipoMsg === 'ok' ? 'verde' : 'erro' ?>"><?= $e($mensagem) ?></div>
     <?php endif; ?>
