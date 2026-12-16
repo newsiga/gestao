@@ -307,7 +307,7 @@ function renderTela() {
             <fieldset id="apCampos"><legend class="tk-rot">Horas desta ação</legend>${camposAp('ap_', inicioAtendimento)}</fieldset>
           </div>
           <div class="tk-rodape">
-            <label class="tk-anexar"><input type="file" id="arquivos" multiple aria-label="Anexar arquivos"><span aria-hidden="true">📎</span> <span id="nArquivos">Anexar arquivos</span></label>
+            <label class="tk-anexar"><input type="file" id="arquivos" multiple aria-label="Anexar arquivos"><span aria-hidden="true">📎</span> <span id="nArquivos">Anexar arquivos</span> <span class="suave mini">até ${anexoMaxMb()} MB cada</span></label>
             <div class="tk-enviar">
               <label class="suave">Status depois
                 <select name="novo_status">

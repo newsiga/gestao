@@ -53,7 +53,7 @@ function render() {
         ${dados.pode_responder ? `<form class="cartao" id="formResp" style="display:flex;flex-direction:column;gap:12px">
             <label class="campo">Mensagem<textarea name="texto" rows="4" required data-colar-prints placeholder="${primeiraMsg ? 'Acrescente informações ao seu chamado.' : 'Escreva sua mensagem.'}"></textarea></label>
             <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center">
-              <label class="tk-anexar"><input type="file" id="arquivos" multiple aria-label="Anexar arquivos"><span aria-hidden="true">📎</span> <span id="nArquivos">Anexar arquivos</span></label>
+              <label class="tk-anexar"><input type="file" id="arquivos" multiple aria-label="Anexar arquivos"><span aria-hidden="true">📎</span> <span id="nArquivos">Anexar arquivos</span> <span class="suave mini">até ${anexoMaxMb()} MB cada</span></label>
               <button type="submit" class="btn">Enviar mensagem</button>
             </div>
           </form>` : '<div class="aviso erro">Este chamado foi encerrado. Para continuar o atendimento, <a href="cliente-novo.php">abra um novo chamado</a>.</div>'}

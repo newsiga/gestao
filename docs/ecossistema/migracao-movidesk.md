@@ -21,7 +21,7 @@ Plano da migração dos dados do Movidesk para o helpdesk (backlog HD-03 e HD-14
 
 ## Como rodar (`helpdesk/migrar-movidesk.php`)
 
-Só pela linha de comando, no servidor, a partir de `~/repos/gestao`. Por enquanto existe **um banco só** (o futuro de produção): os ensaios gravam nele.
+Só pela linha de comando, no servidor, a partir de `~/repos/gestao`. Desde 15/12/2026 há homologação separada (`~/repos/gestao-hml`, banco `hgnew010_helpdesk_hml`): os ensaios rodam lá, a partir de `~/repos/gestao-hml`. Os ensaios de um chamado de 15/12/2026 gravaram no banco de produção, antes da homologação existir.
 
 | Comando | O que faz |
 |---|---|

@@ -31,6 +31,7 @@ topo('Tickets', 'tickets');
   <button type="submit" class="btn">Filtrar</button>
   <button type="button" class="filtro-tag oculto" id="tagHoje" title="Remover este filtro">Abertos hoje ✕</button>
   <button type="button" class="filtro-tag oculto" id="tagIdade" title="Remover este filtro"></button>
+  <button type="button" class="filtro-tag oculto" id="tagResolvem" title="Remover este filtro">Resolvem sozinhos amanhã ✕</button>
 </form>
 
 <section class="tabela-box"><div id="lista"><div class="vazio">Carregando…</div></div></section>
@@ -40,7 +41,7 @@ topo('Tickets', 'tickets');
 avisoChamadoAberto('equipe-chamado.php');
 const filtro = {
   escopo: parametroUrl('escopo') || 'todos', status: parametroUrl('status') || 'pendentes',
-  periodo: parametroUrl('periodo') || '', idade: parametroUrl('idade') || '', pagina: 1,
+  periodo: parametroUrl('periodo') || '', idade: parametroUrl('idade') || '', resolvem: parametroUrl('resolvem') || '', pagina: 1,
 };
 
 async function iniciar() {
@@ -61,11 +62,12 @@ function marcarEscopo() {
 async function carregar() {
   const box = document.getElementById('lista');
   const f = Object.fromEntries(new FormData(document.getElementById('filtros')).entries());
-  const qs = new URLSearchParams({ ...f, escopo: filtro.escopo, periodo: filtro.periodo, idade: filtro.idade, pagina: filtro.pagina });
+  const qs = new URLSearchParams({ ...f, escopo: filtro.escopo, periodo: filtro.periodo, idade: filtro.idade, resolvem: filtro.resolvem, pagina: filtro.pagina });
   document.getElementById('tagHoje').classList.toggle('oculto', filtro.periodo !== 'hoje');
   const tagIdade = document.getElementById('tagIdade');
   tagIdade.classList.toggle('oculto', !filtro.idade);
-  tagIdade.textContent = `Abertos há mais de ${filtro.idade} dias ✕`;
+  tagIdade.textContent = `Novo ou Em atendimento, abertos há ${filtro.idade} dias ou mais ✕`;
+  document.getElementById('tagResolvem').classList.toggle('oculto', filtro.resolvem !== 'amanha');
   box.innerHTML = '<div class="vazio">Carregando…</div>';
   try {
     const d = await getJson('listar-chamados.php?' + qs);
@@ -106,6 +108,7 @@ document.getElementById('escopos').addEventListener('click', ev => {
 });
 document.getElementById('tagHoje').addEventListener('click', () => { filtro.periodo = ''; filtro.pagina = 1; carregar(); });
 document.getElementById('tagIdade').addEventListener('click', () => { filtro.idade = ''; filtro.pagina = 1; carregar(); });
+document.getElementById('tagResolvem').addEventListener('click', () => { filtro.resolvem = ''; filtro.pagina = 1; carregar(); });
 document.getElementById('paginas').addEventListener('click', ev => {
   const p = ev.target.dataset?.pag;
   if (p) { filtro.pagina = Number(p); carregar(); }

@@ -84,4 +84,9 @@ Registro das decisões do Felipe que valem hoje, por assunto, com a data. Quando
 |---|---|
 | 15/12/2026 | Criar a estrutura com **dois bancos e dois endereços (homologação e produção)**, além de backups, monitoramento, MFA e testes automatizados. |
 | 13/12/2026 | Monitoramento automático: e-mail ao Felipe se o envio falhar, um cron parar ou o site sair do ar. |
+| 16/12/2026 | Sugestões do Fernando Lins aceitas pelo Felipe: mostrar o limite de cada anexo e avisar já na escolha do arquivo; o card "Abertos há 15+ dias" e a lista usam a mesma regra (só Novo e Em atendimento); o card "Resolvem sozinhos amanhã" abre só os chamados que ele conta; no novo chamado, incluir em cópia uma pessoa cadastrada da empresa. |
+| 16/12/2026 | **Sem SLA** no helpdesk: a Newsiga não usa SLA no Movidesk (Felipe). A urgência continua em segundo plano no painel (decisão de 12/12/2026). |
+| 16/12/2026 | Serviço **OMS** cadastrado pelo Felipe na produção e na homologação. Chamado sem serviço é aceito na migração: no Movidesk o serviço não é obrigatório. O #9535 (serviço Boletos) é classificado à mão na virada. |
+| 15/12/2026 | **Ensaio geral da migração em 16/12/2026**, na homologação (antes previsto para 22 e 23/12). |
+| 15/12/2026 | **Data do piloto na Becker** só depois que todo o resto do go-live estiver pronto. |
 | 15/12/2026 | Projeto acompanhado por uma **página de acompanhamento**. A documentação fica unificada no repositório (`docs/ecossistema/` e `docs/helpdesk.md`), e a nota do cofre vira um resumo com o link. |

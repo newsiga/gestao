@@ -27,7 +27,7 @@ O marco Go-live tem 13 itens; os maiores são a migração dos abertos (HD-03), 
 |---|---|
 | 15 a 17/12 | HD-13 (aviso por e-mail ao responsável): feito em 15/12. HD-16 (homologação separada). Investigar o cron antigo de `suporte` (HD-07). |
 | 17 a 22/12 | HD-03 (script de migração) testado na homologação. HD-05 assim que a grade estiver definida. HD-10 e HD-12. Piloto na Becker (HD-01, HD-09) o quanto antes. |
-| 22 a 23/12 | **Ensaio geral** da migração na homologação, com os dados reais do Movidesk. |
+| 16/12 | **Feito.** 89 chamados em uns 15 minutos; horas, apontamentos, anexos e status iguais aos do Movidesk (5.967 minutos dos dois lados). Falta o Felipe conferir a amostra de 10. **Ensaio geral** da migração na homologação (`helpdesk-hml`, banco `hgnew010_helpdesk_hml`), com os dados reais do Movidesk (antecipado de 22 e 23/12 pelo Felipe em 15/12/2026). |
 | 26 a 30/12 | Ajustes. Cadastros finais (HD-04). Aviso aos clientes da mudança de sistema. Felipe revisa os chamados Novos antigos no Movidesk. |
 | 31/12 a 01/01 | **Virada** (abaixo). |
 

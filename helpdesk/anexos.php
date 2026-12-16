@@ -56,10 +56,10 @@ function validar_uploads(): array
         if ($f['error'][$i] === UPLOAD_ERR_NO_FILE) continue;
         if ($f['error'][$i] !== UPLOAD_ERR_OK) {
             $grande = in_array($f['error'][$i], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true);
-            throw new InvalidArgumentException($grande ? "\"$nome\" é maior que o limite do servidor." : "Falha no envio de \"$nome\".");
+            throw new InvalidArgumentException($grande ? "\"$nome\" passa de " . parametro('anexo_max_mb', '20') . ' MB, o limite de cada anexo.' : "Falha no envio de \"$nome\".");
         }
         if ($f['size'][$i] > $maxBytes) {
-            throw new InvalidArgumentException("\"$nome\" passa de " . parametro('anexo_max_mb', '20') . ' MB.');
+            throw new InvalidArgumentException("\"$nome\" passa de " . parametro('anexo_max_mb', '20') . ' MB, o limite de cada anexo.');
         }
         $mime = $finfo->file($f['tmp_name'][$i]) ?: 'application/octet-stream';
         if (!isset(ANEXO_TIPOS[$mime])) {

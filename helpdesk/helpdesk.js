@@ -79,6 +79,18 @@ async function postar(url, dados) {
   return tratarResposta(r);
 }
 
+/* Limite de cada anexo (parâmetro anexo_max_mb), avisado já na escolha do arquivo (Fernando, 16/12/2026). */
+function anexoMaxMb() { return Number(document.querySelector('meta[name="anexo-max-mb"]')?.content) || 20; }
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.type !== 'file' || !t.files?.length) return;
+  const max = anexoMaxMb(), grandes = [...t.files].filter(f => f.size > max * 1048576);
+  if (!grandes.length) return;
+  alert(grandes.map(f => `"${f.name}" tem ${tamanhoLegivel(f.size)}.`).join('\n') + `\n\nO limite de cada anexo é ${max} MB. Escolha os arquivos de novo, sem ${grandes.length > 1 ? 'esses' : 'esse'}.`);
+  t.value = '';
+}, true);
+document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-anexo-max]').forEach(el => { el.textContent = anexoMaxMb(); }));
+
 function tamanhoLegivel(bytes) {
   return bytes >= 1048576 ? (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
 }

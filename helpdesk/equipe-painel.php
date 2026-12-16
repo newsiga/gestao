@@ -90,7 +90,7 @@ function render() {
     // Ordem dos cards definida pelo Felipe (12/12/2026)
     kpi('Em aberto', k.em_aberto, 'equipe-tickets.php') +
     kpi('Sem responsável', k.sem_responsavel, 'equipe-tickets.php?escopo=sem_responsavel', k.sem_responsavel ? 'atencao' : '') +
-    kpi('Aguardando cliente', k.aguardando, 'equipe-tickets.php?status=aguardando_cliente&ordem=parados') +
+    kpi('Aguardando cliente', k.aguardando, 'equipe-tickets.php?status=todos&resolvem=amanha&ordem=parados') +
     kpi('Abertos hoje', k.abertos_hoje, 'equipe-tickets.php?status=todos&periodo=hoje') +
     kpi(`Abertos há ${k.dias_critico}+ dias`, k.mais_antigos, `equipe-tickets.php?idade=${k.dias_critico}&ordem=antigos`, k.mais_antigos ? 'alerta' : '') +
     kpi('Resolvem sozinhos amanhã', k.resolvem_amanha, 'equipe-tickets.php?status=aguardando_cliente&ordem=parados');

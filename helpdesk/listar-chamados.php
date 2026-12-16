@@ -3,7 +3,8 @@
  * Lista de chamados (GET).
  * Cliente: aba = pendentes | aprovacao | encerrados | todos (só os que ele pode ver).
  * Equipe:  escopo = todos | meus | sem_responsavel; status = pendentes | <status> | aguardando_cliente | aguardando_totvs | cliente_respondeu | todos;
- *          periodo = hoje (abertos hoje); idade = N (abertos há N dias ou mais);
+ *          periodo = hoje (abertos hoje); idade = N (Novo ou Em atendimento abertos há N dias ou mais);
+ *          resolvem = amanha (Aguardando cliente que o cron resolve no próximo dia);
  *          ordem = recentes (última ação, padrão) | antigos (abertura) | parados (última ação mais velha);
  *          empresa_id, responsavel_id, servico_id, busca; pagina (50 por página).
  */
@@ -45,7 +46,13 @@ if (!eh_equipe()) {
     elseif (isset(STATUS[$status])) { $where[] = 'c.status = ?'; $params[] = $status; }
 
     if (($_GET['periodo'] ?? '') === 'hoje') $where[] = 'DATE(c.criado_em) = CURDATE()';
-    if ($idade = get_int('idade')) { $where[] = 'c.criado_em <= NOW() - INTERVAL ? DAY'; $params[] = $idade; }
+    // Mesma regra do card do painel: idade só conta com o chamado na mão da Newsiga (Fernando, 16/12/2026)
+    if ($idade = get_int('idade')) { $where[] = "c.status IN ('novo','em_atendimento') AND c.criado_em <= NOW() - INTERVAL ? DAY"; $params[] = $idade; }
+    // Card "Resolvem sozinhos amanhã": mesma conta do painel (painel-dados.php)
+    if (($_GET['resolvem'] ?? '') === 'amanha') {
+        $where[] = "c.status = 'aguardando' AND (c.justificativa IS NULL OR c.justificativa = 'retorno_cliente') AND c.aguardando_desde <= NOW() - INTERVAL ? DAY";
+        $params[] = max(0, (int) parametro('prazo_aguardando_dias', '5') - 1);
+    }
 
     foreach (['empresa_id' => 'c.empresa_id', 'responsavel_id' => 'c.responsavel_id', 'servico_id' => 'c.servico_id'] as $campo => $coluna) {
         if ($v = get_int($campo)) { $where[] = "$coluna = ?"; $params[] = $v; }

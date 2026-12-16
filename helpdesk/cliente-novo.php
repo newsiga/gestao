@@ -26,12 +26,17 @@ topo('Novo chamado', eh_equipe() ? 'tickets' : 'novo');
   <label class="campo">Mensagem
     <textarea name="mensagem" rows="8" required data-colar-prints placeholder="Descreva o problema com o máximo de detalhes: rotina, passos, mensagem de erro. Você pode colar prints aqui (Ctrl+V)."></textarea>
   </label>
-  <label class="campo">Anexos <span class="ajuda">Prints, XML, PDF, planilhas. Até 10 arquivos de até 20 MB cada.</span>
+  <label class="campo">Anexos <span class="ajuda">Prints, XML, PDF, planilhas. Até 10 arquivos de até <span data-anexo-max>20</span> MB cada.</span>
     <input type="file" id="arquivos" multiple>
   </label>
   <label class="campo">Em cópia <span class="ajuda">Opcional. E-mails de quem também acompanha o chamado, separados por vírgula.</span>
-    <input type="text" name="copias" placeholder="nome@empresa.com.br">
+    <input type="text" name="copias" id="copias" placeholder="nome@empresa.com.br">
   </label>
+  <?php if (eh_equipe()): ?>
+  <label class="campo" style="margin-top:-8px">Incluir em cópia uma pessoa da empresa
+    <select id="addCopia" disabled><option value="">Escolha a empresa primeiro</option></select>
+  </label>
+  <?php endif; ?>
   <div style="display:flex;justify-content:flex-end;gap:12px">
     <button type="submit" class="btn" id="enviar">Enviar chamado</button>
   </div>
@@ -39,6 +44,20 @@ topo('Novo chamado', eh_equipe() ? 'tickets' : 'novo');
 
 <script>
 const ehEquipe = <?= eh_equipe() ? 'true' : 'false' ?>;
+let pessoas = [];
+
+/* Lista "Incluir em cópia": pessoas da empresa, menos o solicitante e quem já está no campo. */
+function montarCopias() {
+  const sel = document.getElementById('addCopia');
+  if (!sel) return;
+  const solicitante = document.getElementById('solicitante').value;
+  const ja = document.getElementById('copias').value.toLowerCase();
+  const livres = pessoas.filter(p => String(p.id) !== solicitante && !ja.includes(String(p.email).toLowerCase()));
+  sel.disabled = !pessoas.length;
+  sel.innerHTML = !pessoas.length ? '<option value="">Escolha a empresa primeiro</option>'
+    : '<option value="">' + (livres.length ? 'Escolha para incluir…' : 'Todas as pessoas já estão incluídas') + '</option>'
+      + livres.map(p => `<option value="${esc(p.email)}">${esc(p.nome)} · ${esc(p.email)}</option>`).join('');
+}
 
 async function iniciar() {
   const d = await getJson('listar-opcoes.php');
@@ -51,7 +70,21 @@ async function iniciar() {
       const s = document.getElementById('solicitante');
       s.innerHTML = '<option value="">Carregando…</option>';
       const u = emp.value ? await getJson('listar-usuarios.php?tipo=cliente&empresa_id=' + emp.value) : { usuarios: [] };
-      s.innerHTML = opcoes(u.usuarios, '', 'Selecione');
+      pessoas = u.usuarios.filter(p => p.status === 'ativo');
+      s.innerHTML = opcoes(pessoas, '', 'Selecione');
+      montarCopias();
+    });
+    document.getElementById('solicitante').addEventListener('change', montarCopias);
+    /* Em cópia com as pessoas cadastradas da empresa, como o Solicitante (Fernando, 16/12/2026).
+       Escolher alguém acrescenta o e-mail ao campo, que continua aceitando e-mails digitados. */
+    document.getElementById('addCopia').addEventListener('change', ev => {
+      const email = ev.target.value;
+      if (!email) return;
+      const campo = document.getElementById('copias');
+      const lista = campo.value.split(/[,;\s]+/).filter(Boolean);
+      if (!lista.some(e => e.toLowerCase() === email.toLowerCase())) lista.push(email);
+      campo.value = lista.join(', ');
+      montarCopias();
     });
   }
 }
