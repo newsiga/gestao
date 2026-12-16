@@ -54,6 +54,7 @@ Cada um com o resultado anotado:
 4. `EMAIL_MODO = 'producao'` e **virada do DNS** de `suporte` (HD-07).
 5. **Onboarding** de todos os clientes (HD-06).
 6. Teste ponta a ponta em produção: abrir um chamado, responder por e-mail, apontar.
+7. **Monitoramento:** no UptimeRobot, trocar o monitor do helpdesk para `https://suporte.newsiga.com.br/login.php`. O `ops/monitor.php` passa a testar o novo endereço sozinho, porque lê o `BASE_URL` do config.
 
 ## Contingência
 

@@ -23,6 +23,14 @@ Os crons do helpdesk gravam uma marca em `~/monitor-newsiga/<cron>.ok` a cada ex
 - Estado em `~/monitor-newsiga/estado.json`; log em `~/logs/monitor.log`.
 - Para testar sem mandar e-mail: `php ~/repos/gestao/ops/monitor.php --simular`.
 
+## Alerta testado
+
+Em 16/12/2026: a marca do cron de e-mail foi envelhecida de propósito. O monitor mandou o aviso do problema às 19:43; o cron de e-mail rodou às 19:45 e, na rodada das 19:52, chegou o "Tudo resolvido".
+
 ## O que ele não pega
 
-Se o servidor inteiro cair, o cron também para e ninguém avisa. Para isso, um monitor externo e gratuito (UptimeRobot), configurado pelo Felipe, abre de 5 em 5 minutos o login do helpdesk, o CRM e o site e manda e-mail se não responderem.
+Se o servidor inteiro cair, o cron também para e ninguém avisa. Para isso, um monitor externo e gratuito (UptimeRobot), configurado pelo Felipe, abre de 5 em 5 minutos estes três endereços e manda e-mail se não responderem:
+
+- `https://helpdesk.newsiga.com.br/login.php` (na virada de 01/01, trocar por `https://suporte.newsiga.com.br/login.php`)
+- `https://crm.newsiga.com.br/`
+- `https://newsiga.com.br/`
