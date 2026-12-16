@@ -31,6 +31,7 @@ if ($novoStatus && !in_array($novoStatus, ['em_atendimento', 'aguardando_totvs']
     responder(['erro' => 'Aguardando cliente e Resolvido exigem uma ação pública, que o cliente vê.'], 422);
 }
 $texto = post_texto('texto');
+$incluirAssinatura = $equipe && $publica && post_bool('incluir_assinatura');
 $encerrado = in_array($chamado['status'], ['fechado', 'cancelado'], true);
 
 if ($equipe) exigir_editavel($chamado);
@@ -57,8 +58,16 @@ try {
         exigir_classificado($chamado);
     }
 
+    $html = texto_para_html($texto);
+    if ($incluirAssinatura) {
+        // Assinatura de quem responde no fim da ação pública: portal e e-mail (Felipe, 16/12/2026)
+        $st = $db->prepare('SELECT assinatura FROM usuarios WHERE id = ?');
+        $st->execute([$u['id']]);
+        $ass = assinatura_html($st->fetchColumn() ?: '');
+        if ($ass !== '') $html .= '<br><br><div class="assinatura-email">' . $ass . '</div>';
+    }
     $db->prepare('INSERT INTO chamado_acoes (chamado_id, autor_id, publica, texto_html, origem) VALUES (?,?,?,?,?)')
-       ->execute([$chamado['id'], $u['id'], $publica, texto_para_html($texto), $equipe ? 'equipe' : 'portal']);
+       ->execute([$chamado['id'], $u['id'], $publica, $html, $equipe ? 'equipe' : 'portal']);
     $acaoId = (int) $db->lastInsertId();
     // Apontamento antes dos anexos: se houver conflito de horário, nenhum arquivo é gravado em disco
     if ($apontamento) gravar_apontamento($db, (int) $chamado['id'], $acaoId, $u, $apontamento, (int) $u['id']);

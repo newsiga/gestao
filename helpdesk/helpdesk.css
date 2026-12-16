@@ -192,6 +192,15 @@ a.hoje .hoje-r { font-size: 13px; font-weight: 600; margin-top: 6px; }
 .tl-corpo table, .acao .texto table { border-collapse: collapse; margin: 8px 0; display: block; max-width: 100%; overflow-x: auto; }
 .tl-corpo th, .tl-corpo td, .acao .texto th, .acao .texto td { border: 1px solid #DDE3DF; padding: 4px 8px; vertical-align: top; text-align: left; }
 .tl-corpo th, .acao .texto th { background: #F3F5F2; }
+/* Assinatura da equipe (copiada do e-mail): sem as bordas das tabelas de texto, mantém o estilo da própria assinatura */
+.tl-corpo .assinatura-email table, .acao .texto .assinatura-email table, .assinatura-email table { display: table; margin: 0; border-collapse: separate; }
+.tl-corpo .assinatura-email td, .tl-corpo .assinatura-email th, .acao .texto .assinatura-email td, .acao .texto .assinatura-email th, .assinatura-email td, .assinatura-email th { border: 0; padding: 0; background: none; }
+.assinatura-email p { margin: 0; }
+.tk-assinatura { margin: 0 18px 4px; display: flex; flex-direction: column; gap: 6px; }
+.tk-assinatura .assinatura-email { padding: 10px 12px; border: 1px dashed var(--borda); border-radius: 10px; background: #fff; overflow-x: auto; }
+.tk-assinatura .assinatura-email.apagada { opacity: .35; }
+.assinatura-editor { min-height: 90px; padding: 12px; border: 1px solid var(--borda); border-radius: 10px; background: #fff; overflow-x: auto; margin: 6px 0 8px; }
+.assinatura-editor:focus { outline: 2px solid var(--verde, #2E7D5B); outline-offset: 1px; }
 .tl-evento { align-items: center; font-size: 13px; color: #2C3F38; }
 .tl-ponto { width: 12px; height: 12px; margin: 0 auto; border-radius: 50%; background: #fff; border: 2px solid #9AA7B0; box-shadow: 0 0 0 4px var(--fundo); }
 

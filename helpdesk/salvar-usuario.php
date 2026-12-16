@@ -18,8 +18,9 @@ $senha = (string) ($_POST['senha'] ?? '');
 $empresaId = $tipo === 'cliente' ? post_int('empresa_id') : null;
 $deptoId = $tipo === 'cliente' ? post_int('departamento_id') : null;
 $veEmpresa = $tipo === 'cliente' ? post_bool('ve_chamados_empresa') : 0;
-$assinatura = $tipo !== 'cliente' ? trim(str_replace("\r\n", "\n", (string) ($_POST['assinatura'] ?? ''))) : '';
-if (mb_strlen($assinatura) > 1000) $assinatura = mb_substr($assinatura, 0, 1000);
+// Assinatura copiada do e-mail (HTML), limpa antes de gravar
+$assinatura = $tipo !== 'cliente' ? assinatura_html(str_replace("\r\n", "\n", (string) ($_POST['assinatura'] ?? ''))) : '';
+if (trim(strip_tags($assinatura, '<img>')) === '') $assinatura = '';
 $equipes = $tipo !== 'cliente' ? array_filter(array_map('intval', (array) ($_POST['equipes'] ?? []))) : [];
 
 $erros = [];

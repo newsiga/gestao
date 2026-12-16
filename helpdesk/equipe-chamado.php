@@ -1,13 +1,14 @@
 <?php
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/layout.php';
+require_once __DIR__ . '/comum.php';
 require_login('equipe');
 
 // Assinatura de quem está respondendo (migração 008). Sem a coluna, segue sem assinatura.
 try {
     $st = getDb()->prepare('SELECT assinatura FROM usuarios WHERE id = ?');
     $st->execute([(int) usuario()['id']]);
-    $minhaAssinatura = trim((string) $st->fetchColumn());
+    $minhaAssinatura = assinatura_html($st->fetchColumn() ?: '');
 } catch (Throwable $e) {
     $minhaAssinatura = '';
 }
@@ -24,19 +25,9 @@ window.ticketAtual = id;   // aba ativa (helpdesk.js)
 const CHAVE_RASCUNHO = 'hd_rascunho_' + id;   // o texto da resposta sobrevive à troca de aba
 const ehAdmin = <?= eh_admin() ? 'true' : 'false' ?>;
 const euId = <?= (int) usuario()['id'] ?>;
-/* Assinatura do consultor no fim da resposta pública, editável, como no Movidesk (Felipe, 16/12/2026). */
-const ASSINATURA = <?= json_encode($minhaAssinatura, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
-const SEP_ASSINATURA = '\n\n';
-function semAssinatura(t) {
-  t = String(t || '').replace(/\r\n/g, '\n');
-  if (!ASSINATURA) return t;
-  if (t.trim() === ASSINATURA) return '';
-  return t.endsWith(SEP_ASSINATURA + ASSINATURA) ? t.slice(0, -(SEP_ASSINATURA + ASSINATURA).length) : t;
-}
-function comAssinatura(t) {
-  const base = semAssinatura(t);
-  return interna || !ASSINATURA ? base : base + SEP_ASSINATURA + ASSINATURA;
-}
+/* Assinatura do consultor (HTML copiado do e-mail, já limpo no servidor) no fim da resposta pública (Felipe, 16/12/2026). */
+const ASSINATURA_HTML = <?= json_encode($minhaAssinatura, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+let incluirAssinatura = true;
 let dados = null, op = null;
 let interna = false;
 let formApAberto = null;    // id da ação com o formulário de mais um apontamento aberto
@@ -293,7 +284,7 @@ function renderTela() {
   const porConsultor = Object.entries(somas).sort((a, b) => b[1] - a[1]);
   const avulsos = (dados.apontamentos || []).filter(ap => !ap.acao_id);
   const txtAntes = document.getElementById('txtAcao');
-  const rascunho = comAssinatura(txtAntes ? txtAntes.value : (localStorage.getItem(CHAVE_RASCUNHO) || ''));
+  const rascunho = txtAntes ? txtAntes.value : (localStorage.getItem(CHAVE_RASCUNHO) || '');
   const apAntes = [...document.querySelectorAll("#apCampos [name]")].map(e => [e.name, e.value]);
   const fsClass = document.querySelector('#formClass .tk-campos');
   const classAntes = fsClass && !fsClass.disabled && dados.editavel ? camposClassificacao() : null;
@@ -325,6 +316,10 @@ function renderTela() {
           ${bloqueado ? `<div class="tk-bloqueio" id="bloqueioClass" role="status">Ticket ainda não classificado. Preencha na lateral: <strong>${esc(nomesFalta)}</strong>.</div>` : ''}
           <label class="sr" for="txtAcao">Texto da ação</label>
           <textarea id="txtAcao" name="texto" rows="5" required data-colar-prints placeholder="${interna ? 'Anotação interna…' : 'Escreva a resposta ao cliente…'}">${esc(rascunho)}</textarea>
+          ${!interna && ASSINATURA_HTML ? `<div class="tk-assinatura">
+            <label class="check"><input type="checkbox" id="chkAssinatura" ${incluirAssinatura ? 'checked' : ''}><span>Incluir assinatura</span></label>
+            <div class="assinatura-email ${incluirAssinatura ? '' : 'apagada'}" id="previaAssinatura">${ASSINATURA_HTML}</div>
+          </div>` : ''}
           <div class="tk-apontar">
             <fieldset id="apCampos"><legend class="tk-rot">Horas desta ação</legend>${camposAp('ap_', inicioAtendimento)}</fieldset>
           </div>
@@ -510,11 +505,10 @@ function horaAtualSeVazio(ev) {
 }
 raiz.addEventListener('focusin', horaAtualSeVazio);
 
-/* Resposta só com a assinatura: o cursor vai para o começo, acima dela. */
-raiz.addEventListener('focusin', ev => {
-  const t = ev.target;
-  if (t.id !== 'txtAcao' || !ASSINATURA || semAssinatura(t.value).trim()) return;
-  setTimeout(() => t.setSelectionRange(0, 0), 0);
+raiz.addEventListener('change', ev => {
+  if (ev.target.id !== 'chkAssinatura') return;
+  incluirAssinatura = ev.target.checked;
+  document.getElementById('previaAssinatura')?.classList.toggle('apagada', !incluirAssinatura);
 });
 
 /* Enviar com o Fim em branco grava a hora atual e envia num clique só, como no Movidesk (Felipe, 16/12/2026).
@@ -556,11 +550,11 @@ raiz.addEventListener('submit', async ev => {
       const falta = Object.keys(CAMPOS_CLASS).filter(k => !classif[k]);
       marcarFaltando(falta);
       if (falta.length) throw new Error('Antes de enviar, classifique o ticket na lateral. Falta preencher: ' + falta.map(k => CAMPOS_CLASS[k]).join(', ') + '.');
-      if (!semAssinatura(form.texto.value).trim()) throw new Error('Escreva o texto da ação.');
       const f = new FormData(form);
       await postar('salvar-acao.php', {
         ...classif,
         chamado_id: id, texto: form.texto.value, publica: interna ? 0 : 1,
+        incluir_assinatura: !interna && ASSINATURA_HTML && incluirAssinatura ? 1 : 0,
         novo_status: form.novo_status.value, arquivos: [...document.getElementById('arquivos').files, ...printsParaEnviar(form.texto)],
         ap_data: f.get('ap_data'), ap_inicio: f.get('ap_inicio'), ap_fim: f.get('ap_fim'),
       });

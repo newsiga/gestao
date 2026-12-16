@@ -28,6 +28,78 @@ function texto_para_html(string $texto): string
     return nl2br(htmlspecialchars($texto, ENT_QUOTES, 'UTF-8'), false);
 }
 
+/**
+ * Assinatura da equipe (copiada do e-mail) limpa para gravar e exibir: mantém tabelas, textos,
+ * cores, fontes, espaçamentos, links e imagens https; tira scripts, eventos e estilos perigosos.
+ * Assinatura antiga só em texto vira HTML com as quebras de linha (Felipe, 16/12/2026).
+ */
+function assinatura_html(?string $bruto): string
+{
+    $bruto = trim((string) $bruto);
+    if ($bruto === '') return '';
+    if (!preg_match('/<[a-z][^>]*>/i', $bruto)) return texto_para_html($bruto);
+    $doc = new DOMDocument();
+    $doc->loadHTML('<?xml encoding="UTF-8"><div id="ass">' . $bruto . '</div>', LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+    $raiz = $doc->getElementById('ass');
+    if (!$raiz) return '';
+    $tags = ['table','thead','tbody','tfoot','tr','td','th','p','div','span','br','b','strong','i','em','u','a','img','font','small','hr','ul','ol','li','h1','h2','h3','h4','sub','sup','center'];
+    $descartar = ['script','style','head','title','meta','link','iframe','object','embed','form','input','button','select','textarea','svg','noscript','video','audio','base'];
+    $atributos = ['style','width','height','align','valign','bgcolor','border','cellpadding','cellspacing','colspan','rowspan','color','face','size','alt','title'];
+    $propriedades = '/^(color|background|background-color|font|font-family|font-size|font-weight|font-style|font-variant|text-align|text-decoration|text-transform|line-height|letter-spacing|white-space|vertical-align|width|min-width|max-width|height|min-height|max-height|padding(-top|-right|-bottom|-left)?|margin(-top|-right|-bottom|-left)?|border(-top|-right|-bottom|-left)?(-color|-style|-width)?|border-radius|border-collapse|border-spacing|display|table-layout|mso-[a-z-]+)$/';
+    $limparEstilo = function (string $css) use ($propriedades): string {
+        $ok = [];
+        foreach (explode(';', $css) as $decl) {
+            if (!str_contains($decl, ':')) continue;
+            [$p, $v] = array_map('trim', explode(':', $decl, 2));
+            $p = strtolower($p);
+            if (!preg_match($propriedades, $p) || preg_match('/url\s*\(|expression|javascript:|@import|behavior|[<>]/i', $v)) continue;
+            $ok[] = "$p: $v";
+        }
+        return implode('; ', $ok);
+    };
+    $limpar = function (DOMNode $no) use (&$limpar, $doc, $tags, $descartar, $atributos, $limparEstilo) {
+        foreach (iterator_to_array($no->childNodes) as $f) {
+            if ($f instanceof DOMComment) { $no->removeChild($f); continue; }
+            if (!($f instanceof DOMElement)) continue;
+            $tag = strtolower($f->nodeName);
+            if (in_array($tag, $descartar, true)) { $no->removeChild($f); continue; }
+            $limpar($f);
+            if (!in_array($tag, $tags, true)) {
+                $frag = $doc->createDocumentFragment();
+                while ($f->firstChild) $frag->appendChild($f->firstChild);
+                $no->replaceChild($frag, $f);
+                continue;
+            }
+            $href = trim($f->getAttribute('href'));
+            $src = trim($f->getAttribute('src'));
+            foreach (iterator_to_array($f->attributes) as $at) {
+                $nome = strtolower($at->nodeName);
+                if (!in_array($nome, $atributos, true)) { $f->removeAttribute($at->nodeName); continue; }
+                if ($nome === 'style') {
+                    $css = $limparEstilo($at->nodeValue);
+                    if ($css === '') $f->removeAttribute($at->nodeName); else $f->setAttribute('style', $css);
+                } elseif (preg_match('/[<>]|javascript:|expression/i', $at->nodeValue)) {
+                    $f->removeAttribute($at->nodeName);
+                }
+            }
+            if ($tag === 'a' && preg_match('#^(https?://|mailto:|tel:)#i', $href)) {
+                $f->setAttribute('href', $href);
+                $f->setAttribute('target', '_blank');
+                $f->setAttribute('rel', 'noopener noreferrer');
+            }
+            if ($tag === 'img') {
+                if (!preg_match('#^https://#i', $src)) { $no->removeChild($f); continue; }
+                $f->setAttribute('src', $src);
+            }
+        }
+    };
+    $limpar($raiz);
+    $out = '';
+    foreach ($raiz->childNodes as $f) $out .= $doc->saveHTML($f);
+    return mb_substr(trim($out), 0, 20000);
+}
+
+
 /** Código aleatório do endereço de resposta por e-mail. */
 function novo_token_resposta(): string
 {

@@ -84,7 +84,11 @@ function formUsuario(u = {}) {
       <label class="check"><input type="checkbox" name="ve_chamados_empresa" value="1" ${Number(u.ve_chamados_empresa) ? 'checked' : ''}><span>Vê todos os chamados da empresa</span></label>
     </div>
     <div class="${tipo === 'cliente' ? 'oculto' : ''}" id="uEquipe">
-      <label class="campo">Assinatura <span class="ajuda">Vai no fim de cada resposta pública ao cliente, como no Movidesk. Dá para ajustar na hora de responder.</span><textarea name="assinatura" rows="4" maxlength="1000" placeholder="Nome&#10;Cargo · Newsiga&#10;(81) 0000-0000">${esc(u.assinatura ?? '')}</textarea></label>
+      <div class="campo">Assinatura <span class="ajuda">Cole aqui a assinatura do e-mail ("Copiar assinatura" ou o código HTML). Vai no fim de cada resposta pública ao cliente, como no Movidesk.</span>
+        <div class="assinatura-editor assinatura-email" id="uAssinatura" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Assinatura">${u.assinatura_html ?? ''}</div>
+        <input type="hidden" name="assinatura" id="uAssinaturaValor">
+        <button type="button" class="btn sec btn-mini" id="uAssinaturaLimpar">Limpar assinatura</button>
+      </div>
     </div>
     <div class="grade-campos" style="align-items:end">
       <label class="campo">Senha <span class="ajuda">${u.id ? 'Em branco mantém a atual. ' : 'Opcional: pode deixar em branco e enviar o link de acesso. '}Mínimo 10 caracteres.</span><input type="password" name="senha" autocomplete="new-password"></label>
@@ -244,6 +248,24 @@ document.getElementById('formBox').addEventListener('click', async ev => {
   }
 });
 
+/* Colou o "código HTML" da assinatura como texto: vira a assinatura formatada. */
+document.getElementById('formBox').addEventListener('paste', ev => {
+  if (ev.target.closest?.('#uAssinatura') === null) return;
+  const dt = ev.clipboardData;
+  if (!dt || dt.types.includes('text/html')) return;
+  const txt = dt.getData('text/plain').trim();
+  if (!/^<[a-z!][\s\S]*>$/i.test(txt)) return;
+  ev.preventDefault();
+  // Sem scripts e sem eventos (on...): o servidor limpa de novo ao salvar
+  const doc = new DOMParser().parseFromString(txt, 'text/html');
+  doc.querySelectorAll('script,style,iframe,object,embed,link,meta').forEach(e => e.remove());
+  doc.querySelectorAll('*').forEach(e => [...e.attributes].forEach(at => { if (/^on/i.test(at.name) || /javascript:/i.test(at.value)) e.removeAttribute(at.name); }));
+  document.getElementById('uAssinatura').innerHTML = doc.body.innerHTML;
+});
+document.getElementById('formBox').addEventListener('click', ev => {
+  if (ev.target.id === 'uAssinaturaLimpar') document.getElementById('uAssinatura').innerHTML = '';
+});
+
 document.getElementById('formBox').addEventListener('change', ev => {
   if (ev.target.id === 'uTipo') {
     const cliente = ev.target.value === 'cliente';
@@ -257,6 +279,8 @@ document.getElementById('formBox').addEventListener('change', ev => {
 
 document.getElementById('formBox').addEventListener('submit', async ev => {
   ev.preventDefault();
+  const edAss = document.getElementById('uAssinatura');
+  if (edAss) document.getElementById('uAssinaturaValor').value = edAss.innerText.trim() || edAss.querySelector('img') ? edAss.innerHTML : '';
   const fd = new FormData(ev.target);
   const dados = {};
   for (const [k, v] of fd.entries()) dados[k] = v;

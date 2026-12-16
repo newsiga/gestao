@@ -22,7 +22,11 @@ try {
                             ' . ($where ? 'WHERE ' . implode(' AND ', $where) : '') . '
                             GROUP BY u.id ORDER BY e.nome, u.nome');
     $st->execute($params);
-    responder(['sucesso' => true, 'usuarios' => $st->fetchAll()]);
+    $usuarios = $st->fetchAll();
+    // Assinatura limpa para exibir no editor do cadastro
+    foreach ($usuarios as &$x) { $x['assinatura_html'] = assinatura_html($x['assinatura'] ?? ''); unset($x['assinatura']); }
+    unset($x);
+    responder(['sucesso' => true, 'usuarios' => $usuarios]);
 } catch (Throwable $e) {
     falha($e, 'Falha ao listar os usuários');
 }
