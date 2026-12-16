@@ -43,6 +43,17 @@ const MVD_IMAGEM_MAX_PX = 200;        // imagem exibida com até 200 px de largu
 const MVD_STORAGE = 'https://newsiga.movidesk.com/Storage/Download?id=';
 // Organização do Movidesk com nome diferente da empresa no helpdesk (nomes normalizados)
 const MVD_EMPRESA_APELIDOS = ['becker' => 'industrias becker'];
+// Cliente ativo sem organização no Movidesk: empresa pelo domínio do e-mail (nome normalizado da empresa no helpdesk).
+// Os demais domínios (bv.com.br, cplug, fdsolucoes, severifreitas, gmail, sem e-mail) ficam de fora: decisão do Felipe, 16/12/2026.
+const MVD_DOMINIO_EMPRESA = [
+    'industriasbecker.com.br'     => 'industrias becker',
+    'noronhapescados.com.br'      => 'noronha pescados',
+    'tron-ce.com.br'              => 'tron solucoes',
+    'tronst.com.br'               => 'tron solucoes',
+    'fiabesa.com.br'              => 'fiabesa',
+    'grupopq.com'                 => 'pernambuco quimica',
+    'mariloucassanitarias.com.br' => 'mari loucas',
+];
 // Tipo de hora do Movidesk que não existe no helpdesk => tipo usado (nomes normalizados).
 // Hora Extra: um apontamento de 1 minuto no #8589 (Becker, 14/04/2026); decisão do Felipe de 15/12/2026.
 const MVD_TIPO_HORA_APELIDOS = ['hora extra' => 'horario comercial'];
@@ -314,7 +325,7 @@ function departamento_de(string $empresaNome, string $depNome, int $empresaId): 
 /** [empresa_id, departamento_id] de uma pessoa pelos vínculos dela no Movidesk. */
 function vinculo_pessoa(array $p): array
 {
-    global $mapaEmpresa, $nomeOrgParaEmpresa;
+    global $mapaEmpresa, $nomeOrgParaEmpresa, $empPorNome, $contagem;
     $empresa = null; $depsDaPessoa = [];
     foreach ($p['relationships'] ?? [] as $r) {
         $partes = explode('/', (string) $r['name'], 2);
@@ -322,6 +333,17 @@ function vinculo_pessoa(array $p): array
         if (!$emp) continue;
         $empresa = $empresa ?? $emp;
         if (isset($partes[1]) && $emp === $empresa) $depsDaPessoa[] = [$partes[0], $partes[1]];
+    }
+    if (!$empresa) {
+        // Sem organização no Movidesk: pelo domínio do e-mail, sem departamento (o Felipe completa à mão)
+        $email = email_principal($p);
+        $dominio = $email ? substr(strrchr($email, '@'), 1) : '';
+        $alvo = MVD_DOMINIO_EMPRESA[$dominio] ?? null;
+        if ($alvo && isset($empPorNome[$alvo])) {
+            $contagem['clientes_por_dominio'] = ($contagem['clientes_por_dominio'] ?? 0) + 1;
+            return [(int) $empPorNome[$alvo]['id'], null];
+        }
+        return [null, null];
     }
     $dep = (count($depsDaPessoa) === 1) ? departamento_de($depsDaPessoa[0][0], $depsDaPessoa[0][1], $empresa) : null;
     return [$empresa, $dep];
@@ -357,10 +379,13 @@ function usuario_da_pessoa(string $mvdId, bool $criar): ?int
     if (!$empresa) { $contagem['clientes_sem_empresa']++; return null; }
     $gestao = in_array($p['accessProfile'] ?? '', MVD_PERFIS_GESTAO, true) ? 1 : 0;
     $status = $p['isActive'] ? 'ativo' : 'bloqueado';
+    // Sem nome no Movidesk ("Unknown"): fica o e-mail, que o Felipe pode trocar depois
+    $nome = trim((string) $p['businessName']);
+    if ($nome === '' || strcasecmp($nome, 'Unknown') === 0) $nome = $email;
     if ($GRAVAR) {
         $db->prepare("INSERT INTO usuarios (tipo, empresa_id, departamento_id, nome, email, senha_hash, ve_chamados_empresa, status, movidesk_id)
                       VALUES ('cliente',?,?,?,?,NULL,?,?,?)")
-           ->execute([$empresa, $dep, mb_substr(trim($p['businessName']), 0, 150), $email, $gestao, $status, $mvdId]);
+           ->execute([$empresa, $dep, mb_substr($nome, 0, 150), $email, $gestao, $status, $mvdId]);
         $id = (int) $db->lastInsertId();
     } else {
         $id = $simId--;
@@ -374,7 +399,7 @@ function usuario_da_pessoa(string $mvdId, bool $criar): ?int
 foreach ($pessoas as $id => $p) {
     if ((int) $p['personType'] === 1 && (int) $p['profileType'] === 2 && $p['isActive']) usuario_da_pessoa((string) $id, true);
 }
-msg("Clientes ativos: {$contagem['usuarios_novos']} novos, {$contagem['usuarios_ligados']} já existiam, {$contagem['clientes_sem_empresa']} sem empresa no helpdesk (não migrados).");
+msg("Clientes ativos: {$contagem['usuarios_novos']} novos (" . ($contagem['clientes_por_dominio'] ?? 0) . " pela empresa do domínio do e-mail), {$contagem['usuarios_ligados']} já existiam, {$contagem['clientes_sem_empresa']} sem empresa no helpdesk (não migrados).");
 
 // Cadastros da classificação, pelo nome
 $servicos = []; foreach ($db->query('SELECT id, nome FROM servicos') as $r) $servicos[normalizar($r['nome'])] = (int) $r['id'];

@@ -61,6 +61,7 @@ Registro das decisões do Felipe que valem hoje, por assunto, com a data. Quando
 | 15/12/2026 | A opção **"Cobrar do cliente"** sai do helpdesk: todo atendimento é cobrado; o que muda é o contrato (valor fixo ou hora aberta), no CRM (HD-35). |
 | 15/12/2026 | Apontamento migrado em **Hora Extra** (só um, de 1 minuto, no #8589) entra como **Horário Comercial**. Departamentos da Noronha e da PQ cadastrados à mão pelo Felipe. |
 | 15/12/2026 | Apontamentos migrados do Movidesk ficam como histórico: já foram faturados e pagos pelo Movidesk. O CRM lê do helpdesk só as horas a partir de 01/01/2027 (HD-02). |
+| 16/12/2026 | Cliente ativo **sem organização no Movidesk** entra na empresa do **domínio do e-mail** (industriasbecker, noronhapescados, tron-ce e tronst, fiabesa, grupopq, mariloucassanitarias), sem departamento. Ficam de fora bv.com.br, cplug, fdsolucoes, severifreitas, gmail e quem não tem e-mail. Sem nome no Movidesk ("Unknown"), o nome fica o e-mail. **Aquisição de Módulos** não é cadastrado: não é usado (Felipe). |
 
 ## Piloto
 
