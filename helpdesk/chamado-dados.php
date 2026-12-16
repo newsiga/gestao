@@ -43,8 +43,9 @@ try {
 
     // Ações (cliente: só públicas) com o tipo do autor, para colorir as da equipe
     $st = $db->prepare('SELECT a.id, a.publica, a.texto_html, a.origem, a.criado_em, a.autor_id,
-                               u.nome AS autor, u.tipo AS autor_tipo
+                               COALESCE(u.nome, er.remetente) AS autor, u.tipo AS autor_tipo
                         FROM chamado_acoes a LEFT JOIN usuarios u ON u.id = a.autor_id
+                        LEFT JOIN emails_recebidos er ON er.id = a.email_recebido_id AND a.autor_id IS NULL
                         WHERE a.chamado_id = ?' . ($equipe ? '' : ' AND a.publica = 1') . '
                         ORDER BY a.criado_em, a.id');
     $st->execute([$id]);

@@ -521,6 +521,7 @@ button.link.perigo { color: var(--erro); }
 .grupo-depto .depto { padding: 6px 12px; border-radius: 999px; background: #EEF3EF; color: var(--primaria); font-weight: 600; font-size: 14px; text-decoration: none; }
 .grupo-depto .depto:hover { background: #DCE8DF; }
 .grupo-depto .depto.inativo { opacity: .55; text-decoration: line-through; }
+.grupo-depto > .t { margin: 0; border: 0; border-radius: 0 0 10px 10px; }
 
 /* Em cópia editável no ticket (13/12/2026) */
 .copias-box { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }

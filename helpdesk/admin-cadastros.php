@@ -139,6 +139,7 @@ function render() {
     const clientes = aba === 'usuarios';
     const linhasU = usuarios.map((u, i) => [u, i]).filter(([u]) => daAba(u));
     if (!linhasU.length) { lista.innerHTML = '<div class="vazio">Nenhum cadastro.</div>'; return; }
+    if (clientes) { lista.innerHTML = htmlUsuariosClientes(linhasU); return; }
     lista.innerHTML = `<table class="t"><thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th>${clientes ? '<th scope="col">Empresa » Departamento</th>' : '<th scope="col">Tipo</th>'}<th scope="col">Situação</th><th scope="col">Último acesso</th></tr></thead><tbody>` +
       linhasU.map(([u, i]) => `<tr><td><a href="#" data-editar="${i}" class="assunto">${esc(u.nome)}</a></td><td>${esc(u.email)}</td>
         <td>${clientes ? esc(u.empresa || '—') + (u.departamento ? ' » ' + esc(u.departamento) : '') : tipos[u.tipo]}</td>
@@ -160,6 +161,40 @@ function render() {
     linhas.map((c, i) => `<tr><td><a href="#" data-editar="${i}" class="assunto">${esc(c.nome)}</a></td>
       <td class="suave">${esc(aba === 'tipos_hora' ? textoGrade(c) : c.empresa || (c.crm_cliente_id ? 'CRM #' + c.crm_cliente_id : ''))}</td>
       <td>${c.ativo === undefined || Number(c.ativo) ? 'Ativo' : 'Inativo'}</td></tr>`).join('') + '</tbody></table>' : '<div class="vazio">Nenhum cadastro.</div>';
+}
+
+/* Usuários clientes agrupados por empresa, como os departamentos (Felipe, 16/12/2026): um bloco
+   recolhido por empresa, com a tabela dentro, e busca por nome, e-mail, empresa ou departamento. */
+let buscaUsuario = '';
+function situacaoUsuario(u) { return u.status === 'ativo' ? (Number(u.tem_senha) ? 'Ativo' : 'Ativo, sem senha') : 'Bloqueado'; }
+function htmlUsuariosClientes(linhasU) {
+  const q = buscaUsuario.trim().toLowerCase();
+  const grupos = new Map();
+  linhasU.forEach(([u, i]) => {
+    const chave = u.empresa || '—';
+    if (!grupos.has(chave)) grupos.set(chave, []);
+    grupos.get(chave).push([u, i]);
+  });
+  const nomes = [...grupos.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const blocos = nomes.map(nome => {
+    const todos = grupos.get(nome);
+    const itens = !q || nome.toLowerCase().includes(q) ? todos
+      : todos.filter(([u]) => [u.nome, u.email, u.departamento].some(v => String(v || '').toLowerCase().includes(q)));
+    if (!itens.length) return '';
+    itens.sort(([a], [b]) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    const semSenha = todos.filter(([u]) => u.status === 'ativo' && !Number(u.tem_senha)).length;
+    const bloqueados = todos.filter(([u]) => u.status !== 'ativo').length;
+    const resumo = [`${todos.length} usuário${todos.length > 1 ? 's' : ''}`, semSenha ? `${semSenha} sem senha` : '', bloqueados ? `${bloqueados} bloqueado${bloqueados > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+    return `<details class="grupo-depto"${q ? ' open' : ''}>
+      <summary><strong>${esc(nome)}</strong> <span class="suave">· ${resumo}</span></summary>
+      <table class="t"><thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Departamento</th><th scope="col">Situação</th><th scope="col">Último acesso</th></tr></thead><tbody>
+      ${itens.map(([u, i]) => `<tr><td><a href="#" data-editar="${i}" class="assunto">${esc(u.nome)}</a>${Number(u.ve_chamados_empresa) ? ' <span class="suave mini" title="Vê todos os chamados da empresa">· gestor</span>' : ''}</td><td>${esc(u.email)}</td>
+        <td>${esc(u.departamento || '—')}</td><td>${situacaoUsuario(u)}</td><td class="suave">${dataHora(u.ultimo_login_em, true)}</td></tr>`).join('')}
+      </tbody></table>
+    </details>`;
+  }).join('');
+  return `<input type="search" id="buscaUsuario" class="busca-mini" placeholder="Buscar nome, e-mail, empresa ou departamento…" aria-label="Buscar usuário" value="${esc(buscaUsuario)}">`
+    + (blocos || '<div class="vazio">Nada encontrado.</div>');
 }
 
 /* Departamentos agrupados por cliente (Felipe, 13/12/2026): um bloco recolhido por empresa,
@@ -190,6 +225,14 @@ function htmlDepartamentos() {
     + (blocos || `<div class="vazio">${cad.departamentos.length ? 'Nada encontrado.' : 'Nenhum departamento.'}</div>`);
 }
 document.getElementById('lista').addEventListener('input', ev => {
+  if (ev.target.id === 'buscaUsuario') {
+    buscaUsuario = ev.target.value;
+    const pos = ev.target.selectionStart;
+    render();
+    const campo = document.getElementById('buscaUsuario');
+    campo.focus(); campo.setSelectionRange(pos, pos);
+    return;
+  }
   if (ev.target.id !== 'buscaDepto') return;
   buscaDepto = ev.target.value;
   const pos = ev.target.selectionStart;
