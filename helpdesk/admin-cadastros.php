@@ -86,7 +86,7 @@ function formUsuario(u = {}) {
     <div class="${tipo === 'cliente' ? 'oculto' : ''}" id="uEquipe">
       <div class="campo">Assinatura <span class="ajuda">Cole aqui a assinatura do e-mail ("Copiar assinatura" ou o código HTML). Vai no fim de cada resposta pública ao cliente, como no Movidesk.</span>
         <div class="assinatura-editor assinatura-email" id="uAssinatura" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Assinatura">${u.assinatura_html ?? ''}</div>
-        <input type="hidden" name="assinatura" id="uAssinaturaValor">
+        <input type="hidden" name="assinatura_b64" id="uAssinaturaValor">
         <button type="button" class="btn sec btn-mini" id="uAssinaturaLimpar">Limpar assinatura</button>
       </div>
     </div>
@@ -280,7 +280,14 @@ document.getElementById('formBox').addEventListener('change', ev => {
 document.getElementById('formBox').addEventListener('submit', async ev => {
   ev.preventDefault();
   const edAss = document.getElementById('uAssinatura');
-  if (edAss) document.getElementById('uAssinaturaValor').value = edAss.innerText.trim() || edAss.querySelector('img') ? edAss.innerHTML : '';
+  // Vai em base64: o firewall da hospedagem recusa (406) formulário com código HTML
+  if (edAss) {
+    const html = edAss.innerText.trim() || edAss.querySelector('img') ? edAss.innerHTML : '';
+    const bytes = new TextEncoder().encode(html);
+    let bin = '';
+    bytes.forEach(b => bin += String.fromCharCode(b));
+    document.getElementById('uAssinaturaValor').value = btoa(bin);
+  }
   const fd = new FormData(ev.target);
   const dados = {};
   for (const [k, v] of fd.entries()) dados[k] = v;

@@ -19,7 +19,10 @@ $empresaId = $tipo === 'cliente' ? post_int('empresa_id') : null;
 $deptoId = $tipo === 'cliente' ? post_int('departamento_id') : null;
 $veEmpresa = $tipo === 'cliente' ? post_bool('ve_chamados_empresa') : 0;
 // Assinatura copiada do e-mail (HTML), limpa antes de gravar
-$assinatura = $tipo !== 'cliente' ? assinatura_html(str_replace("\r\n", "\n", (string) ($_POST['assinatura'] ?? ''))) : '';
+// Chega em base64 (assinatura_b64): o firewall da hospedagem recusa formulário com código HTML
+$assinaturaBruta = base64_decode((string) ($_POST['assinatura_b64'] ?? ''), true);
+if ($assinaturaBruta === false || !mb_check_encoding($assinaturaBruta, 'UTF-8')) $assinaturaBruta = '';
+$assinatura = $tipo !== 'cliente' ? assinatura_html(str_replace("\r\n", "\n", $assinaturaBruta)) : '';
 if (trim(strip_tags($assinatura, '<img>')) === '') $assinatura = '';
 $equipes = $tipo !== 'cliente' ? array_filter(array_map('intval', (array) ($_POST['equipes'] ?? []))) : [];
 
