@@ -35,6 +35,11 @@ function registrar(string $msg): void
 $trava = fopen(sys_get_temp_dir() . '/helpdesk-cron-email.lock', 'c');
 if (!$trava || !flock($trava, LOCK_EX | LOCK_NB)) exit(0);
 
+// Marca de execução para o monitoramento (ops/monitor.php, HD-12)
+$pastaMonitor = (getenv('HOME') ?: dirname(__DIR__, 3)) . '/monitor-newsiga';
+@mkdir($pastaMonitor, 0700, true);
+@touch("$pastaMonitor/cron-email.ok");
+
 $db = getDb();
 $modo = email_modo();
 

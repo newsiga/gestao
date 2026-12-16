@@ -78,6 +78,12 @@ try {
             $prazoFechamento, 'fechado', "Fechado automaticamente após $prazoFechamento dias resolvido", $simular);
     }
     if ($resolvidos || $fechados) registrar("Resumo: $resolvidos resolvido(s), $fechados fechado(s).");
+    if (!$simular) {
+        // Marca de execução para o monitoramento (ops/monitor.php, HD-12)
+        $pastaMonitor = (getenv('HOME') ?: dirname(__DIR__, 3)) . '/monitor-newsiga';
+        @mkdir($pastaMonitor, 0700, true);
+        @touch("$pastaMonitor/cron-status.ok");
+    }
 } catch (Throwable $e) {
     registrar('ERRO: ' . $e->getMessage());
     exit(1);
