@@ -2,7 +2,7 @@
 /**
  * Inclui ou altera um usuário (POST, admin): id (vazio = novo), tipo, nome, email,
  * empresa_id e departamento_id (cliente), ve_chamados_empresa, equipes[] (equipe),
- * status, senha (opcional; mínimo 10 caracteres; vazia mantém a atual).
+ * status, senha (opcional; mínimo 10 caracteres; vazia mantém a atual), assinatura (equipe).
  * Senha em branco é permitida: o admin envia o link de primeiro acesso (enviar-acesso.php).
  */
 $PERFIL_API = 'admin';
@@ -18,6 +18,8 @@ $senha = (string) ($_POST['senha'] ?? '');
 $empresaId = $tipo === 'cliente' ? post_int('empresa_id') : null;
 $deptoId = $tipo === 'cliente' ? post_int('departamento_id') : null;
 $veEmpresa = $tipo === 'cliente' ? post_bool('ve_chamados_empresa') : 0;
+$assinatura = $tipo !== 'cliente' ? trim(str_replace("\r\n", "\n", (string) ($_POST['assinatura'] ?? ''))) : '';
+if (mb_strlen($assinatura) > 1000) $assinatura = mb_substr($assinatura, 0, 1000);
 $equipes = $tipo !== 'cliente' ? array_filter(array_map('intval', (array) ($_POST['equipes'] ?? []))) : [];
 
 $erros = [];
@@ -39,7 +41,8 @@ try {
 
     $db->beginTransaction();
     $campos = ['tipo' => $tipo, 'nome' => $nome, 'email' => $email, 'empresa_id' => $empresaId,
-               'departamento_id' => $deptoId, 've_chamados_empresa' => $veEmpresa, 'status' => $status];
+               'departamento_id' => $deptoId, 've_chamados_empresa' => $veEmpresa, 'status' => $status,
+               'assinatura' => $assinatura !== '' ? $assinatura : null];
     if ($senha !== '') $campos['senha_hash'] = password_hash($senha, PASSWORD_DEFAULT);
 
     if ($id) {

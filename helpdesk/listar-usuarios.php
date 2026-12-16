@@ -13,7 +13,7 @@ if (!eh_admin()) $where[] = "u.status = 'ativo'";
 
 try {
     $st = getDb()->prepare('SELECT u.id, u.tipo, u.nome, u.email, u.empresa_id, u.departamento_id, u.ve_chamados_empresa,
-                                   u.status, u.ultimo_login_em, (u.senha_hash IS NOT NULL) AS tem_senha,
+                                   u.status, u.assinatura, u.ultimo_login_em, (u.senha_hash IS NOT NULL) AS tem_senha,
                                    e.nome AS empresa, d.nome AS departamento, GROUP_CONCAT(ue.equipe_id) AS equipes
                             FROM usuarios u
                             LEFT JOIN empresas e ON e.id = u.empresa_id

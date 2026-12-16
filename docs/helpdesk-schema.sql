@@ -41,6 +41,7 @@ CREATE TABLE usuarios (
     senha_hash VARCHAR(255) NULL,
     ve_chamados_empresa TINYINT(1) NOT NULL DEFAULT 0,
     crm_fornecedor_id INT NULL,
+    assinatura TEXT NULL,                 -- equipe: vai no fim das respostas públicas (migração 008)
     status ENUM('ativo','bloqueado') NOT NULL DEFAULT 'ativo',
     ultimo_login_em DATETIME NULL,
     movidesk_id VARCHAR(64) NULL,

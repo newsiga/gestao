@@ -83,6 +83,9 @@ function formUsuario(u = {}) {
       <label class="campo">Departamento<select name="departamento_id" id="uDepto">${opcoes(cad.departamentos.filter(d => String(d.empresa_id) === String(u.empresa_id)), u.departamento_id, '—')}</select></label>
       <label class="check"><input type="checkbox" name="ve_chamados_empresa" value="1" ${Number(u.ve_chamados_empresa) ? 'checked' : ''}><span>Vê todos os chamados da empresa</span></label>
     </div>
+    <div class="${tipo === 'cliente' ? 'oculto' : ''}" id="uEquipe">
+      <label class="campo">Assinatura <span class="ajuda">Vai no fim de cada resposta pública ao cliente, como no Movidesk. Dá para ajustar na hora de responder.</span><textarea name="assinatura" rows="4" maxlength="1000" placeholder="Nome&#10;Cargo · Newsiga&#10;(81) 0000-0000">${esc(u.assinatura ?? '')}</textarea></label>
+    </div>
     <div class="grade-campos" style="align-items:end">
       <label class="campo">Senha <span class="ajuda">${u.id ? 'Em branco mantém a atual. ' : 'Opcional: pode deixar em branco e enviar o link de acesso. '}Mínimo 10 caracteres.</span><input type="password" name="senha" autocomplete="new-password"></label>
       <div style="display:flex;gap:8px"><button class="btn" type="submit">${u.id ? 'Salvar' : 'Incluir'}</button>${u.id ? '<button class="btn sec" type="button" id="limpar">Novo</button><button class="btn perigo" type="button" id="excluir">Excluir</button>' : ''}</div>
@@ -245,6 +248,7 @@ document.getElementById('formBox').addEventListener('change', ev => {
   if (ev.target.id === 'uTipo') {
     const cliente = ev.target.value === 'cliente';
     document.getElementById('uCliente').classList.toggle('oculto', !cliente);
+    document.getElementById('uEquipe').classList.toggle('oculto', cliente);
   }
   if (ev.target.id === 'uEmpresa') {
     document.getElementById('uDepto').innerHTML = opcoes(cad.departamentos.filter(d => String(d.empresa_id) === ev.target.value), '', '—');
