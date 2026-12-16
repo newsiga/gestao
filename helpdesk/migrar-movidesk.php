@@ -36,7 +36,8 @@ const MVD_API = 'https://api.movidesk.com/public/v1';
 const MVD_INTERVALO = 6.5;            // segundos entre chamadas à API
 const MVD_IDADE_MAX_DIAS = 365;       // abertos criados antes disso não são migrados
 const MVD_ANEXO_MAX_MB = 100;         // anexos maiores ficam de fora (com aviso)
-const MVD_IMAGEM_MIN_BYTES = 15360;   // imagem colada menor que isso é logotipo de assinatura
+// Logotipo de assinatura = imagem exibida (width/height ou style) ou de tamanho real com até MVD_IMAGEM_MAX_PX
+// nos dois lados. Antes era por bytes (< 15 KB), o que descartava prints pequenos de planilha (#9801, 16/12/2026).
 const MVD_IMAGEM_MAX_PX = 200;        // imagem exibida com até 200 px de largura e altura também (logotipo da Newsiga: 96 x 107)
 // Imagens coladas: o link do S3 guardado no texto expira; o arquivo continua no download do Movidesk
 const MVD_STORAGE = 'https://newsiga.movidesk.com/Storage/Download?id=';
@@ -162,8 +163,9 @@ function gravar_arquivo_migrado(PDO $db, int $acaoId, string $nome, string $cont
 /**
  * HTML da ação do Movidesk limpo para gravar: mantém parágrafos, quebras, negrito, itálico,
  * listas, tabelas e links; tira estilos, classes, scripts e qualquer outro atributo.
- * As imagens coladas viram marcas @@IMGn@@; devolve [html, lista de [src, pequena]].
+ * As imagens coladas viram marcas @@IMGn@@; devolve [html, lista de [src, pequena, largura exibida]].
  * pequena = exibida com até MVD_IMAGEM_MAX_PX de largura e altura (logotipo de assinatura).
+ * largura = a do Movidesk (atributo width ou style width), para a imagem não aparecer maior que lá (#9522).
  */
 function html_seguro(string $html): array
 {
@@ -181,8 +183,11 @@ function html_seguro(string $html): array
             $tag = strtolower($filho->nodeName);
             if (in_array($tag, $descartar, true)) { $no->removeChild($filho); continue; }
             if ($tag === 'img') {
-                $w = (int) $filho->getAttribute('width'); $h = (int) $filho->getAttribute('height');
-                $imagens[] = [$filho->getAttribute('src'), $w && $h && $w <= MVD_IMAGEM_MAX_PX && $h <= MVD_IMAGEM_MAX_PX];
+                $estilo = $filho->getAttribute('style');
+                $w = (int) $filho->getAttribute('width') ?: (preg_match('/(?:^|;)\s*width\s*:\s*(\d+)px/i', $estilo, $mw) ? (int) $mw[1] : 0);
+                $h = (int) $filho->getAttribute('height') ?: (preg_match('/(?:^|;)\s*height\s*:\s*(\d+)px/i', $estilo, $mh) ? (int) $mh[1] : 0);
+                $pequena = $w && $w <= MVD_IMAGEM_MAX_PX && (!$h || $h <= MVD_IMAGEM_MAX_PX);
+                $imagens[] = [$filho->getAttribute('src'), $pequena, $w];
                 $no->replaceChild($doc->createTextNode('@@IMG' . (count($imagens) - 1) . '@@'), $filho);
                 continue;
             }
@@ -522,13 +527,15 @@ foreach ($chamadosMvd as $num => $t) {
 
             // Imagens coladas: [posição no texto, conteúdo ou null se não baixou]
             $imgs = [];
-            foreach ($imagens as $i => [$src, $pequena]) {
+            foreach ($imagens as $i => [$src, $pequena, $largura]) {
                 if ($pequena || !url_do_movidesk($src)) { $imgs[$i] = false; continue; }
                 if (preg_match('#^https://s3\.amazonaws\.com/movidesk-files/([0-9A-Fa-f]+)#', $src, $k)) $src = MVD_STORAGE . $k[1];
                 $conteudo = baixar_url($src);
                 if ($conteudo === null) { $res['anexos_falha'][] = "#$num ação {$a['id']}: imagem colada não baixou"; $imgs[$i] = null; continue; }
                 $mime = (new finfo(FILEINFO_MIME_TYPE))->buffer($conteudo);
-                $imgs[$i] = (strlen($conteudo) >= MVD_IMAGEM_MIN_BYTES && isset(MVD_EXT_IMAGEM[$mime])) ? [$conteudo, MVD_EXT_IMAGEM[$mime]] : false;
+                $dim = @getimagesizefromstring($conteudo);
+                $logo = $dim && $dim[0] <= MVD_IMAGEM_MAX_PX && $dim[1] <= MVD_IMAGEM_MAX_PX;
+                $imgs[$i] = (!$logo && isset(MVD_EXT_IMAGEM[$mime])) ? [$conteudo, MVD_EXT_IMAGEM[$mime], $largura] : false;
             }
             $arquivos = [];
             foreach ($anexosMvd as $an) {
@@ -569,7 +576,8 @@ foreach ($chamadosMvd as $num => $t) {
                     if (!$img) continue;
                     $nome = 'imagem-' . $acaoId . '-' . (++$n) . '.' . $img[1];
                     gravar_arquivo_migrado($db, $acaoId, $nome, $img[0], 1, $mes, $arquivosGravados);
-                    $troca["@@IMG$i@@"] = "<br>[$nome]<br>";
+                    // Com a largura do Movidesk, a imagem não passa dela; sem, ocupa até a largura do texto
+                    $troca["@@IMG$i@@"] = $img[2] ? "<br><span class=\"img-largura\" style=\"display:inline-block;max-width:{$img[2]}px\">[$nome]</span><br>" : "<br>[$nome]<br>";
                     $res['imagens']++;
                 }
                 $texto = trim(strtr($p['texto'], $troca));
