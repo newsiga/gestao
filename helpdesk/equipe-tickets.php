@@ -23,11 +23,6 @@ topo('Tickets', 'tickets');
   <label>Status<select name="status" id="fStatus"></select></label>
   <label>Responsável<select name="responsavel_id" id="fResp"></select></label>
   <label>Serviço<select name="servico_id" id="fServico"></select></label>
-  <label>Ordem<select name="ordem" id="fOrdem">
-    <option value="">Última ação mais recente</option>
-    <option value="antigos">Mais antigos primeiro</option>
-    <option value="parados">Parados há mais tempo</option>
-  </select></label>
   <button type="submit" class="btn">Filtrar</button>
   <button type="button" class="filtro-tag oculto" id="tagHoje" title="Remover este filtro">Abertos hoje ✕</button>
   <button type="button" class="filtro-tag oculto" id="tagIdade" title="Remover este filtro"></button>
@@ -39,10 +34,30 @@ topo('Tickets', 'tickets');
 
 <script>
 avisoChamadoAberto('equipe-chamado.php');
+/* Ordem pelas colunas da lista: clicar ordena, clicar de novo inverte (Felipe, 16/12/2026).
+   Os links do painel ainda mandam ordem=antigos ou ordem=parados. */
+const COLUNAS = [['ticket', 'Ticket', 'desc'], ['status', 'Status', 'asc'], ['urgencia', 'Urgência', 'desc'],
+  ['responsavel', 'Responsável', 'asc'], ['aberto', 'Aberto', 'asc'], ['atualizado', 'Atualizado', 'desc']];
+function ordemInicial() {
+  const o = parametroUrl('ordem') || '';
+  if (o === 'antigos') return { ordem: 'aberto', dir: 'asc' };
+  if (o === 'parados') return { ordem: 'atualizado', dir: 'asc' };
+  return COLUNAS.some(([k]) => k === o) ? { ordem: o, dir: parametroUrl('dir') === 'asc' ? 'asc' : 'desc' } : { ordem: 'atualizado', dir: 'desc' };
+}
+function cabecalho() {
+  return COLUNAS.map(([k, rot]) => {
+    const ativa = filtro.ordem === k;
+    const seta = ativa ? (filtro.dir === 'asc' ? '▲' : '▼') : '↕';
+    return `<th scope="col" aria-sort="${ativa ? (filtro.dir === 'asc' ? 'ascending' : 'descending') : 'none'}"><button type="button" class="th-ordem${ativa ? ' ativa' : ''}" data-ordem="${k}">${rot} <span aria-hidden="true">${seta}</span></button></th>`;
+  }).join('');
+}
+
 const filtro = {
   escopo: parametroUrl('escopo') || 'todos', status: parametroUrl('status') || 'pendentes',
   periodo: parametroUrl('periodo') || '', idade: parametroUrl('idade') || '', resolvem: parametroUrl('resolvem') || '', pagina: 1,
+  ...ordemInicial(),
 };
+
 
 async function iniciar() {
   const d = await getJson('listar-opcoes.php');
@@ -50,7 +65,6 @@ async function iniciar() {
   document.getElementById('fResp').innerHTML = opcoes(d.consultores, parametroUrl('responsavel_id'), 'Todos');
   document.getElementById('fServico').innerHTML = opcoes(d.servicos, parametroUrl('servico_id'), 'Todos');
   document.getElementById('fStatus').innerHTML = opcoesMapa({ pendentes: 'Pendentes', novo: STATUS.novo, em_atendimento: STATUS.em_atendimento, aguardando_cliente: 'Aguardando » Retorno do cliente', aguardando_totvs: 'Aguardando » Chamado TOTVS', cliente_respondeu: 'Cliente respondeu', resolvido: STATUS.resolvido, fechado: STATUS.fechado, cancelado: STATUS.cancelado, todos: 'Todos' }, filtro.status);
-  document.getElementById('fOrdem').value = parametroUrl('ordem') || '';
   marcarEscopo();
   carregar();
 }
@@ -62,7 +76,7 @@ function marcarEscopo() {
 async function carregar() {
   const box = document.getElementById('lista');
   const f = Object.fromEntries(new FormData(document.getElementById('filtros')).entries());
-  const qs = new URLSearchParams({ ...f, escopo: filtro.escopo, periodo: filtro.periodo, idade: filtro.idade, resolvem: filtro.resolvem, pagina: filtro.pagina });
+  const qs = new URLSearchParams({ ...f, escopo: filtro.escopo, periodo: filtro.periodo, idade: filtro.idade, resolvem: filtro.resolvem, pagina: filtro.pagina, ordem: filtro.ordem, dir: filtro.dir });
   document.getElementById('tagHoje').classList.toggle('oculto', filtro.periodo !== 'hoje');
   const tagIdade = document.getElementById('tagIdade');
   tagIdade.classList.toggle('oculto', !filtro.idade);
@@ -75,10 +89,7 @@ async function carregar() {
     document.getElementById('resumo').textContent = d.total ? `Exibindo ${(d.pagina - 1) * d.por_pagina + 1} a ${ate} de ${d.total}` : '';
     if (!d.chamados.length) { box.innerHTML = '<div class="vazio">Nenhum ticket com esses filtros.</div>'; document.getElementById('paginas').innerHTML = ''; return; }
     // Lista enxuta (Felipe, 12/12/2026): ticket com cliente/serviço na 2ª linha, idade só como alerta (15+ dias, Novo/Em atendimento)
-    box.innerHTML = `<table class="t lista-tk"><thead><tr>
-        <th scope="col">Ticket</th><th scope="col">Status</th><th scope="col">Urgência</th>
-        <th scope="col">Responsável</th><th scope="col">Aberto</th><th scope="col">Atualizado</th>
-      </tr></thead><tbody>` + d.chamados.map(c => {
+    box.innerHTML = `<table class="t lista-tk"><thead><tr>${cabecalho()}</tr></thead><tbody>` + d.chamados.map(c => {
         const ativo = ['novo', 'em_atendimento'].includes(c.status);
         const alerta = ativo ? alertaIdade(c.dias_aberto) : '';
         return `<tr${c.cliente_respondeu_em ? ' class="respondeu"' : ''}>
@@ -100,7 +111,13 @@ async function carregar() {
 }
 
 document.getElementById('filtros').addEventListener('submit', ev => { ev.preventDefault(); filtro.pagina = 1; carregar(); });
-document.getElementById('fOrdem').addEventListener('change', () => { filtro.pagina = 1; carregar(); });
+document.getElementById('lista').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-ordem]');
+  if (!b) return;
+  const k = b.dataset.ordem;
+  filtro.dir = filtro.ordem === k ? (filtro.dir === 'asc' ? 'desc' : 'asc') : COLUNAS.find(([c]) => c === k)[2];
+  filtro.ordem = k; filtro.pagina = 1; carregar();
+});
 document.getElementById('escopos').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-escopo]');
   if (!b) return;

@@ -5,7 +5,8 @@
  * Equipe:  escopo = todos | meus | sem_responsavel; status = pendentes | <status> | aguardando_cliente | aguardando_totvs | cliente_respondeu | todos;
  *          periodo = hoje (abertos hoje); idade = N (Novo ou Em atendimento abertos há N dias ou mais);
  *          resolvem = amanha (Aguardando cliente que o cron resolve no próximo dia);
- *          ordem = recentes (última ação, padrão) | antigos (abertura) | parados (última ação mais velha);
+ *          ordem = coluna clicada na lista (ticket | status | urgencia | responsavel | aberto | atualizado) e dir = asc | desc;
+ *          antigos (abertura) e parados (última ação mais velha) continuam valendo nos links do painel;
  *          empresa_id, responsavel_id, servico_id, busca; pagina (50 por página).
  */
 require_once __DIR__ . '/api.php';
@@ -73,10 +74,19 @@ if ($busca !== '') {
     }
 }
 
-$ordem = [
-    'antigos' => 'c.criado_em, c.id',
-    'parados' => 'COALESCE(c.ultima_acao_em, c.criado_em), c.id',
-][$_GET['ordem'] ?? ''] ?? 'COALESCE(c.ultima_acao_em, c.criado_em) DESC, c.id DESC';
+// Ordem pela coluna clicada (Felipe, 16/12/2026). Sem responsável vai para o fim em qualquer sentido.
+$colunas = [
+    'ticket'      => 'c.id',
+    'status'      => "FIELD(c.status, 'novo', 'em_atendimento', 'aguardando', 'resolvido', 'fechado', 'cancelado')",
+    'urgencia'    => "FIELD(c.urgencia, 'baixa', 'media', 'alta', 'urgente')",
+    'responsavel' => 'r.nome IS NULL, r.nome',
+    'aberto'      => 'c.criado_em',
+    'atualizado'  => 'COALESCE(c.ultima_acao_em, c.criado_em)',
+];
+$legado = ['antigos' => ['aberto', 'ASC'], 'parados' => ['atualizado', 'ASC']];
+[$col, $dir] = $legado[$_GET['ordem'] ?? ''] ?? [$_GET['ordem'] ?? 'atualizado', strtolower($_GET['dir'] ?? '') === 'asc' ? 'ASC' : 'DESC'];
+if (!isset($colunas[$col])) [$col, $dir] = ['atualizado', 'DESC'];
+$ordem = ($col === 'responsavel' ? "r.nome IS NULL, r.nome $dir" : "{$colunas[$col]} $dir") . ", c.id $dir";
 
 $porPagina = 50;
 $pagina = max(1, get_int('pagina') ?? 1);
