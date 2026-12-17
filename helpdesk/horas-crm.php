@@ -34,6 +34,8 @@ try {
     $db = getDb();
     $vinculados = array_map('intval', $db->query("SELECT DISTINCT crm_fornecedor_id FROM usuarios
         WHERE tipo IN ('consultor','admin') AND crm_fornecedor_id IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN));
+    // Clientes do CRM com empresa no helpdesk: os outros (ex: Hubvision, MobCode) ficam com valor digitado no CRM
+    $clientes = array_map('intval', $db->query("SELECT DISTINCT crm_cliente_id FROM empresas WHERE crm_cliente_id IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN));
     $st = $db->prepare(
         "SELECT e.crm_cliente_id, e.nome AS empresa, u.crm_fornecedor_id, u.nome AS consultor, th.nome AS tipo_hora,
                 SUM(a.minutos) AS minutos, COUNT(*) AS apontamentos
@@ -55,7 +57,7 @@ try {
         'minutos'           => (int) $r['minutos'],
         'apontamentos'      => (int) $r['apontamentos'],
     ], $st->fetchAll());
-    responder_crm(200, ['sucesso' => true, 'competencia' => $competencia, 'fornecedores_vinculados' => $vinculados, 'linhas' => $linhas]);
+    responder_crm(200, ['sucesso' => true, 'competencia' => $competencia, 'fornecedores_vinculados' => $vinculados, 'clientes_vinculados' => $clientes, 'linhas' => $linhas]);
 } catch (Throwable $e) {
     error_log('horas-crm: ' . $e->getMessage());
     responder_crm(500, ['erro' => 'Falha ao ler as horas do helpdesk.']);

@@ -87,11 +87,13 @@ function calcular_previa_fechamento_consultores(PDO $db, string $competencia): a
     $horasPorConsultor = [];
     $nomesCliente = [];      // helpdesk: chave do cliente => nome para mostrar
     $vinculadosHelpdesk = []; // helpdesk: fornecedores com alguém da equipe ligado
+    $clientesHelpdesk = [];   // helpdesk: clientes do CRM com empresa no helpdesk
     if ($fonteHelpdesk) {
         $hd = helpdesk_horas_por_consultor($competencia);
         $horasPorConsultor = $hd['consultores'];
         $nomesCliente = $hd['nomes_cliente'];
         $vinculadosHelpdesk = array_flip($hd['vinculados']);
+        $clientesHelpdesk = array_flip($hd['clientes']);
     } else {
         foreach (movidesk_horas_por_consultor($competencia) as $consultor => $clientes) {
             $horasPorConsultor[fechamento_normalizar_nome($consultor)] = ['nome' => $consultor, 'clientes' => $clientes];
@@ -141,7 +143,10 @@ function calcular_previa_fechamento_consultores(PDO $db, string $competencia): a
 
         foreach ($contratosDoFornecedor as $c) {
             $id = $c['id'];
-            $organizacao = !$c['cliente_id'] ? '' : ($fonteHelpdesk ? 'c' . (int) $c['cliente_id'] : fechamento_normalizar_nome($c['movidesk_organization']));
+            // Cliente sem empresa no helpdesk (ex: Hubvision, MobCode, cujas horas vêm do parceiro): fica manual
+            $organizacao = !$c['cliente_id'] ? '' : ($fonteHelpdesk
+                ? (isset($clientesHelpdesk[(int) $c['cliente_id']]) ? 'c' . (int) $c['cliente_id'] : '')
+                : fechamento_normalizar_nome($c['movidesk_organization']));
 
             if ($c['tipo'] === 'mensalidade_fixa') {
                 $linhas[$id]['calculo'] = 'fixo';

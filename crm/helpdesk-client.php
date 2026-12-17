@@ -62,7 +62,7 @@ function helpdesk_linhas_horas(string $competencia): array
  * consultor 'f<id do fornecedor>' (sem vínculo: 'n:<nome>'), cliente 'c<id do cliente>'
  * (empresa sem cliente no CRM, como demanda interna: 'e:<nome>').
  *
- * @return array{consultores: array<string, array{nome: string, clientes: array<string, float>}>, nomes_cliente: array<string, string>, vinculados: int[]}
+ * @return array{consultores: array<string, array{nome: string, clientes: array<string, float>}>, nomes_cliente: array<string, string>, vinculados: int[], clientes: int[]}
  */
 function helpdesk_horas_por_consultor(string $competencia): array
 {
@@ -75,7 +75,8 @@ function helpdesk_horas_por_consultor(string $competencia): array
         $consultores[$kf]['nome'] = $l['consultor'];
         $consultores[$kf]['clientes'][$kc] = ($consultores[$kf]['clientes'][$kc] ?? 0.0) + (int) $l['minutos'] / 60;
     }
-    return ['consultores' => $consultores, 'nomes_cliente' => $nomes, 'vinculados' => array_map('intval', $dados['fornecedores_vinculados'] ?? [])];
+    return ['consultores' => $consultores, 'nomes_cliente' => $nomes, 'vinculados' => array_map('intval', $dados['fornecedores_vinculados'] ?? []),
+            'clientes' => array_map('intval', $dados['clientes_vinculados'] ?? [])];
 }
 
 /** Horas (decimais, precisão completa) de um cliente do CRM na competência, de qualquer tipo de hora. */
