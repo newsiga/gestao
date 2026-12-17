@@ -10,7 +10,7 @@ Passo a passo do dia, com quem faz o quê. Plano geral, testes e contingência e
 
 | # | Quem | O quê | Conferência |
 |---|---|---|---|
-| A1 | F | **Comunicado aos clientes** (data, endereço `suporte.newsiga.com.br`, que vão receber um e-mail de acesso). Sem imagem de logotipo no corpo, ou com o logotipo hospedado em `https` e testado antes num envio para você. | Chegou bem no Gmail e no Outlook |
+| A1 | F | **Comunicado aos clientes em 30/12** (rascunho em `comunicado-virada.md`; lembrete na agenda do Felipe às 9h). Sem imagem de logotipo no corpo, ou com o logotipo hospedado em `https` e testado antes num envio para você. | Chegou bem no Gmail e no Outlook |
 | A2 | F | **Cloudflare:** baixar o TTL do registro `suporte` para 5 minutos (a troca do dia 01 propaga mais rápido, e a volta também). | `nslookup suporte.newsiga.com.br` |
 | A3 | F | **cPanel:** criar o subdomínio `suporte.newsiga.com.br` com a raiz `repos/gestao/helpdesk`. Não muda nada para o cliente enquanto o DNS apontar para o Movidesk. | Subdomínio listado no cPanel |
 | A4 | F | **Movidesk:** a abertura de chamado por e-mail já está desligada (Felipe, 17/12/2026); os clientes só abrem pelo portal. | Feito |
