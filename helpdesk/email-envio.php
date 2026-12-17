@@ -84,6 +84,24 @@ function reservar_email(PDO $db, int $id): bool
  * Envia os e-mails pendentes que já estão na hora. $ids limita a essas linhas (envio logo
  * depois da tela); null pega a fila toda (cron). $log recebe uma linha por e-mail.
  */
+/**
+ * Modo teste com e-mails liberados (piloto de teste, 17/12/2026): o e-mail sai de verdade quando todos os
+ * destinatários estão no parâmetro email_teste_liberados (lista separada por vírgula) ou são da equipe ativa.
+ * Qualquer outro destinatário faz o e-mail ir só para EMAIL_TESTE_PARA, como antes.
+ */
+function liberado_em_teste(PDO $db, string $para, ?string $cc): bool
+{
+    static $lista = null;
+    if ($lista === null) {
+        $lista = array_filter(array_map(fn($x) => strtolower(trim($x)), explode(',', parametro('email_teste_liberados', ''))));
+        $equipe = $db->query("SELECT LOWER(email) FROM usuarios WHERE tipo IN ('consultor','admin') AND status = 'ativo'")->fetchAll(PDO::FETCH_COLUMN);
+        $lista = array_flip(array_merge($lista, $equipe));
+    }
+    $todos = array_filter(array_map(fn($x) => strtolower(trim($x)), explode(',', $para . ',' . (string) $cc)));
+    foreach ($todos as $x) if (!isset($lista[$x])) return false;
+    return (bool) $todos;
+}
+
 function processar_fila(PDO $db, string $modo, ?array $ids = null, bool $simular = false, ?callable $log = null, int $lote = 40): void
 {
     $log = $log ?? static function (string $m): void {};
@@ -110,7 +128,8 @@ function processar_fila(PDO $db, string $modo, ?array $ids = null, bool $simular
         $para = $e['para'];
         $cc = $e['cc'];
         $assunto = $e['assunto'];
-        if ($modo === 'teste') {
+        $desviado = $modo === 'teste' && !liberado_em_teste($db, (string) $para, $cc);
+        if ($desviado) {
             $assunto = '[TESTE → ' . $para . ($cc ? '; cc ' . $cc : '') . '] ' . $assunto;
             $para = EMAIL_TESTE_PARA;
             $cc = null;
@@ -142,10 +161,10 @@ function processar_fila(PDO $db, string $modo, ?array $ids = null, bool $simular
         $destino = $e['para'] . ($e['cc'] ? ', ' . $e['cc'] : '');
         if ($ok) {
             $db->prepare("UPDATE fila_email SET status = 'enviado', tentativas = ?, postmark_id = ?, erro = NULL, enviado_em = NOW(), para_original = ? WHERE id = ?")
-               ->execute([$tentativas, $info, $modo === 'teste' ? 'teste → ' . EMAIL_TESTE_PARA : null, $e['id']]);
+               ->execute([$tentativas, $info, $desviado ? 'teste → ' . EMAIL_TESTE_PARA : null, $e['id']]);
             if ($e['chamado_id']) {
                 registrar_historico((int) $e['chamado_id'], 'email', 'fila:' . $e['id'], EMAIL_TIPOS[$e['tipo']] ?? $e['tipo'], null,
-                    mb_substr(($modo === 'teste' ? 'Teste, enviado a ' . EMAIL_TESTE_PARA . ' no lugar de ' : 'Enviado para ') . $destino, 0, 255));
+                    mb_substr(($desviado ? 'Teste, enviado a ' . EMAIL_TESTE_PARA . ' no lugar de ' : 'Enviado para ') . $destino, 0, 255));
             }
             $log("fila #{$e['id']} ({$e['tipo']}) enviado → $para");
         } elseif ($definitivo || $tentativas >= ENVIO_TENTATIVAS_MAX) {

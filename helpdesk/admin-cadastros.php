@@ -166,6 +166,17 @@ function render() {
 /* Usuários clientes agrupados por empresa, como os departamentos (Felipe, 16/12/2026): um bloco
    recolhido por empresa, com a tabela dentro, e busca por nome, e-mail, empresa ou departamento. */
 let buscaUsuario = '';
+let soRecentes = false; // só quem abriu chamado nos últimos 6 meses (HD-06)
+const SEIS_MESES = new Date(Date.now() - 183 * 864e5).toISOString().slice(0, 10);
+function recente(u) { return u.ultimo_chamado && u.ultimo_chamado > '1900-01-01' && u.ultimo_chamado >= SEIS_MESES; }
+function dataCurta(d) { return d && d > '1900-01-01' ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '—'; }
+/* Acesso: um clique por pessoa (Felipe, 16/12/2026: sem envio em massa; serve para revisar quem tem acesso). */
+function celulaAcesso(u) {
+  if (u.status !== 'ativo') return '<span class="suave">—</span>';
+  if (Number(u.tem_senha)) return '<span class="suave">Já tem senha</span>';
+  const enviado = u.acesso_enviado_em ? `<span class="suave mini">enviado ${dataCurta(u.acesso_enviado_em.slice(0, 10))}</span> ` : '';
+  return enviado + `<button type="button" class="btn-mini" data-enviar-acesso="${u.id}">${u.acesso_enviado_em ? 'Reenviar' : 'Enviar acesso'}</button>`;
+}
 function situacaoUsuario(u) { return u.status === 'ativo' ? (Number(u.tem_senha) ? 'Ativo' : 'Ativo, sem senha') : 'Bloqueado'; }
 function htmlUsuariosClientes(linhasU) {
   const q = buscaUsuario.trim().toLowerCase();
@@ -178,22 +189,25 @@ function htmlUsuariosClientes(linhasU) {
   const nomes = [...grupos.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const blocos = nomes.map(nome => {
     const todos = grupos.get(nome);
-    const itens = !q || nome.toLowerCase().includes(q) ? todos
+    let itens = !q || nome.toLowerCase().includes(q) ? todos
       : todos.filter(([u]) => [u.nome, u.email, u.departamento].some(v => String(v || '').toLowerCase().includes(q)));
+    if (soRecentes) itens = itens.filter(([u]) => recente(u));
     if (!itens.length) return '';
     itens.sort(([a], [b]) => a.nome.localeCompare(b.nome, 'pt-BR'));
     const semSenha = todos.filter(([u]) => u.status === 'ativo' && !Number(u.tem_senha)).length;
     const bloqueados = todos.filter(([u]) => u.status !== 'ativo').length;
-    const resumo = [`${todos.length} usuário${todos.length > 1 ? 's' : ''}`, semSenha ? `${semSenha} sem senha` : '', bloqueados ? `${bloqueados} bloqueado${bloqueados > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
-    return `<details class="grupo-depto"${q ? ' open' : ''}>
+    const recentes = todos.filter(([u]) => recente(u)).length;
+    const resumo = [`${todos.length} usuário${todos.length > 1 ? 's' : ''}`, recentes ? `${recentes} com chamado em 6 meses` : '', semSenha ? `${semSenha} sem senha` : '', bloqueados ? `${bloqueados} bloqueado${bloqueados > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+    return `<details class="grupo-depto"${q || soRecentes ? ' open' : ''}>
       <summary><strong>${esc(nome)}</strong> <span class="suave">· ${resumo}</span></summary>
-      <table class="t"><thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Departamento</th><th scope="col">Situação</th><th scope="col">Último acesso</th></tr></thead><tbody>
+      <table class="t"><thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Departamento</th><th scope="col">Situação</th><th scope="col">Último chamado</th><th scope="col">Último acesso</th><th scope="col">Acesso</th></tr></thead><tbody>
       ${itens.map(([u, i]) => `<tr><td><a href="#" data-editar="${i}" class="assunto">${esc(u.nome)}</a>${Number(u.ve_chamados_empresa) ? ' <span class="suave mini" title="Vê todos os chamados da empresa">· gestor</span>' : ''}</td><td>${esc(u.email)}</td>
-        <td>${esc(u.departamento || '—')}</td><td>${situacaoUsuario(u)}</td><td class="suave">${dataHora(u.ultimo_login_em, true)}</td></tr>`).join('')}
+        <td>${esc(u.departamento || '—')}</td><td>${situacaoUsuario(u)}</td><td class="suave">${dataCurta(u.ultimo_chamado)}</td><td class="suave">${dataHora(u.ultimo_login_em, true)}</td><td>${celulaAcesso(u)}</td></tr>`).join('')}
       </tbody></table>
     </details>`;
   }).join('');
   return `<input type="search" id="buscaUsuario" class="busca-mini" placeholder="Buscar nome, e-mail, empresa ou departamento…" aria-label="Buscar usuário" value="${esc(buscaUsuario)}">`
+    + `<label class="chk-recentes"><input type="checkbox" id="soRecentes"${soRecentes ? ' checked' : ''}> Só quem abriu chamado nos últimos 6 meses</label>`
     + (blocos || '<div class="vazio">Nada encontrado.</div>');
 }
 
@@ -246,6 +260,25 @@ document.getElementById('lista').addEventListener('click', ev => {
   document.getElementById('formBox').innerHTML = formSimples({ empresa_id: b.dataset.novoDepto });
   document.querySelector('#form [name="nome"]').focus();
   window.scrollTo(0, 0);
+});
+
+document.getElementById('lista').addEventListener('change', ev => {
+  if (ev.target.id !== 'soRecentes') return;
+  soRecentes = ev.target.checked; render();
+});
+// Enviar o acesso pela própria lista, sem recarregar (os blocos abertos continuam abertos)
+document.getElementById('lista').addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-enviar-acesso]');
+  if (!b) return;
+  const u = usuarios.find(x => String(x.id) === b.dataset.enviarAcesso);
+  if (!u || !confirm('Enviar o link de acesso para ' + u.email + '?')) return;
+  b.disabled = true;
+  try {
+    const r = await postar('enviar-acesso.php', { usuario_id: u.id });
+    u.acesso_enviado_em = new Date().toISOString().slice(0, 10) + ' 00:00:00';
+    b.parentElement.innerHTML = celulaAcesso(u);
+    alerta(msg, r.mensagem, r.modo === 'desligado' ? 'info' : 'verde');
+  } catch (e) { b.disabled = false; alerta(msg, e.message); }
 });
 
 async function carregar() {

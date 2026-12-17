@@ -14,6 +14,9 @@ if (!eh_admin()) $where[] = "u.status = 'ativo'";
 try {
     $st = getDb()->prepare('SELECT u.id, u.tipo, u.nome, u.email, u.empresa_id, u.departamento_id, u.ve_chamados_empresa,
                                    u.status, u.assinatura, u.ultimo_login_em, (u.senha_hash IS NOT NULL) AS tem_senha,
+                                   GREATEST(COALESCE(u.ultimo_chamado_em, \'1900-01-01\'),
+                                            COALESCE((SELECT DATE(MAX(c.criado_em)) FROM chamados c WHERE c.solicitante_id = u.id AND c.origem <> \'movidesk\'), \'1900-01-01\')) AS ultimo_chamado,
+                                   (SELECT MAX(t.criado_em) FROM senha_tokens t WHERE t.usuario_id = u.id AND t.tipo = \'acesso\') AS acesso_enviado_em,
                                    e.nome AS empresa, d.nome AS departamento, GROUP_CONCAT(ue.equipe_id) AS equipes
                             FROM usuarios u
                             LEFT JOIN empresas e ON e.id = u.empresa_id

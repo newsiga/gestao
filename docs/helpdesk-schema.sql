@@ -44,6 +44,7 @@ CREATE TABLE usuarios (
     assinatura TEXT NULL,                 -- equipe: vai no fim das respostas públicas (migração 008)
     status ENUM('ativo','bloqueado') NOT NULL DEFAULT 'ativo',
     ultimo_login_em DATETIME NULL,
+    ultimo_chamado_em DATE NULL,          -- cliente: último chamado no Movidesk (6 meses) para escolher a quem mandar o acesso (migração 009)
     movidesk_id VARCHAR(64) NULL,
     criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uk_usuarios_email (email),

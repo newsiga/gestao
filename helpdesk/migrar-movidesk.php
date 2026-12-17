@@ -8,6 +8,10 @@
  *   php helpdesk/migrar-movidesk.php --gravar         grava pessoas e chamados
  *   php helpdesk/migrar-movidesk.php --gravar --chamado=9893   só esse chamado (ensaio); aceita lista: --chamado=9893,9457
  *   php helpdesk/migrar-movidesk.php --apagar-migrados          apaga os chamados migrados (antes da definitiva)
+ *   php helpdesk/migrar-movidesk.php --apagar-migrados --com-testes   também apaga os chamados de teste do piloto
+ *        (abertos no helpdesk antes de 01/01/2027; a numeração deles colidiria com a do Movidesk)
+ *   php helpdesk/migrar-movidesk.php --ultimos-chamados         grava em usuarios.ultimo_chamado_em a data do último
+ *        chamado de cada cliente no Movidesk (últimos 6 meses), para escolher a quem mandar o acesso (HD-06)
  *
  * O que faz:
  *  1. Pessoas: liga organizações e departamentos do Movidesk às empresas e departamentos
@@ -28,7 +32,7 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/comum.php';
 require_once __DIR__ . '/anexos.php';
 
-$opcoes = getopt('', ['gravar', 'chamado:', 'apagar-migrados']);
+$opcoes = getopt('', ['gravar', 'chamado:', 'apagar-migrados', 'com-testes', 'ultimos-chamados']);
 $GRAVAR = isset($opcoes['gravar']);
 $SO_CHAMADOS = isset($opcoes['chamado']) ? array_values(array_filter(array_map('intval', explode(',', (string) $opcoes['chamado'])))) : [];
 
@@ -243,8 +247,10 @@ $db = conectar();
 
 // ---------------------------------------------------------------- apagar migrados
 if (isset($opcoes['apagar-migrados'])) {
-    $ids = $db->query("SELECT id FROM chamados WHERE origem = 'movidesk'")->fetchAll(PDO::FETCH_COLUMN);
-    msg(count($ids) . ' chamados migrados a apagar.');
+    // --com-testes: também os chamados de teste do piloto, só os criados antes do go-live
+    $ids = $db->query("SELECT id FROM chamados WHERE origem = 'movidesk'"
+        . (isset($opcoes['com-testes']) ? " OR criado_em < '2027-01-01'" : ''))->fetchAll(PDO::FETCH_COLUMN);
+    msg(count($ids) . (isset($opcoes['com-testes']) ? ' chamados migrados e de teste a apagar.' : ' chamados migrados a apagar.'));
     if (!$ids) exit(0);
     $in = implode(',', array_map('intval', $ids));
     $arquivos = $db->query("SELECT an.arquivo FROM anexos an JOIN chamado_acoes ac ON ac.id = an.acao_id WHERE ac.chamado_id IN ($in)")->fetchAll(PDO::FETCH_COLUMN);
@@ -263,6 +269,37 @@ if (isset($opcoes['apagar-migrados'])) {
     // Devolve a numeração ao maior chamado que sobrou (o MySQL não aceita abaixo disso)
     $db->exec('ALTER TABLE chamados AUTO_INCREMENT = 1');
     msg('Apagados ' . count($ids) . ' chamados e ' . count($arquivos) . ' arquivos. Pessoas e cadastros ficam.');
+    exit(0);
+}
+
+// ---------------------------------------------------------------- último chamado de cada cliente (HD-06)
+// Só data: não cria usuário nem chamado. Liga pelo e-mail e, se faltar, pelo id do Movidesk.
+if (isset($opcoes['ultimos-chamados'])) {
+    $desde = gmdate('Y-m-d\TH:i:s\Z', strtotime('-6 months'));
+    $porEmail = []; $porMvd = []; $total = 0;
+    for ($skip = 0; ; $skip += 1000) {
+        $lote = mvd_get('tickets', ['$select' => 'id,createdDate', '$filter' => "createdDate ge $desde",
+            '$expand' => 'clients($select=id,email)', '$top' => 1000, '$skip' => $skip]);
+        foreach ($lote as $t) {
+            $total++;
+            $dia = substr((string) data_local($t['createdDate']), 0, 10);
+            foreach ($t['clients'] ?? [] as $c) {
+                $e = strtolower(trim((string) ($c['email'] ?? '')));
+                if ($e !== '') $porEmail[$e] = max($porEmail[$e] ?? '', $dia);
+                $porMvd[(string) $c['id']] = max($porMvd[(string) $c['id']] ?? '', $dia);
+            }
+        }
+        if (count($lote) < 1000) break;
+    }
+    $up = $db->prepare("UPDATE usuarios SET ultimo_chamado_em = ? WHERE id = ? AND (ultimo_chamado_em IS NULL OR ultimo_chamado_em < ?)");
+    $n = 0;
+    foreach ($db->query("SELECT id, LOWER(email) AS email, movidesk_id FROM usuarios WHERE tipo = 'cliente'") as $u) {
+        $dia = max($porEmail[$u['email']] ?? '', $porMvd[(string) $u['movidesk_id']] ?? '');
+        if ($dia === '') continue;
+        $up->execute([$dia, $u['id'], $dia]);
+        $n++;
+    }
+    msg("$total chamados do Movidesk desde $desde; $n clientes do helpdesk com chamado nesse período.");
     exit(0);
 }
 

@@ -48,11 +48,13 @@ Cada um com o resultado anotado:
 
 ## Virada
 
+**Passo a passo do dia, com quem faz o quê: `virada.md`.**
+
 1. **Antes:** aviso aos clientes (data, mesmo endereço `suporte.newsiga.com.br`, o e-mail de primeiro acesso que vão receber). O link de primeiro acesso vale 72 h: quem não criar a senha a tempo recebe outro pelo botão "Enviar link de acesso".
 2. **Congelar o Movidesk** para os clientes.
 3. **Migrar os chamados abertos** (HD-03) e conferir a contagem e a amostra.
 4. `EMAIL_MODO = 'producao'` e **virada do DNS** de `suporte` (HD-07).
-5. **Onboarding** de todos os clientes (HD-06).
+5. **Acesso dos clientes** (HD-06): um a um, pelo botão Enviar acesso, começando por quem abriu chamado nos últimos 6 meses.
 6. Teste ponta a ponta em produção: abrir um chamado, responder por e-mail, apontar.
 7. **Monitoramento:** no UptimeRobot, trocar o monitor do helpdesk para `https://suporte.newsiga.com.br/login.php`. O `ops/monitor.php` passa a testar o novo endereço sozinho, porque lê o `BASE_URL` do config.
 

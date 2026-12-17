@@ -417,8 +417,11 @@ function email_link_senha(PDO $db, array $usuario, string $token, string $tipo):
         $li = fn(string $t) => '<li style="margin:0 0 6px">' . $t . '</li>';
         $h3 = fn(string $t) => '<h3 style="font-size:16px;margin:22px 0 8px;color:#0C2A23">' . $t . '</h3>';
         $corpo = '<p>Olá, ' . h($usuario['nome']) . '. Tudo bem?</p>'
-            . '<p>Criamos o seu acesso ao <strong>Portal de Suporte da Newsiga</strong>, o canal oficial para registro e acompanhamento '
-            . 'dos seus atendimentos relacionados ao Protheus.</p>'
+            . '<p>A partir de <strong>1º de janeiro de 2027</strong>, o atendimento da Newsiga passa a ser feito pelo nosso novo '
+            . '<strong>Portal de Suporte</strong>, que substitui o Movidesk. Criamos o seu acesso: é o canal oficial para registro e '
+            . 'acompanhamento dos seus atendimentos relacionados ao Protheus.</p>'
+            . '<p>Os chamados que estavam em andamento no Movidesk já estão no portal, com o mesmo número e todo o histórico. '
+            . 'Você também pode continuar respondendo os e-mails dos chamados normalmente.</p>'
             . $h3('Dados de acesso')
             . '<p style="margin:0 0 4px"><strong>Endereço:</strong> <a href="' . h(base_url()) . '">' . h($site) . '</a></p>'
             . '<p style="margin:0 0 12px"><strong>Login:</strong> ' . h($usuario['email']) . '</p>'
