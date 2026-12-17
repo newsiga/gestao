@@ -45,3 +45,7 @@ define('BASE_URL', 'https://helpdesk.newsiga.com.br');
 // Guardar uma cópia fora do servidor (cofre de senhas). Sem ela, as senhas gravadas não podem ser lidas.
 // Nunca trocar depois que houver acessos gravados.
 define('ACESSOS_CHAVE', 'cole-aqui-a-chave-gerada');
+
+// Chave da consulta de horas do CRM (horas-crm.php, HD-02). A mesma vai no config-crm.php,
+// junto com define('HELPDESK_URL', 'https://helpdesk.newsiga.com.br').
+define('HELPDESK_CRM_CHAVE', 'troque-esta-chave');

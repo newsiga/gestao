@@ -91,3 +91,8 @@ Registro das decisões do Felipe que valem hoje, por assunto, com a data. Quando
 | 15/12/2026 | **Ensaio geral da migração em 16/12/2026**, na homologação (antes previsto para 22 e 23/12). |
 | 15/12/2026 | **Data do piloto na Becker** só depois que todo o resto do go-live estiver pronto. |
 | 15/12/2026 | Projeto acompanhado por uma **página de acompanhamento**. A documentação fica unificada no repositório (`docs/ecossistema/` e `docs/helpdesk.md`), e a nota do cofre vira um resumo com o link. |
+| 17/12/2026 | **Acesso dos clientes um a um**, pelo botão Enviar acesso (sem envio em massa); serve para revisar quem tem acesso. Filtro por quem abriu chamado nos últimos 6 meses. |
+| 17/12/2026 | **Piloto é de teste**, não de chamado real: Cleiton (Noronha) e Armando (Becker) abrem chamados de teste na produção, com e-mails liberados no modo teste. Os chamados de teste são apagados na virada. |
+| 17/12/2026 | Movidesk **não aceita mais abertura de chamado por e-mail** (configurado pelo Felipe). |
+| 17/12/2026 | **HD-02:** o CRM lê as horas do helpdesk a partir da competência 01/2027 (até 12/2026, Movidesk). Vínculos por id: empresas.crm_cliente_id e usuarios.crm_fornecedor_id, gravados em 17/12. Taxas continuam nos contratos do CRM (Fiabesa e PE Química têm taxa igual em todos os tipos de hora); **todas as horas da PE Química contam**, de qualquer tipo (não há atendimento dela em fim de semana). |
+| 17/12/2026 | **Diego Lima** (parceiro do TalkERP, atende eventualmente a Fiabesa) fica **sem vínculo no CRM** por enquanto: aparece em "consultores sem fornecedor" e é pago à parte, R$ 150/h, o mesmo valor cobrado da Fiabesa. Bruno Silva e Ellen Silva são freelancers, sem usuário no helpdesk; valor digitado na tela. |

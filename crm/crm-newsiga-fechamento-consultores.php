@@ -170,7 +170,7 @@
     <div class="kpi">
       <div class="label">Horas pagas por hora</div>
       <div class="value" id="kpi-horas">—</div>
-      <div class="delta">apontadas no Movidesk no mês</div>
+      <div class="delta" id="kpi-horas-origem">apontadas no Movidesk no mês</div>
     </div>
     <div class="kpi">
       <div class="label">Já lançado no mês</div>
@@ -242,7 +242,13 @@
   popularSeletorCompetencia();
 
   const statusLabels = { a_pagar: 'a pagar', pago: 'pago', atrasado: 'atrasado' };
+  // A partir de 01/2027 as horas vêm do helpdesk (HD-02); o código do cálculo continua 'movidesk'
   const tagLabels = { movidesk: 'Horas do Movidesk', fixo: 'Valor fixo', manual: 'Valor digitado' };
+  function marcarOrigem(origem) {
+    const nome = origem === 'helpdesk' ? 'helpdesk' : 'Movidesk';
+    tagLabels.movidesk = 'Horas do ' + nome;
+    document.getElementById('kpi-horas-origem').textContent = 'apontadas no ' + nome + ' no mês';
+  }
   const valorLabels = { movidesk: 'Valor calculado', fixo: 'Valor fixo', manual: 'Valor' };
   let linhasAtuais = [];
 
@@ -441,7 +447,7 @@
     linhasAtuais = [];
     document.getElementById('avisos').style.display = 'none';
     document.getElementById('nota-rodape').textContent = '';
-    container.innerHTML = '<div class="empty-state">Consultando as horas no Movidesk — pode levar até um minuto...</div>';
+    container.innerHTML = '<div class="empty-state">Consultando as horas — no Movidesk pode levar até um minuto...</div>';
     atualizarResumo();
 
     try {
@@ -452,6 +458,7 @@
         container.innerHTML = `<div class="empty-state" style="color:var(--red);">${esc(data.erro || 'Falha ao calcular a prévia.')}${data.detalhe ? ' ' + esc(data.detalhe) : ''}</div>`;
         return;
       }
+      marcarOrigem(data.origem_horas);
       renderizar(data);
     } catch (err) {
       if (carga !== cargaAtual) return;

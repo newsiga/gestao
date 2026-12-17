@@ -31,9 +31,16 @@
  *      Noronha, já chegam aqui trocados pela empresa a que pertencem.)
  *   4. Fornecedor só com fixo sem cliente (ex: Normando, Luis Felipe):
  *      todas as horas ficam como informação nesse fixo.
+ *
+ * HELPDESK (HD-02): a partir da competência 2027-01 as horas vêm do helpdesk (helpdesk-client.php)
+ * e os vínculos são por id: consultor = fornecedor (usuarios.crm_fornecedor_id no helpdesk),
+ * cliente = cliente do CRM (empresas.crm_cliente_id). As regras 1 a 4 não mudam. Quem aponta
+ * no helpdesk sem fornecedor no CRM (ex: Diego Lima, parceiro, pago à parte) aparece em
+ * "consultores sem fornecedor". Até 2026-12, continua o Movidesk, pelos nomes.
  */
 
 require_once __DIR__ . '/movidesk-client.php';
+require_once __DIR__ . '/helpdesk-client.php';
 
 function fechamento_normalizar_nome(?string $nome): string
 {
@@ -76,9 +83,19 @@ function calcular_previa_fechamento_consultores(PDO $db, string $competencia): a
         ];
     }
 
+    $fonteHelpdesk = usa_horas_helpdesk($competencia);
     $horasPorConsultor = [];
-    foreach (movidesk_horas_por_consultor($competencia) as $consultor => $clientes) {
-        $horasPorConsultor[fechamento_normalizar_nome($consultor)] = ['nome' => $consultor, 'clientes' => $clientes];
+    $nomesCliente = [];      // helpdesk: chave do cliente => nome para mostrar
+    $vinculadosHelpdesk = []; // helpdesk: fornecedores com alguém da equipe ligado
+    if ($fonteHelpdesk) {
+        $hd = helpdesk_horas_por_consultor($competencia);
+        $horasPorConsultor = $hd['consultores'];
+        $nomesCliente = $hd['nomes_cliente'];
+        $vinculadosHelpdesk = array_flip($hd['vinculados']);
+    } else {
+        foreach (movidesk_horas_por_consultor($competencia) as $consultor => $clientes) {
+            $horasPorConsultor[fechamento_normalizar_nome($consultor)] = ['nome' => $consultor, 'clientes' => $clientes];
+        }
     }
 
     $linhas = [];
@@ -109,8 +126,13 @@ function calcular_previa_fechamento_consultores(PDO $db, string $competencia): a
 
     foreach ($porFornecedor as $contratosDoFornecedor) {
         $nomeFornecedor = $contratosDoFornecedor[0]['fornecedor_nome'];
-        $consultor = fechamento_normalizar_nome($contratosDoFornecedor[0]['movidesk_technician_name']);
-        $temVinculo = $consultor !== '';
+        if ($fonteHelpdesk) {
+            $consultor = 'f' . (int) $contratosDoFornecedor[0]['fornecedor_id'];
+            $temVinculo = isset($vinculadosHelpdesk[(int) $contratosDoFornecedor[0]['fornecedor_id']]);
+        } else {
+            $consultor = fechamento_normalizar_nome($contratosDoFornecedor[0]['movidesk_technician_name']);
+            $temVinculo = $consultor !== '';
+        }
 
         $fixoPorOrganizacao = [];  // organização => id do contrato fixo que cobre as horas dela
         $taxaPorOrganizacao = [];  // organização => id do contrato hora_aberta específico dela
@@ -119,7 +141,7 @@ function calcular_previa_fechamento_consultores(PDO $db, string $competencia): a
 
         foreach ($contratosDoFornecedor as $c) {
             $id = $c['id'];
-            $organizacao = $c['cliente_id'] ? fechamento_normalizar_nome($c['movidesk_organization']) : '';
+            $organizacao = !$c['cliente_id'] ? '' : ($fonteHelpdesk ? 'c' . (int) $c['cliente_id'] : fechamento_normalizar_nome($c['movidesk_organization']));
 
             if ($c['tipo'] === 'mensalidade_fixa') {
                 $linhas[$id]['calculo'] = 'fixo';
@@ -160,8 +182,9 @@ function calcular_previa_fechamento_consultores(PDO $db, string $competencia): a
         }
         $consultoresUsados[$consultor] = true;
 
-        foreach ($horasPorConsultor[$consultor]['clientes'] as $cliente => $horas) {
-            $organizacao = fechamento_normalizar_nome($cliente);
+        foreach ($horasPorConsultor[$consultor]['clientes'] as $chaveCliente => $horas) {
+            $organizacao = $fonteHelpdesk ? (string) $chaveCliente : fechamento_normalizar_nome($chaveCliente);
+            $cliente = $fonteHelpdesk ? ($nomesCliente[$chaveCliente] ?? (string) $chaveCliente) : (string) $chaveCliente;
             if (isset($fixoPorOrganizacao[$organizacao])) {
                 $linhas[$fixoPorOrganizacao[$organizacao]]['horas_por_cliente'][] = ['cliente' => $cliente, 'horas' => round($horas, 4), 'pago' => false];
             } elseif (isset($taxaPorOrganizacao[$organizacao])) {
@@ -200,6 +223,7 @@ function calcular_previa_fechamento_consultores(PDO $db, string $competencia): a
 
     return [
         'competencia' => $competencia,
+        'origem_horas' => $fonteHelpdesk ? 'helpdesk' : 'movidesk',
         'linhas' => array_values($linhas),
         'avisos' => $avisos,
         'consultores_sem_fornecedor' => $semFornecedor,

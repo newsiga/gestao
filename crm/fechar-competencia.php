@@ -25,6 +25,12 @@
  * de mensalidade_fixa e projeto_parcelado NÃO levam esse ajuste — o valor
  * cadastrado já é o valor final, com imposto embutido.
  *
+ * HELPDESK (HD-02): a partir da competência 2027-01, as horas vêm do helpdesk (helpdesk-client.php),
+ * pelo cliente do contrato (empresas.crm_cliente_id no helpdesk), com as taxas deste contrato:
+ * hora_aberta = horas × valor_hora; banco_horas_consumo = banco + excedente, como abaixo. Conta
+ * todas as horas do cliente, de qualquer tipo de hora (decisão do Felipe, 17/12/2026: as taxas
+ * de Fiabesa e PE Química são iguais em todos os tipos). Até 2026-12, continua o Movidesk.
+ *
  * Contratos sem `movidesk_contract_name` configurado (ou sem a
  * integração Movidesk disponível) são pulados com aviso, nunca geram
  * cobrança errada por falta de dado.
@@ -61,6 +67,10 @@
 
 require_once __DIR__ . '/asaas-client.php';
 require_once __DIR__ . '/movidesk-client.php';
+require_once __DIR__ . '/helpdesk-client.php';
+
+/** Origem das horas do último contrato calculado, para mostrar na saída (ex: "12,50 h do helpdesk"). */
+$origemHoras = '';
 
 $competenciaPadrao = date('Y-m', strtotime('first day of last month'));
 
@@ -154,6 +164,24 @@ function aplicarImpostoPorFora(float $valorLiquido): float
  */
 function calcularValorLiquidoHoras(array $contrato, string $competencia): float
 {
+    global $origemHoras;
+    $origemHoras = '';
+    if (usa_horas_helpdesk($competencia)) {
+        if ($contrato['tipo'] === 'banco_horas_minimo' && !$contrato['valor_hora']) {
+            return (float) $contrato['valor'];
+        }
+        if (!in_array($contrato['tipo'], ['hora_aberta', 'banco_horas_consumo'], true)) {
+            throw new RuntimeException('mínimo garantido com excedente ainda não tem regra com as horas do helpdesk — calcule à mão');
+        }
+        $horas = helpdesk_horas_cliente((int) $contrato['cliente_id'], $competencia);
+        $origemHoras = number_format($horas, 2, ',', '.') . ' h do helpdesk';
+        if ($contrato['tipo'] === 'hora_aberta') {
+            return $horas * (float) $contrato['valor_hora'];
+        }
+        $horasBanco = (float) $contrato['horas_banco'];
+        return (min($horas, $horasBanco) * (float) $contrato['valor_hora'])
+            + (max(0, $horas - $horasBanco) * (float) $contrato['valor_hora_excedente']);
+    }
     switch ($contrato['tipo']) {
         case 'banco_horas_minimo':
             $minimo = (float) $contrato['valor'];
@@ -237,6 +265,8 @@ function calcularValorLiquidoHoras(array $contrato, string $competencia): float
  */
 function calcularValorContrato(array $contrato, string $competencia): array
 {
+    global $origemHoras;
+    $origemHoras = '';
     if ($contrato['tipo'] === 'mensalidade_fixa') {
         $valor = (float) $contrato['valor'];
         return ['liquido' => $valor, 'imposto' => 0.0, 'total' => $valor];
@@ -264,7 +294,7 @@ if ($simular) {
 }
 
 $sql = "
-    SELECT c.id AS contrato_id, c.tipo, c.valor, c.valor_hora, c.valor_hora_excedente,
+    SELECT c.id AS contrato_id, c.cliente_id, c.tipo, c.valor, c.valor_hora, c.valor_hora_excedente,
            c.horas_banco, c.horas_minimas, c.movidesk_contract_name, c.dia_vencimento,
            c.primeira_competencia_sistema, c.descricao_servico, cl.nome, cl.asaas_customer_id
     FROM contratos c
@@ -349,7 +379,7 @@ foreach ($contratos as $contrato) {
         : "";
 
     if ($simular) {
-        echo "- $nome: SIMULADO — geraria R$ " . number_format($valor, 2, ',', '.') . "$composicao venc. $vencimento\n";
+        echo "- $nome: SIMULADO — geraria R$ " . number_format($valor, 2, ',', '.') . "$composicao venc. $vencimento" . ($origemHoras ? " ($origemHoras)" : '') . "\n";
         $gerados++;
         $totalGerado += $valor;
         continue;
@@ -383,7 +413,7 @@ foreach ($contratos as $contrato) {
         $db->prepare("UPDATE faturas SET status = 'gerado', asaas_payment_id = ? WHERE id = ?")
            ->execute([$cobranca['id'], $faturaId]);
 
-        echo "- $nome: GERADO — R$ " . number_format($valor, 2, ',', '.') . "$composicao venc. $vencimento\n";
+        echo "- $nome: GERADO — R$ " . number_format($valor, 2, ',', '.') . "$composicao venc. $vencimento" . ($origemHoras ? " ($origemHoras)" : '') . "\n";
         $gerados++;
         $totalGerado += $valor;
     } catch (Throwable $e) {
