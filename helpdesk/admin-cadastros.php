@@ -173,7 +173,8 @@ function dataCurta(d) { return d && d > '1900-01-01' ? d.slice(8, 10) + '/' + d.
 /* Acesso: um clique por pessoa (Felipe, 16/12/2026: sem envio em massa; serve para revisar quem tem acesso). */
 function celulaAcesso(u) {
   if (u.status !== 'ativo') return '<span class="suave">—</span>';
-  if (Number(u.tem_senha)) return '<span class="suave">Já tem senha</span>';
+  // Quem já tem senha também pode receber de novo (o link cria uma senha nova): serve para testar e para quem pedir
+  if (Number(u.tem_senha)) return '<span class="suave mini">já tem senha</span> ' + `<button type="button" class="btn-mini" data-enviar-acesso="${u.id}">Reenviar</button>`;
   const enviado = u.acesso_enviado_em ? `<span class="suave mini">enviado ${dataCurta(u.acesso_enviado_em.slice(0, 10))}</span> ` : '';
   return enviado + `<button type="button" class="btn-mini" data-enviar-acesso="${u.id}">${u.acesso_enviado_em ? 'Reenviar' : 'Enviar acesso'}</button>`;
 }
