@@ -98,5 +98,7 @@ Sugestões aprovadas pelo Felipe em 13/12/2026, na ordem de valor que ele deu.
 | — | **Usuários clientes agrupados por empresa** em Cadastros, com busca; resposta por e-mail de quem não tem cadastro mostra o e-mail do remetente (antes, "Sistema"). | 16/12/2026 |
 | — | **Firewall da hospedagem:** formulários com SQL, código HTML ou barra vertical eram recusados (erro 406); agora todas as telas mandam os textos codificados. | 16/12/2026 |
 | — | **Migração ajustada:** imagens no tamanho do Movidesk, prints pequenos de planilha preservados e 41 clientes sem organização no Movidesk ligados pela empresa do domínio do e-mail. | 16/12/2026 |
+| — | **Lista de tickets ordena pelas colunas:** o campo Ordem saiu; cada coluna tem seta, um clique ordena e outro inverte. | 16/12/2026 |
+| — | **Assinaturas dos consultores na produção:** as 6 assinaturas cadastradas na homologação foram copiadas para a produção. | 16/12/2026 |
 
 Item da lista antiga que mudou de lugar: o **aviso por e-mail ao responsável**, que estava em "Depois da produção", virou o HD-13 (Go-live) em 15/12/2026.
