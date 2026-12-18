@@ -81,6 +81,7 @@ Sugestões aprovadas pelo Felipe em 13/12/2026, na ordem de valor que ele deu.
 | HD-30 | **Gamificação do ranking:** bonificação para o primeiro colocado. | Helpdesk |
 | HD-31 | **Anexos acima de 20 MB** na nuvem (recomendação: Cloudflare R2). | Helpdesk |
 | HD-32 | **Limpeza do corpo dos e-mails** com mais de 12 meses, se o banco crescer. | Helpdesk |
+| HD-37 | **Editor de mensagem que mostra o print no meio do texto** enquanto se escreve, como no Gmail, no lugar da marca `[print-…]` com miniatura embaixo (dúvida do Armando no piloto de teste, 18/12/2026: achou que o print tinha ido como anexo). Muda o campo de mensagem das três telas (novo chamado, resposta do cliente, ação da equipe) e o tratamento do texto no servidor, que hoje grava só texto escapado. Depois do go-live. Até lá, a tela avisa embaixo das miniaturas onde o print vai aparecer. | Helpdesk |
 
 ## Feito
 
@@ -102,5 +103,7 @@ Sugestões aprovadas pelo Felipe em 13/12/2026, na ordem de valor que ele deu.
 | — | **Lista de tickets ordena pelas colunas:** o campo Ordem saiu; cada coluna tem seta, um clique ordena e outro inverte. | 16/12/2026 |
 | — | **Assinaturas dos consultores na produção:** as 6 assinaturas cadastradas na homologação foram copiadas para a produção. | 16/12/2026 |
 | — | **Vários anexos escolhidos aos poucos** (Armando, piloto de teste): cada clique em Anexar soma arquivos à lista, em vez de trocar a escolha anterior; cada arquivo aparece com o tamanho e um × para retirar. Vale no novo chamado, na resposta do cliente e na ação da equipe. | 18/12/2026 |
+| — | **Aviso embaixo dos prints colados:** "O print aparece no meio do texto, no lugar de [print-…], quando a mensagem for enviada" (dúvida do Armando, piloto de teste). | 18/12/2026 |
+| — | **Assinatura sem quebra no ticket:** "newsiga" saía partido em "newsig / a" na tela, porque a assinatura herdava a quebra de palavra do texto da ação; no e-mail estava certa. Vale também para os tickets já respondidos. | 18/12/2026 |
 
 Item da lista antiga que mudou de lugar: o **aviso por e-mail ao responsável**, que estava em "Depois da produção", virou o HD-13 (Go-live) em 15/12/2026.

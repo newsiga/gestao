@@ -243,6 +243,9 @@ a.hoje .hoje-r { font-size: 13px; font-weight: 600; margin-top: 6px; }
 .tl-corpo .assinatura-email table, .acao .texto .assinatura-email table, .assinatura-email table { display: table; margin: 0; border-collapse: separate; }
 .tl-corpo .assinatura-email td, .tl-corpo .assinatura-email th, .acao .texto .assinatura-email td, .acao .texto .assinatura-email th, .assinatura-email td, .assinatura-email th { border: 0; padding: 0; background: none; }
 .assinatura-email p { margin: 0; }
+/* A assinatura não herda a quebra de palavra do texto da ação (overflow-wrap: anywhere), que partia
+   "newsiga" em "newsig / a" na coluna estreita; a célula se alarga como nos leitores de e-mail (18/12/2026) */
+.assinatura-email { overflow-wrap: normal; word-break: normal; }
 .tk-assinatura { margin: 0 18px 4px; display: flex; flex-direction: column; gap: 6px; }
 .tk-assinatura .assinatura-email { padding: 10px 12px; border: 1px dashed var(--borda); border-radius: 10px; background: #fff; overflow-x: auto; }
 .tk-assinatura .assinatura-email.apagada { opacity: .35; }
@@ -410,6 +413,7 @@ button.link.perigo { color: var(--erro); }
 
 /* Prints colados */
 .prints-colados { display: flex; flex-wrap: wrap; gap: 10px; }
+.prints-colados .prints-dica { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--suave); }
 .prints-colados figure { position: relative; margin: 0; width: 150px; border: 1px solid var(--borda); border-radius: 8px; background: #fff; overflow: hidden; }
 .prints-colados img { display: block; width: 100%; height: 90px; object-fit: cover; }
 .prints-colados figcaption { font-size: 11px; color: var(--suave); padding: 4px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -473,7 +473,9 @@ function desenharPrints(ta) {
   if (!box) { box = document.createElement('div'); box.className = 'prints-colados'; ta.insertAdjacentElement('afterend', box); }
   const vivos = PRINTS.filter(p => ta.value.includes(`[${p.nome}]`));
   box.innerHTML = vivos.map(p => `<figure><img src="${p.url}" alt="Print colado"><figcaption>${esc(p.nome)}</figcaption>
-      <button type="button" data-tirar-print="${esc(p.nome)}" aria-label="Remover ${esc(p.nome)}">×</button></figure>`).join('');
+      <button type="button" data-tirar-print="${esc(p.nome)}" aria-label="Remover ${esc(p.nome)}">×</button></figure>`).join('')
+    // Enquanto se escreve, o print é só a marca no texto: o aviso evita achar que ele foi como anexo (Armando, 18/12/2026)
+    + (vivos.length ? `<p class="prints-dica">${vivos.length > 1 ? 'Os prints aparecem' : 'O print aparece'} no meio do texto, no lugar de [print-…], quando a mensagem for enviada (na tela e no e-mail).</p>` : '');
   box.classList.toggle('oculto', !vivos.length);
 }
 document.addEventListener('click', ev => {
