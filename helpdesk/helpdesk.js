@@ -466,9 +466,10 @@ document.addEventListener('paste', ev => {
   ta.dispatchEvent(new Event('input', { bubbles: true }));
   desenharPrints(ta);
 });
-/* Miniaturas dos prints colados, logo abaixo do campo de texto. */
+/* Miniaturas dos prints colados, logo abaixo do campo de texto. Com o editor (abaixo), o print
+   já aparece no texto e as miniaturas não são usadas. */
 function desenharPrints(ta) {
-  if (!ta) return;
+  if (!ta || ta._editor) return;
   let box = ta.parentElement.querySelector(':scope > .prints-colados');
   if (!box) { box = document.createElement('div'); box.className = 'prints-colados'; ta.insertAdjacentElement('afterend', box); }
   const vivos = PRINTS.filter(p => ta.value.includes(`[${p.nome}]`));
@@ -490,6 +491,149 @@ document.addEventListener('click', ev => {
 /* Arquivos a enviar: só os prints cuja marca ainda está no texto. */
 function printsParaEnviar(ta) { return PRINTS.filter(p => ta && ta.value.includes(`[${p.nome}]`)).map(p => p.arquivo); }
 function limparPrints() { PRINTS.forEach(p => URL.revokeObjectURL(p.url)); PRINTS.length = 0; document.querySelectorAll('.prints-colados').forEach(b => { b.innerHTML = ''; b.classList.add('oculto'); }); }
+/* ---- Editor com o print no meio do texto (HD-37, Felipe, 18/12/2026) ----
+   Cada textarea[data-colar-prints] ganha por cima um editor (contenteditable) que mostra o print
+   colado no ponto do texto. O textarea continua no formulário, escondido, e segue sendo a fonte:
+   o editor grava nele o texto com a marca [print-...png] no lugar de cada imagem, e o que a tela
+   gravar no textarea (rascunho, limpeza depois do envio) é redesenhado no editor. O servidor
+   recebe exatamente o que recebia antes. Só texto puro entra: colar com formatação vira texto. */
+const VALOR_TA = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+const MARCA_PRINT = /\[(print-[\w-]+\.png)\]/g;
+function editorParaTexto(ed) {
+  let out = '';
+  const fimLinha = () => { if (out && !out.endsWith('\n')) out += '\n'; };
+  const andar = no => {
+    no.childNodes.forEach(n => {
+      if (n.nodeType === 3) out += n.nodeValue.replace(/\u00a0/g, ' ');
+      else if (n.nodeName === 'BR') out += '\n';
+      else if (n.nodeName === 'IMG') { if (n.dataset.print) out += `[${n.dataset.print}]`; }
+      else if (/^(DIV|P|LI|H\d|PRE|BLOCKQUOTE)$/.test(n.nodeName)) { fimLinha(); andar(n); fimLinha(); }
+      else andar(n);
+    });
+  };
+  andar(ed);
+  return out.replace(/\n+$/, '');
+}
+function textoParaEditor(texto) {
+  return esc(texto).replace(MARCA_PRINT, (m, nome) => {
+    const p = PRINTS.find(x => x.nome === nome);
+    return p ? `<img src="${p.url}" data-print="${esc(nome)}" alt="Print colado" class="print-editor">` : m;
+  }).replace(/\n/g, '<br>') + (texto.endsWith('\n') ? '<br>' : '');
+}
+function sincronizarEditor(ta) {
+  const ed = ta._editor;
+  VALOR_TA.set.call(ta, editorParaTexto(ed));
+  ed.classList.toggle('vazio', !ta.value.trim() && !ed.querySelector('img'));
+  ed.parentElement.querySelector(':scope > .editor-dica')?.classList.toggle('oculto', !ed.querySelector('img'));
+  ta.dispatchEvent(new Event('input', { bubbles: true }));   // rascunho e demais ouvintes do textarea
+}
+function inserirNoEditor(ed, conteudo) {
+  ed.focus();
+  const sel = window.getSelection();
+  let r = sel.rangeCount ? sel.getRangeAt(0) : null;
+  if (!r || !ed.contains(r.commonAncestorContainer)) { r = document.createRange(); r.selectNodeContents(ed); r.collapse(false); }
+  r.deleteContents();
+  const ultimo = conteudo.lastChild;
+  r.insertNode(conteudo);
+  if (ultimo) { r.setStartAfter(ultimo); r.collapse(true); sel.removeAllRanges(); sel.addRange(r); }
+}
+function colarImagensNoEditor(ta, arquivos) {
+  const frag = document.createDocumentFragment();
+  arquivos.forEach(blob => {
+    if (blob.size > ANEXO_LIMITE_MB * 1048576) { alert(`A imagem colada passa de ${ANEXO_LIMITE_MB} MB.`); return; }
+    const nome = nomePrint();
+    const url = URL.createObjectURL(blob);
+    PRINTS.push({ nome, arquivo: new File([blob], nome, { type: blob.type || 'image/png' }), url });
+    const img = document.createElement('img');
+    img.src = url; img.dataset.print = nome; img.alt = 'Print colado'; img.className = 'print-editor';
+    frag.append(document.createElement('br'), img, document.createElement('br'));
+  });
+  if (!frag.childNodes.length) return;
+  const fim = frag.lastChild;
+  inserirNoEditor(ta._editor, frag);
+  if (!fim.nextSibling) {
+    // No fim do texto, uma quebra sozinha não aparece: a segunda põe o cursor na linha de baixo do print
+    fim.after(document.createElement('br'));
+    const r = document.createRange();
+    r.setStartAfter(fim); r.collapse(true);
+    const sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(r);
+  }
+  sincronizarEditor(ta);
+}
+function inserirTextoNoEditor(ta, texto) {
+  if (!texto) return;
+  // insertText mantém o Ctrl+Z; sem ele, entra como nó de texto
+  if (!document.execCommand('insertText', false, texto)) inserirNoEditor(ta._editor, document.createTextNode(texto));
+  sincronizarEditor(ta);
+}
+function montarEditor(ta) {
+  if (ta._editor) return;
+  const ed = document.createElement('div');
+  ed.className = 'editor-msg';
+  ed.contentEditable = 'true';
+  ed.setAttribute('role', 'textbox');
+  ed.setAttribute('aria-multiline', 'true');
+  ed.setAttribute('aria-label', ta.getAttribute('aria-label') || ta.placeholder || 'Mensagem');
+  ed.dataset.placeholder = ta.placeholder || '';
+  ed.style.minHeight = Math.max(120, (Number(ta.getAttribute('rows')) || 4) * 24 + 24) + 'px';
+  ta._editor = ed;
+  ta.classList.add('ta-por-tras');
+  ta.tabIndex = -1;
+  ta.after(ed);
+  const dica = document.createElement('p');
+  dica.className = 'editor-dica suave oculto';
+  dica.textContent = 'Para retirar um print, clique nele e aperte Delete.';
+  ed.after(dica);
+  ed.innerHTML = textoParaEditor(ta.value);
+  ed.classList.toggle('vazio', !ta.value.trim());
+  dica.classList.toggle('oculto', !ed.querySelector('img'));
+  // O que a tela gravar no textarea (rascunho, limpeza depois do envio) aparece no editor
+  Object.defineProperty(ta, 'value', {
+    configurable: true,
+    get() { return VALOR_TA.get.call(this); },
+    set(v) {
+      VALOR_TA.set.call(this, v);
+      ed.innerHTML = textoParaEditor(String(v ?? ''));
+      ed.classList.toggle('vazio', !String(v ?? '').trim());
+      dica.classList.toggle('oculto', !ed.querySelector('img'));
+    },
+  });
+  ed.addEventListener('input', () => sincronizarEditor(ta));
+  ed.addEventListener('paste', ev => {
+    ev.preventDefault();
+    const imagens = [...(ev.clipboardData?.items || [])].filter(i => i.kind === 'file' && i.type.startsWith('image/')).map(i => i.getAsFile()).filter(Boolean);
+    if (imagens.length) colarImagensNoEditor(ta, imagens);
+    else inserirTextoNoEditor(ta, ev.clipboardData?.getData('text/plain') || '');
+  });
+  ed.addEventListener('drop', ev => {
+    ev.preventDefault();
+    const imagens = [...(ev.dataTransfer?.files || [])].filter(f => f.type.startsWith('image/'));
+    if (imagens.length) colarImagensNoEditor(ta, imagens);
+    else inserirTextoNoEditor(ta, ev.dataTransfer?.getData('text/plain') || '');
+  });
+  ed.addEventListener('keydown', ev => {
+    // Sem negrito, itálico e sublinhado: o que vai para o chamado é texto puro
+    if ((ev.ctrlKey || ev.metaKey) && ['b', 'i', 'u'].includes(ev.key.toLowerCase())) ev.preventDefault();
+  });
+  ed.addEventListener('click', ev => {
+    // Dentro de um <label>, o clique passaria o foco para o textarea escondido
+    if (ed.closest('label')) ev.preventDefault();
+    // Clique no print o seleciona, para o Delete retirar
+    if (ev.target.nodeName === 'IMG') {
+      const r = document.createRange();
+      r.selectNode(ev.target);
+      const sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(r);
+    }
+  });
+  ta.addEventListener('focus', () => ed.focus());
+  ta.addEventListener('invalid', () => ed.focus());   // "preencha este campo" leva ao editor
+}
+function montarEditores(raiz) { raiz.querySelectorAll('textarea[data-colar-prints]').forEach(montarEditor); }
+document.addEventListener('DOMContentLoaded', () => montarEditores(document));
+new MutationObserver(() => montarEditores(document)).observe(document.documentElement, { childList: true, subtree: true });
+
 /* Corpo da ação com as imagens no lugar das marcas; os demais anexos vão para a lista. */
 function corpoComPrints(html, anexos) {
   const resto = [];

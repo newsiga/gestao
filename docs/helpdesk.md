@@ -355,6 +355,8 @@ Não sai e-mail **para o cliente**: ação interna, resolução automática por 
 
 **Modo de envio** (`EMAIL_MODO` no config): `desligado` (padrão; o e-mail é montado, fica como "suspenso" em *E-mails › Enviados* e vai ao histórico como "não enviado"), `teste` (tudo vai para `EMAIL_TESTE_PARA`, com o destinatário real no assunto) e `producao`. Sem token do Postmark, vale `desligado`. Com o envio desligado, o cron marca os pendentes como suspensos, para não disparar e-mail velho quando ligar.
 
+**E-mails liberados no modo teste** (piloto de teste, 17/12/2026; `separar_liberados_teste()` em `email-envio.php`): no modo `teste`, o e-mail sai de verdade para quem está no parâmetro `email_teste_liberados` (lista separada por vírgula) e para a equipe ativa. **Desde 18/12/2026, quem não está na lista só fica de fora** (Felipe): o e-mail sai para os liberados, e o histórico do chamado mostra "não enviado a …, fora dos liberados". Antes, um único endereço em cópia fora da lista desviava o e-mail inteiro para `EMAIL_TESTE_PARA`, e o solicitante liberado ficava sem receber (caso do Armando no #9949, com o tibecker@ em cópia). Sem nenhum destinatário liberado, o e-mail continua indo só para `EMAIL_TESTE_PARA`, com o destinatário real no assunto.
+
 **Histórico:** cada envio, falha definitiva ou e-mail não enviado entra no histórico do chamado (`campo = 'email'`), visível só para a equipe. A linha tem o link **Visualizar e-mail** (De, Data, Para, Assunto, Situação e a prévia), como no Movidesk; `valor_anterior = 'fila:<id>'` liga a linha ao e-mail. Para consultor, o código dos links Concordo / Não concordo fica escondido na prévia.
 
 **Concordo / Não concordo** (`resolucao.php`): o link abre uma página de confirmação; a gravação é só no clique (POST), porque leitores de e-mail e antivírus abrem links sozinhos. Token de uso único (só o hash no banco), válido enquanto o chamado estiver Resolvido. Não concordo volta para Em atendimento e aceita um comentário opcional, gravado como ação pública.
@@ -428,3 +430,13 @@ Pedido do Felipe no piloto de teste: ele só soube do primeiro chamado do Cleito
   - Parâmetro `email_chamado_novo` (1 liga, 0 desliga), em Cadastros › Parâmetros. Migração 010 (a 011 só corrige o texto do parâmetro, para quem rodou a 010 na primeira versão, que mandava para toda a equipe).
   - Uma falha ao montar o aviso vai só para o log: nunca impede a abertura do chamado.
   - No modo teste com e-mails liberados, o aviso sai de verdade, porque o destinatário é da equipe.
+
+## Editor com o print no meio do texto (18/12/2026, HD-37)
+
+Pedido do Felipe depois da dúvida do Armando no piloto: quem monta um chamado com detalhes e prints precisa ver onde cada print está no texto. Antes, a caixa de mensagem mostrava só a marca `[print-…]` e a miniatura embaixo.
+
+- Cada campo de mensagem com prints (novo chamado, resposta do cliente, ação da equipe) ganha um editor (`montarEditor()` em `helpdesk.js`) que mostra o print colado no ponto do texto. Clicar no print o seleciona; Delete retira.
+- **O servidor não mudou.** O campo de texto original continua no formulário, escondido, e é o que vai no envio: o editor grava nele o texto com a marca `[print-…png]` no lugar de cada imagem, como antes. O que a tela grava no campo (rascunho salvo por ticket, limpeza depois do envio, redesenho da tela do ticket) aparece no editor.
+- Só texto puro entra: colar texto com formatação (Word, e-mail, página) entra como texto, e Ctrl+B, Ctrl+I e Ctrl+U não fazem nada. Arrastar uma imagem para a caixa funciona como colar.
+- Rascunho guardado com print e reaberto depois de recarregar a página mostra a marca como texto, porque a imagem colada só fica na memória da página (comportamento de antes).
+- Teste: página de teste no Edge em modo headless, com o `helpdesk.js` real (colar imagem e texto, retirar o print, rascunho, limpeza, campo obrigatório).
