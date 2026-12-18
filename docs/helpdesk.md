@@ -10,7 +10,7 @@ Mockup das telas: https://claude.ai/artifact/V74R5B8g821jaVtj6ve5Jt
 
 **Cliente (portal):**
 - Painel com pendentes, abertos hoje e resolvidos aguardando aprovação; abas Pendentes, Aguardando minha aprovação, Encerrados e Todos.
-- Abrir chamado com serviço, categoria, assunto, mensagem, prints colados (Ctrl+V), anexos de até 20 MB e cópias.
+- Abrir chamado com serviço, categoria, assunto, mensagem, prints colados (Ctrl+V), anexos de até 20 MB e cópias. Até 10 anexos por envio, escolhidos de uma vez ou aos poucos: cada clique em Anexar soma à lista, com × para retirar (18/12/2026; vale também para as respostas e as ações da equipe).
 - Responder pelo portal ou pelo e-mail; Concordo / Não concordo pelo portal ou pelos botões do e-mail, sem login.
 - Incluir ou retirar e-mails em cópia pelo ticket.
 - Status com dono: "Aguardando seu retorno", "Aguardando » Chamado TOTVS".

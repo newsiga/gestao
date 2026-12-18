@@ -203,6 +203,11 @@ a.hoje .hoje-r { font-size: 13px; font-weight: 600; margin-top: 6px; }
 .tk-anexar:hover { border-color: var(--primaria); }
 .tk-anexar input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 .tk-anexar:focus-within { outline: 2px solid var(--primaria); outline-offset: 2px; }
+/* Anexos escolhidos antes de enviar, com × para retirar (18/12/2026) */
+.anexos-escolhidos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.anexo-escolhido { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border: 1px solid var(--borda); border-radius: 999px; background: #F7F8F5; font-size: 13px; max-width: 100%; }
+.anexo-escolhido button { border: 0; background: none; font-size: 18px; line-height: 1; padding: 2px 6px; cursor: pointer; color: var(--suave); border-radius: 999px; }
+.anexo-escolhido button:hover { background: var(--linha); color: var(--erro); }
 .tk-enviar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .tk-enviar label { display: flex; align-items: center; gap: 8px; }
 .tk-enviar select { font: inherit; font-size: 14px; padding: 9px; border: 1px solid #C9D1CB; border-radius: 8px; min-height: 44px; background: #fff; }

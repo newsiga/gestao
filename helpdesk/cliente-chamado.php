@@ -90,19 +90,14 @@ document.getElementById('conteudo').addEventListener('click', async ev => {
   }
 });
 
-document.getElementById('conteudo').addEventListener('change', ev => {
-  if (ev.target.id !== 'arquivos') return;
-  const n = ev.target.files.length;
-  document.getElementById('nArquivos').textContent = n ? `${n} arquivo${n > 1 ? 's' : ''} selecionado${n > 1 ? 's' : ''}` : 'Anexar arquivos';
-});
-
+// Anexos: a lista e o contador ficam com helpdesk.js (acumularAnexos), que soma cada escolha
 document.getElementById('conteudo').addEventListener('submit', async ev => {
   if (ev.target.id !== 'formResp') return;
   ev.preventDefault();
   const btn = ev.target.querySelector('button[type=submit]');
   btn.disabled = true;
   try {
-    await postar('salvar-acao.php', { chamado_id: id, texto: ev.target.texto.value, arquivos: [...document.getElementById('arquivos').files, ...printsParaEnviar(ev.target.texto)] });
+    await postar('salvar-acao.php', { chamado_id: id, texto: ev.target.texto.value, arquivos: [...arquivosEscolhidos(document.getElementById('arquivos')), ...printsParaEnviar(ev.target.texto)] });
     limparPrints();
     document.getElementById('msg').classList.add('oculto');
     await carregar();

@@ -113,11 +113,63 @@ function anexoMaxMb() { return Number(document.querySelector('meta[name="anexo-m
 document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.type !== 'file' || !t.files?.length) return;
-  const max = anexoMaxMb(), grandes = [...t.files].filter(f => f.size > max * 1048576);
-  if (!grandes.length) return;
-  alert(grandes.map(f => `"${f.name}" tem ${tamanhoLegivel(f.size)}.`).join('\n') + `\n\nO limite de cada anexo é ${max} MB. Escolha os arquivos de novo, sem ${grandes.length > 1 ? 'esses' : 'esse'}.`);
-  t.value = '';
+  const max = anexoMaxMb(), todos = [...t.files], grandes = todos.filter(f => f.size > max * 1048576);
+  if (!t.multiple) {
+    if (!grandes.length) return;
+    alert(grandes.map(f => `"${f.name}" tem ${tamanhoLegivel(f.size)}.`).join('\n') + `\n\nO limite de cada anexo é ${max} MB. Escolha outro arquivo.`);
+    t.value = '';
+    return;
+  }
+  // Campo de vários anexos: cada escolha soma à lista (anexosAcumulados, abaixo)
+  if (grandes.length) {
+    alert(grandes.map(f => `"${f.name}" tem ${tamanhoLegivel(f.size)}.`).join('\n') + `\n\nO limite de cada anexo é ${max} MB. ${grandes.length > 1 ? 'Esses ficaram' : 'Esse ficou'} de fora${grandes.length < todos.length ? '; os demais foram anexados' : ''}.`);
+  }
+  acumularAnexos(t, todos.filter(f => f.size <= max * 1048576));
 }, true);
+
+/* ---- Vários anexos, escolhidos aos poucos (Armando, 18/12/2026) ----
+   Por padrão, escolher arquivos de novo troca a seleção anterior. Nos campos com "multiple",
+   cada escolha soma à lista, que aparece com o nome, o tamanho e um × para retirar cada arquivo.
+   As telas enviam arquivosEscolhidos(input) no lugar de input.files. */
+const ANEXOS_MAX = 10; // o mesmo ANEXO_MAX_POR_ACAO de anexos.php
+function arquivosEscolhidos(input) { return input?._anexos ? [...input._anexos] : []; }
+function acumularAnexos(input, novos) {
+  const lista = input._anexos || [];
+  const chave = f => f.name + '|' + f.size + '|' + f.lastModified;
+  novos.forEach(f => { if (!lista.some(g => chave(g) === chave(f))) lista.push(f); });
+  if (lista.length > ANEXOS_MAX) {
+    alert(`São no máximo ${ANEXOS_MAX} arquivos por envio. Ficaram os ${ANEXOS_MAX} primeiros.`);
+    lista.length = ANEXOS_MAX;
+  }
+  input._anexos = lista;
+  input.value = '';   // libera escolher de novo o mesmo arquivo, se ele for retirado
+  desenharAnexos(input);
+}
+function desenharAnexos(input) {
+  const lista = input._anexos || [];
+  const rotulo = input.closest('label');
+  let box = input._lista;
+  if (!box || !box.isConnected) {
+    box = document.createElement('div');
+    box.className = 'anexos-escolhidos';
+    box._input = input;
+    // Botão de anexar numa linha com o Enviar: a lista vai acima da linha; campo comum: abaixo do campo
+    if (rotulo?.classList.contains('tk-anexar')) rotulo.parentElement.before(box); else (rotulo || input).after(box);
+    input._lista = box;
+  }
+  box.innerHTML = lista.map((f, i) => `<span class="anexo-escolhido"><span aria-hidden="true">📎</span> ${esc(f.name)} <span class="suave">${tamanhoLegivel(f.size)}</span>`
+    + `<button type="button" data-tirar-anexo="${i}" aria-label="Retirar ${esc(f.name)}" title="Retirar">×</button></span>`).join('');
+  box.classList.toggle('oculto', !lista.length);
+  const n = rotulo?.querySelector('#nArquivos');
+  if (n) n.textContent = lista.length ? `${lista.length} arquivo${lista.length > 1 ? 's' : ''} · anexar mais` : 'Anexar arquivos';
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-tirar-anexo]');
+  if (!b) return;
+  const input = b.closest('.anexos-escolhidos')._input;
+  input._anexos.splice(Number(b.dataset.tirarAnexo), 1);
+  desenharAnexos(input);
+});
 document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-anexo-max]').forEach(el => { el.textContent = anexoMaxMb(); }));
 
 function tamanhoLegivel(bytes) {

@@ -93,7 +93,7 @@ document.getElementById('form').addEventListener('submit', async ev => {
   ev.preventDefault();
   const btn = document.getElementById('enviar');
   const dados = Object.fromEntries(new FormData(ev.target).entries());
-  dados.arquivos = [...document.getElementById('arquivos').files, ...printsParaEnviar(ev.target.mensagem)];
+  dados.arquivos = [...arquivosEscolhidos(document.getElementById('arquivos')), ...printsParaEnviar(ev.target.mensagem)];
   btn.disabled = true;
   try {
     const r = await postar('salvar-chamado.php', dados);

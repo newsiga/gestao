@@ -101,5 +101,6 @@ Sugestões aprovadas pelo Felipe em 13/12/2026, na ordem de valor que ele deu.
 | — | **Migração ajustada:** imagens no tamanho do Movidesk, prints pequenos de planilha preservados e 41 clientes sem organização no Movidesk ligados pela empresa do domínio do e-mail. | 16/12/2026 |
 | — | **Lista de tickets ordena pelas colunas:** o campo Ordem saiu; cada coluna tem seta, um clique ordena e outro inverte. | 16/12/2026 |
 | — | **Assinaturas dos consultores na produção:** as 6 assinaturas cadastradas na homologação foram copiadas para a produção. | 16/12/2026 |
+| — | **Vários anexos escolhidos aos poucos** (Armando, piloto de teste): cada clique em Anexar soma arquivos à lista, em vez de trocar a escolha anterior; cada arquivo aparece com o tamanho e um × para retirar. Vale no novo chamado, na resposta do cliente e na ação da equipe. | 18/12/2026 |
 
 Item da lista antiga que mudou de lugar: o **aviso por e-mail ao responsável**, que estava em "Depois da produção", virou o HD-13 (Go-live) em 15/12/2026.

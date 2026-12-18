@@ -453,10 +453,7 @@ raiz.addEventListener('change', async ev => {
   } else if (t.dataset.ver) {
     ver[t.dataset.ver] = t.checked;
     document.querySelector('.tl').innerHTML = linhaDoTempo();
-  } else if (t.id === 'arquivos') {
-    const n = t.files.length;
-    document.getElementById('nArquivos').textContent = n ? `${n} arquivo${n > 1 ? 's' : ''} selecionado${n > 1 ? 's' : ''}` : 'Anexar arquivos';
-  } else if (t.id === 'selStatusTopo') {
+  } else if (t.id === 'selStatusTopo') {   // anexos: lista e contador ficam com helpdesk.js (acumularAnexos)
     const novo = t.value;
     if (dados.chamado.status === 'resolvido') {
       if (!confirm('Reabrir este ticket? Ele volta para Em atendimento.')) { t.value = 'resolvido'; return; }
@@ -555,7 +552,7 @@ raiz.addEventListener('submit', async ev => {
         ...classif,
         chamado_id: id, texto: form.texto.value, publica: interna ? 0 : 1,
         incluir_assinatura: !interna && ASSINATURA_HTML && incluirAssinatura ? 1 : 0,
-        novo_status: form.novo_status.value, arquivos: [...document.getElementById('arquivos').files, ...printsParaEnviar(form.texto)],
+        novo_status: form.novo_status.value, arquivos: [...arquivosEscolhidos(document.getElementById('arquivos')), ...printsParaEnviar(form.texto)],
         ap_data: f.get('ap_data'), ap_inicio: f.get('ap_inicio'), ap_fim: f.get('ap_fim'),
       });
       form.texto.value = '';
