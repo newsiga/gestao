@@ -312,23 +312,8 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 /* ---- Bloco de código (17/12/2026) ----
-   Botão "Código" junto do texto: põe o trecho selecionado entre linhas com ```; o servidor mostra em
-   fonte de largura fixa (texto_para_html). Na exibição, cada bloco ganha o botão Copiar. */
-document.addEventListener('click', ev => {
-  const b = ev.target.closest('[data-codigo]');
-  if (!b) return;
-  const caixa = b.closest('form') || document;
-  const t = caixa.querySelector('textarea[data-colar-prints]');
-  if (!t) return;
-  const ini = t.selectionStart, fim = t.selectionEnd;
-  const antes = t.value.slice(0, ini), sel = t.value.slice(ini, fim), depois = t.value.slice(fim);
-  const quebraAntes = antes && !antes.endsWith('\n') ? '\n' : '';
-  const quebraDepois = depois && !depois.startsWith('\n') ? '\n' : '';
-  t.value = antes + quebraAntes + '```\n' + (sel || '') + '\n```' + quebraDepois + depois;
-  const cursor = (antes + quebraAntes + '```\n').length + (sel ? sel.length : 0);
-  t.focus(); t.setSelectionRange(cursor, cursor);
-  t.dispatchEvent(new Event('input', { bubbles: true }));
-});
+   Trecho entre linhas com ``` vira bloco em fonte de largura fixa (texto_para_html); na exibição,
+   cada bloco ganha o botão Copiar. O botão "Código" das telas foi tirado a pedido do Felipe (17/12). */
 function prepararCodigos(raiz) {
   raiz.querySelectorAll('pre.codigo:not([data-copiar])').forEach(pre => {
     pre.dataset.copiar = '1';

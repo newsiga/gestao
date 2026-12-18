@@ -26,7 +26,6 @@ topo('Novo chamado', eh_equipe() ? 'tickets' : 'novo');
   <label class="campo">Mensagem
     <textarea name="mensagem" rows="8" required data-colar-prints placeholder="Descreva o problema com o máximo de detalhes: rotina, passos, mensagem de erro. Você pode colar prints aqui (Ctrl+V)."></textarea>
   </label>
-  <div class="barra-texto"><button type="button" class="btn-codigo" data-codigo title="Selecione o trecho (SQL, código, log) e clique para mostrar em bloco de código">{ } Código</button></div>
   <label class="campo">Anexos <span class="ajuda">Prints, XML, PDF, planilhas. Até 10 arquivos de até <span data-anexo-max>20</span> MB cada.</span>
     <input type="file" id="arquivos" multiple>
   </label>
