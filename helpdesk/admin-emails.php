@@ -22,7 +22,7 @@ topo('E-mails', 'emails');
     <button type="button" data-aba="recebidos">Recebidos</button>
     <button type="button" data-aba="enviados">Enviados <span class="badge oculto" id="nErro"></span></button>
   </div>
-  <div id="lista" class="tabela-box sem-borda"><div class="vazio">Carregando…</div></div>
+  <div id="lista" class="tabela-box sem-borda"><?= esqueleto_html() ?></div>
 </div>
 
 <dialog id="dlg" class="dlg-email">

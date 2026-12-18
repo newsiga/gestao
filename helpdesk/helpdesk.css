@@ -95,6 +95,43 @@ h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 12px;
 .login-box .logo span { font-weight: 500; font-size: 16px; letter-spacing: 0; color: var(--suave); margin-left: 8px; }
 .oculto { display: none !important; }
 
+/* Entrada e criação de senha com a marca (17/12/2026) */
+.login-split { display: block; padding: 0; }
+.login-tela { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); min-height: 100vh; }
+.login-marca { background: radial-gradient(circle at 85% 10%, rgba(185, 245, 69, .16), transparent 42%), linear-gradient(160deg, #123D32 0%, var(--topo) 70%);
+  color: #fff; padding: 48px 56px; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; }
+.login-marca-logo { font-weight: 800; font-size: 30px; letter-spacing: -2px; }
+.login-marca-logo span { font-weight: 500; font-size: 16px; letter-spacing: 0; color: var(--destaque); margin-left: 8px; }
+.login-marca h1 { font-size: 38px; line-height: 1.15; letter-spacing: -1px; margin: 0 0 12px; }
+.login-marca p { font-size: 17px; line-height: 1.5; color: #CFE0D7; max-width: 440px; margin: 0 0 28px; }
+.login-beneficios { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 14px; font-size: 15px; color: #E4EEE9; }
+.login-beneficios li { display: flex; align-items: center; gap: 12px; }
+.marca-check { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(185, 245, 69, .18); color: var(--destaque); font-size: 13px; font-weight: 700; flex: none; }
+.login-marca-rodape { font-size: 13px; color: #A9C2B6; }
+.login-marca-rodape a { color: #fff; }
+.login-split .login-box { align-self: center; justify-self: center; margin: 32px 24px; max-width: 420px; border: 0; box-shadow: 0 18px 50px rgba(12, 42, 35, .10); padding: 36px; }
+.login-titulo { font-size: 24px; margin: 0 0 4px; }
+.login-links { text-align: center; }
+.senha-caixa { position: relative; display: block; }
+.senha-caixa input { width: 100%; padding-right: 88px; }
+.ver-senha { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--link); padding: 8px 10px; min-height: 36px; cursor: pointer; border-radius: 6px; }
+.ver-senha:hover { background: #F1F4EF; }
+@media (max-width: 860px) {
+  .login-tela { grid-template-columns: minmax(0, 1fr); }
+  .login-marca { padding: 24px; gap: 8px; }
+  .login-marca h1 { font-size: 24px; margin: 8px 0 4px; }
+  .login-marca p { font-size: 15px; margin: 0; }
+  .login-beneficios, .login-marca-rodape { display: none; }
+  .login-split .login-box { margin: 20px 16px 32px; padding: 24px; box-shadow: 0 8px 24px rgba(12, 42, 35, .08); }
+}
+
+/* Esqueleto de carregamento no lugar do "Carregando…" (17/12/2026) */
+.esqueleto { padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; }
+.esqueleto .esq-linha { display: flex; gap: 16px; align-items: center; }
+.esqueleto .esq-barra { height: 12px; border-radius: 6px; background: linear-gradient(90deg, #ECEFEA 25%, #F7F8F5 37%, #ECEFEA 63%); background-size: 400% 100%; animation: esq-brilho 1.4s ease infinite; }
+@keyframes esq-brilho { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+@media (prefers-reduced-motion: reduce) { .esqueleto .esq-barra { animation: none; } }
+
 /* Utilitários */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 button.link { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--link); cursor: pointer; }

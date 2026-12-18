@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/tela-publica.php';
 
 $erro = '';
 $email = '';
@@ -53,15 +54,19 @@ if (esta_logado()) {
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="helpdesk.css?v=<?= filemtime(__DIR__ . '/helpdesk.css') ?>">
 </head>
-<body class="login-body">
+<body class="login-body login-split">
+<div class="login-tela">
+  <?php marca_publica(); ?>
   <form class="login-box" method="POST">
-    <div class="logo">newsiga<span>Suporte</span></div>
-    <div class="suave">Acesse para abrir e acompanhar seus chamados.</div>
+    <div><h2 class="login-titulo">Entrar</h2>
+      <div class="suave">Use o seu e-mail e a senha criada pelo link do e-mail de acesso.</div></div>
     <?php if ($erro): ?><div class="aviso erro"><?= htmlspecialchars($erro) ?></div><?php endif; ?>
     <label class="campo">E-mail<input type="email" name="email" value="<?= htmlspecialchars($email) ?>" required autofocus autocomplete="username"></label>
     <label class="campo">Senha<input type="password" name="senha" required autocomplete="current-password"></label>
     <button type="submit" class="btn">Entrar</button>
-    <div class="suave"><a href="esqueci-senha.php">Esqueci a senha</a> · <a href="como-usar.php">Como usar o portal</a></div>
+    <div class="suave login-links"><a href="esqueci-senha.php">Esqueci a senha</a> · <a href="como-usar.php">Como usar o portal</a></div>
   </form>
+</div>
+<?php mostrar_senha_js(); ?>
 </body>
 </html>

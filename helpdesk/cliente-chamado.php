@@ -9,7 +9,7 @@ topo('Chamado', 'painel');
 <div><a class="btn sec btn-voltar" href="cliente-painel.php"><span aria-hidden="true">←</span> Voltar aos chamados</a></div>
 
 <div id="msg" class="oculto"></div>
-<div id="conteudo"><div class="vazio">Carregando…</div></div>
+<div id="conteudo"><?= esqueleto_html() ?></div>
 
 <script>
 const id = Number(parametroUrl('id'));

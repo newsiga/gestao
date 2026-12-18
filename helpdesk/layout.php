@@ -53,6 +53,17 @@ function topo(string $titulo, string $ativo): void
 <?php
 }
 
+/** Esqueleto de carregamento, igual ao esqueleto() do helpdesk.js, para o HTML inicial da página. */
+function esqueleto_html(int $linhas = 6): string
+{
+    $larguras = [[46, 14, 12, 16], [38, 14, 10, 18], [52, 12, 14, 12], [41, 16, 12, 14]];
+    $h = '<div class="esqueleto" aria-busy="true"><span class="sr">Carregando…</span>';
+    for ($i = 0; $i < $linhas; $i++) {
+        $h .= '<div class="esq-linha">' . implode('', array_map(fn($w) => '<span class="esq-barra" style="width:' . $w . '%"></span>', $larguras[$i % 4])) . '</div>';
+    }
+    return $h . '</div>';
+}
+
 function rodape(): void
 {
     echo "</main>\n</body>\n</html>\n";

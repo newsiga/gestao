@@ -16,6 +16,16 @@ function rotuloCliente(c) {
 /* Chave do status na tela da equipe: separa os dois Aguardando. */
 function chaveStatus(c) { return c.status === 'aguardando' && c.justificativa === 'chamado_totvs' ? 'aguardando_totvs' : c.status; }
 
+/** Esqueleto de carregamento (barras cinza que brilham) no lugar do "Carregando…". */
+function esqueleto(linhas = 6) {
+  const larguras = [[46, 14, 12, 16], [38, 14, 10, 18], [52, 12, 14, 12], [41, 16, 12, 14]];
+  let h = '<div class="esqueleto" aria-busy="true"><span class="sr">Carregando…</span>';
+  for (let i = 0; i < linhas; i++) {
+    h += '<div class="esq-linha">' + larguras[i % 4].map(w => `<span class="esq-barra" style="width:${w}%"></span>`).join('') + '</div>';
+  }
+  return h + '</div>';
+}
+
 function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }

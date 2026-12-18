@@ -29,7 +29,7 @@ topo('Tickets', 'tickets');
   <button type="button" class="filtro-tag oculto" id="tagResolvem" title="Remover este filtro">Resolvem sozinhos amanhã ✕</button>
 </form>
 
-<section class="tabela-box"><div id="lista"><div class="vazio">Carregando…</div></div></section>
+<section class="tabela-box"><div id="lista"><?= esqueleto_html() ?></div></section>
 <div id="paginas" style="display:flex;gap:8px;justify-content:flex-end"></div>
 
 <script>
@@ -82,7 +82,7 @@ async function carregar() {
   tagIdade.classList.toggle('oculto', !filtro.idade);
   tagIdade.textContent = `Novo ou Em atendimento, abertos há ${filtro.idade} dias ou mais ✕`;
   document.getElementById('tagResolvem').classList.toggle('oculto', filtro.resolvem !== 'amanha');
-  box.innerHTML = '<div class="vazio">Carregando…</div>';
+  box.innerHTML = esqueleto();
   try {
     const d = await getJson('listar-chamados.php?' + qs);
     const ate = Math.min(d.total, d.pagina * d.por_pagina);

@@ -38,7 +38,7 @@ topo('Chamados', 'painel');
     <button type="button" data-aba="todos">Todos</button>
     <button type="button" class="filtro-tag oculto" id="tagHoje" title="Remover este filtro" style="margin:6px 0 6px auto;min-height:36px;padding:6px 12px">Abertos hoje ✕</button>
   </div>
-  <div id="lista"><div class="vazio">Carregando…</div></div>
+  <div id="lista"><?= esqueleto_html() ?></div>
 </section>
 
 <script>
@@ -99,7 +99,7 @@ async function carregarPainel() {
 
 async function carregarLista() {
   const box = document.getElementById('lista');
-  box.innerHTML = '<div class="vazio">Carregando…</div>';
+  box.innerHTML = esqueleto();
   try {
     const d = await getJson('listar-chamados.php?' + (hoje ? 'aba=todos&periodo=hoje' : 'aba=' + aba));
     if (!d.chamados.length) { box.innerHTML = '<div class="vazio">Nenhum chamado aqui.</div>'; return; }

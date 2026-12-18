@@ -25,7 +25,7 @@ topo('Horas', 'horas');
 
 <div class="horas-grade" id="grupos"></div>
 
-<section class="tabela-box"><div id="lista"><div class="vazio">Carregando…</div></div></section>
+<section class="tabela-box"><div id="lista"><?= esqueleto_html() ?></div></section>
 
 <script>
 const hm = m => { m = Number(m) || 0; return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; };
@@ -49,7 +49,7 @@ async function carregar() {
   document.getElementById('baixar').href = 'horas-dados.php?' + qs + '&formato=csv';
   history.replaceState(null, '', '?' + qs);
   const box = document.getElementById('lista');
-  box.innerHTML = '<div class="vazio">Carregando…</div>';
+  box.innerHTML = esqueleto();
   try {
     const d = await getJson('horas-dados.php?' + qs);
     if (d.admin && !carregouConsultores) {

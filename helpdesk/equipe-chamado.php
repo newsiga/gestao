@@ -17,7 +17,7 @@ topo('Atendimento', 'tickets');
 ?>
 <div id="msg" class="oculto"></div>
 <div id="avisoSalvo" class="sr" aria-live="polite"></div>
-<div id="conteudo"><div class="vazio">Carregando…</div></div>
+<div id="conteudo"><?= esqueleto_html() ?></div>
 
 <script>
 const id = Number(parametroUrl('id'));

@@ -6,6 +6,7 @@
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/comum.php';
 require_once __DIR__ . '/senha-tokens.php';
+require_once __DIR__ . '/tela-publica.php';
 
 header('Referrer-Policy: no-referrer');
 $token = (string) ($_POST['t'] ?? $_GET['t'] ?? '');
@@ -48,9 +49,10 @@ $primeiro = $t && $t['token_tipo'] === 'acesso';
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="helpdesk.css?v=<?= filemtime(__DIR__ . '/helpdesk.css') ?>">
 </head>
-<body class="login-body">
+<body class="login-body login-split">
+<div class="login-tela">
+  <?php marca_publica(); ?>
   <form class="login-box" method="POST">
-    <div class="logo">newsiga<span>Suporte</span></div>
     <?php if ($feito): ?>
       <div class="aviso verde">Senha gravada. Agora é só entrar com o seu e-mail e a nova senha.</div>
       <a class="btn" href="login.php">Entrar</a>
@@ -58,7 +60,7 @@ $primeiro = $t && $t['token_tipo'] === 'acesso';
       <div class="aviso erro">Este link não vale mais: já foi usado, passou do prazo ou está incompleto.</div>
       <a class="btn" href="esqueci-senha.php">Pedir um novo link</a>
     <?php else: ?>
-      <div><strong><?= $primeiro ? 'Crie sua senha' : 'Crie uma nova senha' ?></strong>
+      <div><h2 class="login-titulo"><?= $primeiro ? 'Crie sua senha' : 'Crie uma nova senha' ?></h2>
         <div class="suave"><?= htmlspecialchars($t['nome']) ?> · <?= htmlspecialchars($t['email']) ?></div></div>
       <?php if ($erro): ?><div class="aviso erro"><?= htmlspecialchars($erro) ?></div><?php endif; ?>
       <input type="hidden" name="csrf" value="<?= htmlspecialchars(csrf_token()) ?>">
@@ -69,5 +71,7 @@ $primeiro = $t && $t['token_tipo'] === 'acesso';
       <button type="submit" class="btn">Gravar senha</button>
     <?php endif; ?>
   </form>
+</div>
+<?php mostrar_senha_js(); ?>
 </body>
 </html>
