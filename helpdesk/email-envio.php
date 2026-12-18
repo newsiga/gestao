@@ -96,7 +96,8 @@ function separar_liberados_teste(PDO $db, string $para, ?string $cc): array
 {
     static $lista = null;
     if ($lista === null) {
-        $lista = array_filter(array_map(fn($x) => strtolower(trim($x)), explode(',', parametro('email_teste_liberados', ''))));
+        // Separados por vírgula, ponto e vírgula, espaço ou quebra de linha, como o campo "Em cópia" (18/12/2026)
+        $lista = array_map('strtolower', preg_split('/[\s,;]+/', parametro('email_teste_liberados', ''), -1, PREG_SPLIT_NO_EMPTY));
         $equipe = $db->query("SELECT LOWER(email) FROM usuarios WHERE tipo IN ('consultor','admin') AND status = 'ativo'")->fetchAll(PDO::FETCH_COLUMN);
         $lista = array_flip(array_merge($lista, $equipe));
     }
