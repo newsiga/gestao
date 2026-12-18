@@ -238,28 +238,54 @@ document.addEventListener('DOMContentLoaded', () => desenharAbas(window.ticketAt
    As telas da equipe consultam novidades.php a cada minuto. Resposta nova em ticket do
    usuário (ou sem responsável) toca um som, mostra um aviso e o número no menu Tickets e
    no título da aba. A marca some quando o responsável abre o ticket (chamado-dados.php).
+   Chamado novo sem responsável (Felipe, 18/12/2026): avisa toda a equipe, com som próprio
+   (três notas subindo), aviso e selo laranja no menu, até alguém assumir o chamado.
    O navegador só libera som depois do primeiro clique ou tecla na página: até lá, o aviso
    sonoro fica pendente e toca no primeiro clique. */
-const RESP_CHAVE = 'hd_respostas_avisadas', RESP_INTERVALO = 60000;
+const RESP_CHAVE = 'hd_respostas_avisadas', NOVOS_CHAVE = 'hd_novos_avisados', RESP_INTERVALO = 60000;
 const TITULO_PAGINA = document.title;
 let somCtx = null, somPendente = null;
 function chipRespondeu(c) {
   return c.cliente_respondeu_em ? `<span class="chip respondeu" title="Cliente respondeu em ${dataHora(c.cliente_respondeu_em)}"><span aria-hidden="true">💬</span> Cliente respondeu</span>` : '';
 }
-function respostasAvisadas() { try { return JSON.parse(localStorage.getItem(RESP_CHAVE)) || {}; } catch (e) { return {}; } }
+function lerAvisados(chave) { try { return JSON.parse(localStorage.getItem(chave)) || {}; } catch (e) { return {}; } }
 function liberarSom() {
   try {
     somCtx = somCtx || new (window.AudioContext || window.webkitAudioContext)();
-    if (somCtx.state === 'suspended') somCtx.resume().then(() => { if (somPendente) avisarRespostas(somPendente); });
+    if (somCtx.state === 'suspended') somCtx.resume().then(() => { if (somPendente) avisarNovidades(somPendente); });
   } catch (e) { /* navegador sem áudio: fica só o aviso visual */ }
+  pedirPermissaoNotificacao();
 }
 document.addEventListener('pointerdown', liberarSom);
 document.addEventListener('keydown', liberarSom);
-/* "Ding-dong" curto, gerado pelo navegador (sem arquivo de som). */
-function tocarAviso() {
+/* Pop-up do Windows (notificação do navegador, Felipe, 18/12/2026): aparece quando o helpdesk
+   não está em foco (navegador minimizado ou atrás de outro programa). A permissão é pedida no
+   primeiro clique numa tela da equipe, porque o navegador só pergunta depois de um gesto. */
+function pedirPermissaoNotificacao() {
+  if (!document.getElementById('abasTickets')) return; // só nas telas da equipe
+  if (!('Notification' in window) || Notification.permission !== 'default') return;
+  try { Notification.requestPermission(); } catch (e) { /* navegador antigo: fica sem o pop-up */ }
+}
+function notificarSistema(titulo, itens, urlVarios) {
+  if (!itens.length || !('Notification' in window) || Notification.permission !== 'granted' || document.hasFocus()) return false;
+  try {
+    const n = new Notification(titulo, {
+      body: itens.slice(0, 3).map(r => `#${r.id} · ${r.assunto} (${r.empresa})`).join('\n') + (itens.length > 3 ? `\ne mais ${itens.length - 3}` : ''),
+      tag: 'hd-' + itens.map(r => r.id).join('-'),
+      icon: 'favicon.svg',
+    });
+    n.onclick = () => { window.focus(); location.href = itens.length === 1 ? 'equipe-chamado.php?id=' + itens[0].id : urlVarios; n.close(); };
+    return true;
+  } catch (e) { return false; }
+}
+/* Sons gerados pelo navegador (sem arquivo): "ding-dong" para resposta do cliente,
+   três notas subindo para chamado novo. */
+const SOM_RESPOSTA = [[988, 0], [740, 0.2]];
+const SOM_NOVO = [[659, 0], [880, 0.16], [1175, 0.32]];
+function tocarAviso(notas = SOM_RESPOSTA) {
   if (!somCtx || somCtx.state !== 'running') return false;
   const t0 = somCtx.currentTime;
-  [[988, 0], [740, 0.2]].forEach(([freq, atraso]) => {
+  notas.forEach(([freq, atraso]) => {
     const o = somCtx.createOscillator(), g = somCtx.createGain();
     o.type = 'sine'; o.frequency.value = freq;
     g.gain.setValueAtTime(0.0001, t0 + atraso);
@@ -270,40 +296,65 @@ function tocarAviso() {
   });
   return true;
 }
-/* Som + aviso na tela das respostas novas; só marca como avisadas se o som tocou. */
-function avisarRespostas(respostas) {
-  const avisadas = respostasAvisadas();
-  const novas = respostas.filter(r => avisadas[r.id] !== r.em);
-  if (!novas.length) { somPendente = null; return; }
-  if (!tocarAviso()) { somPendente = respostas; return; }
+/* Som + aviso na tela das respostas e dos chamados novos ainda não avisados neste navegador;
+   só marca como avisados se o som tocou ou se o pop-up do Windows apareceu (ele tem som próprio).
+   Havendo chamado novo, toca o som de chamado novo. */
+function avisarNovidades(d) {
+  const respAvisadas = lerAvisados(RESP_CHAVE), novosAvisados = lerAvisados(NOVOS_CHAVE);
+  const respostas = d.respostas.filter(r => respAvisadas[r.id] !== r.em);
+  const novos = d.novos.filter(c => novosAvisados[c.id] !== c.em);
+  if (!respostas.length && !novos.length) { somPendente = null; return; }
+  const tocou = tocarAviso(novos.length ? SOM_NOVO : SOM_RESPOSTA);
+  const popNovos = notificarSistema(novos.length > 1 ? `🆕 ${novos.length} chamados novos sem responsável` : '🆕 Chamado novo sem responsável',
+    novos, 'equipe-tickets.php?escopo=sem_responsavel');
+  const popResp = notificarSistema('💬 Cliente respondeu', respostas, 'equipe-tickets.php?status=cliente_respondeu');
+  if (!tocou && !popNovos && !popResp) { somPendente = d; return; }
   somPendente = null;
-  const agora = {};
-  respostas.forEach(r => { agora[r.id] = r.em; });
-  localStorage.setItem(RESP_CHAVE, JSON.stringify(agora));
+  const guardar = (chave, lista) => {
+    const m = {};
+    lista.forEach(r => { m[r.id] = r.em; });
+    localStorage.setItem(chave, JSON.stringify(m));
+  };
+  guardar(RESP_CHAVE, d.respostas);
+  guardar(NOVOS_CHAVE, d.novos);
+  const itens = l => l.slice(0, 5).map(r =>
+    `<a href="equipe-chamado.php?id=${r.id}">#${r.id} · ${esc(r.assunto)} <span class="suave">${esc(r.empresa)}</span></a>`).join('');
   let box = document.getElementById('avisoRespostas');
   if (!box) { box = document.createElement('div'); box.id = 'avisoRespostas'; box.className = 'aviso-resp'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
-  box.innerHTML = `<button type="button" aria-label="Fechar o aviso" data-fechar-aviso-resp>×</button>
-    <strong>💬 Cliente respondeu</strong>` + novas.slice(0, 5).map(r =>
-      `<a href="equipe-chamado.php?id=${r.id}">#${r.id} · ${esc(r.assunto)} <span class="suave">${esc(r.empresa)}</span></a>`).join('');
+  box.innerHTML = `<button type="button" aria-label="Fechar o aviso" data-fechar-aviso-resp>×</button>`
+    + (novos.length ? `<strong>🆕 ${novos.length > 1 ? novos.length + ' chamados novos' : 'Chamado novo'} sem responsável</strong>` + itens(novos) : '')
+    + (respostas.length ? `<strong${novos.length ? ' class="aviso-resp-sep"' : ''}>💬 Cliente respondeu</strong>` + itens(respostas) : '');
+  box.classList.toggle('novo', novos.length > 0);
   box.classList.remove('oculto');
 }
 document.addEventListener('click', ev => { if (ev.target.closest('[data-fechar-aviso-resp]')) document.getElementById('avisoRespostas').classList.add('oculto'); });
+/* Número no menu Tickets: um selo para respostas do cliente e outro, laranja, para chamados novos. */
+function seloMenu(link, classes, n, titulo) {
+  let b = link.querySelector('.' + classes.split(' ').join('.'));
+  if (n && !b) { b = document.createElement('span'); b.className = classes; link.appendChild(b); }
+  if (b) { b.textContent = n; b.title = titulo; b.classList.toggle('oculto', !n); }
+}
 async function vigiarRespostas() {
   let d;
   try { d = await getJson('novidades.php'); } catch (e) { return; }
-  // O ticket aberto nesta tela já está sendo visto (a marca dele cai ao carregar)
-  d.respostas = d.respostas.filter(r => Number(r.id) !== Number(window.ticketAtual));
-  const n = d.respostas.length;
-  document.title = (n ? `(${n}) ` : '') + TITULO_PAGINA;
+  // O ticket aberto nesta tela já está sendo visto (a marca de resposta dele cai ao carregar)
+  const fora = r => Number(r.id) !== Number(window.ticketAtual);
+  d.respostas = (d.respostas || []).filter(fora);
+  d.novos = (d.novos || []).filter(fora);
+  const n = d.respostas.length, nNovos = d.novos.length;
+  document.title = (n + nNovos ? `(${n + nNovos}) ` : '') + TITULO_PAGINA;
   const link = document.querySelector('.topo nav a[href^="equipe-tickets.php"]');
   if (link) {
-    let b = link.querySelector('.badge-resp');
-    if (n && !b) { b = document.createElement('span'); b.className = 'badge-resp'; link.appendChild(b); }
-    if (b) { b.textContent = n; b.title = `${n} ticket(s) com resposta do cliente`; b.classList.toggle('oculto', !n); }
-    link.href = n ? 'equipe-tickets.php?status=cliente_respondeu' : 'equipe-tickets.php';
+    seloMenu(link, 'badge-resp', n, `${n} ticket(s) com resposta do cliente`);
+    seloMenu(link, 'badge-novo', nNovos, `${nNovos} chamado(s) novo(s) sem responsável`);
+    link.href = n ? 'equipe-tickets.php?status=cliente_respondeu' : nNovos ? 'equipe-tickets.php?escopo=sem_responsavel' : 'equipe-tickets.php';
   }
-  avisarRespostas(d.respostas);
-  document.dispatchEvent(new CustomEvent('respostas-cliente', { detail: d.respostas }));
+  avisarNovidades(d);
+  document.dispatchEvent(new CustomEvent('novidades-equipe', { detail: d }));
+}
+/* Assinatura das novidades, para o painel e a lista recarregarem só quando algo mudou. */
+function chaveNovidades(d) {
+  return d.respostas.map(r => r.id + '@' + r.em).join(',') + '|' + d.novos.map(c => c.id).join(',');
 }
 document.addEventListener('DOMContentLoaded', () => {
   if (!document.getElementById('abasTickets')) return; // só nas telas da equipe

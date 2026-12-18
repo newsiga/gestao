@@ -146,12 +146,12 @@ function carregarPainel() {
     .catch(e => { document.getElementById('kpis').innerHTML = `<div class="vazio">${esc(e.message)}</div>`; });
 }
 carregarPainel();
-// Resposta nova do cliente (aviso de helpdesk.js): recarrega para mostrar o destaque
-let respostasVistas = null;
-document.addEventListener('respostas-cliente', ev => {
-  const chave = ev.detail.map(r => r.id + '@' + r.em).join(',');
-  if (respostasVistas !== null && chave !== respostasVistas) carregarPainel();
-  respostasVistas = chave;
+// Resposta do cliente ou chamado novo (aviso de helpdesk.js): recarrega para mostrar
+let novidadesVistas = null;
+document.addEventListener('novidades-equipe', ev => {
+  const chave = chaveNovidades(ev.detail);
+  if (novidadesVistas !== null && chave !== novidadesVistas) carregarPainel();
+  novidadesVistas = chave;
 });
 </script>
 <?php rodape(); ?>

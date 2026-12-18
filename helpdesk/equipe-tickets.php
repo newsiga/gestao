@@ -131,12 +131,12 @@ document.getElementById('paginas').addEventListener('click', ev => {
   if (p) { filtro.pagina = Number(p); carregar(); }
 });
 
-// Resposta nova do cliente (aviso de helpdesk.js): atualiza a lista para mostrar o destaque
-let respostasVistas = null;
-document.addEventListener('respostas-cliente', ev => {
-  const chave = ev.detail.map(r => r.id + '@' + r.em).join(',');
-  if (respostasVistas !== null && chave !== respostasVistas) carregar();
-  respostasVistas = chave;
+// Resposta do cliente ou chamado novo (aviso de helpdesk.js): atualiza a lista
+let novidadesVistas = null;
+document.addEventListener('novidades-equipe', ev => {
+  const chave = chaveNovidades(ev.detail);
+  if (novidadesVistas !== null && chave !== novidadesVistas) carregar();
+  novidadesVistas = chave;
 });
 
 iniciar().catch(e => { document.getElementById('lista').innerHTML = `<div class="vazio">${esc(e.message)}</div>`; });

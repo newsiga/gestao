@@ -68,6 +68,8 @@ try {
     gravar_anexos($db, $acaoId, $arquivos);
     // E-mail "chamado registrado" para solicitante e cópias (entra na fila, junto com o chamado)
     notificar_registrado($db, $chamadoId, $acaoId);
+    // E-mail de chamado novo aos administradores (menos quem abriu em nome do cliente); falha só vai para o log
+    notificar_chamado_novo_admin($db, $chamadoId, $acaoId, (int) $u['id']);
     $db->commit();
 
     responder(['sucesso' => true, 'id' => $chamadoId]);

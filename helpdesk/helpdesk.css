@@ -535,6 +535,10 @@ button.link.perigo { color: var(--erro); }
 .aviso-resp a { text-decoration: none; color: var(--texto); font-size: 14px; }
 .aviso-resp a:hover { text-decoration: underline; }
 .aviso-resp button { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: var(--suave); }
+/* Chamado novo sem responsável (18/12/2026): selo laranja no menu e aviso com borda laranja */
+.badge-novo { display: inline-block; min-width: 18px; padding: 1px 6px; margin-left: 4px; border-radius: 999px; background: #FFA94D; color: var(--topo); font-size: 12px; font-weight: 700; text-align: center; }
+.aviso-resp.novo { border-color: #F5C08A; border-left-color: #E8760C; }
+.aviso-resp .aviso-resp-sep { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--linha); }
 
 /* Como usar o portal (13/12/2026) */
 .como-usar { max-width: 920px; }

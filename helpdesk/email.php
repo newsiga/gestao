@@ -22,6 +22,7 @@ const EMAIL_TIPOS = [
     'resolvido'     => 'Resolução (Concordo / Não concordo)',
     'fechado_aviso' => 'Aviso de chamado fechado',
     'resposta_cliente' => 'Aviso ao responsável: cliente respondeu',
+    'chamado_novo'  => 'Aviso ao administrador: chamado novo',
     'acesso'        => 'Primeiro acesso',
     'senha'         => 'Redefinição de senha',
 ];
@@ -368,6 +369,61 @@ function montar_aviso_resposta_cliente(PDO $db, int $chamadoId, ?int $acaoId, st
     // Assunto sem "[#id]": se o aviso for encaminhado ao endereço de entrada, não é confundido com resposta ao chamado
     enfileirar_email($db, 'resposta_cliente', (int) $c['id'], $acaoId, array_shift($para), $para,
         'Chamado #' . (int) $c['id'] . ' · ' . $titulo . ': ' . $c['assunto'], layout_email($titulo, $corpo));
+}
+
+/**
+ * 9. Aviso de chamado novo por e-mail, só para os administradores ativos (Felipe, 18/12/2026):
+ * e-mail a cada chamado para todos os consultores viraria ruído e passaria a ser ignorado. Os
+ * consultores são avisados nas telas (som, aviso, selo e pop-up do Windows).
+ * Não vai para quem abriu o chamado em nome do cliente. Sai sem o endereço de resposta do chamado,
+ * como o aviso de resposta do cliente. Parâmetro email_chamado_novo = 0 desliga (migração 010).
+ * Uma falha aqui só vai para o log: o aviso nunca impede o chamado de ser aberto.
+ */
+function notificar_chamado_novo_admin(PDO $db, int $chamadoId, int $acaoId, int $autorId): void
+{
+    try {
+        montar_aviso_chamado_novo($db, $chamadoId, $acaoId, $autorId);
+    } catch (Throwable $e) {
+        error_log('[helpdesk] aviso de chamado novo ao administrador, chamado ' . $chamadoId . ': ' . $e->getMessage());
+    }
+}
+
+function montar_aviso_chamado_novo(PDO $db, int $chamadoId, int $acaoId, int $autorId): void
+{
+    if (parametro('email_chamado_novo', '1') !== '1') return;
+    $st = $db->prepare("SELECT c.id, c.assunto, e.nome AS empresa, u.nome AS solicitante, s.nome AS servico, ca.nome AS categoria
+                        FROM chamados c JOIN empresas e ON e.id = c.empresa_id JOIN usuarios u ON u.id = c.solicitante_id
+                        LEFT JOIN servicos s ON s.id = c.servico_id LEFT JOIN categorias ca ON ca.id = c.categoria_id
+                        WHERE c.id = ?");
+    $st->execute([$chamadoId]);
+    $c = $st->fetch();
+    if (!$c) return;
+
+    $st = $db->prepare("SELECT LOWER(email) FROM usuarios WHERE tipo = 'admin' AND status = 'ativo' AND id <> ? ORDER BY id");
+    $st->execute([$autorId]);
+    $para = array_values(array_unique($st->fetchAll(PDO::FETCH_COLUMN)));
+    if (!$para) return;
+
+    $st = $db->prepare('SELECT texto_html FROM chamado_acoes WHERE id = ?');
+    $st->execute([$acaoId]);
+    // Prints e imagens coladas ficam só no chamado: o aviso leva o texto e o link
+    $html = preg_replace('/\[(?:print|imagem)-[\w.-]+\]/', '<em>[imagem no chamado]</em>', (string) $st->fetchColumn());
+    $st = $db->prepare('SELECT COUNT(*) FROM anexos WHERE acao_id = ? AND nome_original NOT REGEXP ?');
+    $st->execute([$acaoId, '^(print|imagem)-']);
+    $nAnexos = (int) $st->fetchColumn();
+
+    $classif = implode(' › ', array_filter([$c['servico'], $c['categoria']]));
+    $corpo = '<p><strong>' . h($c['solicitante']) . '</strong> (' . h($c['empresa']) . ') abriu o chamado '
+        . '<strong>#' . (int) $c['id'] . ' · ' . h($c['assunto']) . '</strong>' . ($classif ? ', em ' . h($classif) : '') . '.</p>'
+        . '<p style="background:#fff7dd;border:1px solid #f0d98a;border-radius:6px;padding:10px 14px">O chamado está <strong>sem responsável</strong>: '
+        . 'quem for atender, classifique e assuma no sistema.</p>'
+        . '<div style="border-left:3px solid #3F8C63;background:#f6f8f5;padding:10px 14px;margin:12px 0">' . $html . '</div>'
+        . ($nAnexos ? '<p style="font-size:13px;color:#6b756f">' . $nAnexos . ($nAnexos === 1 ? ' anexo' : ' anexos') . ' no chamado.</p>' : '')
+        . botao_email(base_url() . '/equipe-chamado.php?id=' . (int) $c['id'], 'Abrir o ticket')
+        . '<p style="font-size:13px;color:#6b756f">Responda pelo sistema: a resposta por e-mail não entra no chamado.</p>';
+    // Assunto sem "[#id]": se o aviso for encaminhado ao endereço de entrada, não é confundido com resposta ao chamado
+    enfileirar_email($db, 'chamado_novo', (int) $c['id'], $acaoId, array_shift($para), $para,
+        'Chamado #' . (int) $c['id'] . ' · Novo chamado: ' . $c['assunto'] . ' (' . $c['empresa'] . ')', layout_email('Novo chamado', $corpo));
 }
 
 /** 6 e 7. Link para criar (primeiro acesso) ou redefinir a senha. */

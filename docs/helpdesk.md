@@ -22,6 +22,7 @@ Mockup das telas: https://claude.ai/artifact/V74R5B8g821jaVtj6ve5Jt
 - Painel centrado na idade dos chamados: cards clicáveis, chamados pendentes (alerta a partir de 15 dias), abertos por serviço e ranking da equipe por resolvidos no mês, com medalhas para os três primeiros.
 - Lista de tickets com filtros, ordenação, abas de tickets abertos (como no Movidesk) e filtro "Cliente respondeu".
 - **Aviso de resposta do cliente:** som, aviso flutuante, número no menu e no título da aba, selo "Cliente respondeu" até o responsável abrir o ticket.
+- **Aviso de chamado novo** para toda a equipe: som próprio, aviso flutuante, selo no menu e pop-up do Windows, enquanto o chamado estiver Novo e sem responsável; e-mail só para os administradores.
 - Ticket: classificação obrigatória (serviço, categoria, urgência, responsável), validada no Enviar; o consultor decide o status; ações públicas e internas; toda ação tem apontamento; ticket travado em Resolvido, Fechado e Cancelado.
 - **Horas:** cada consultor vê as próprias horas do mês; o admin vê todos, com planilha CSV.
 - **Acessos dos clientes:** senhas criptografadas, cada visualização registrada; menu Acessos e link no card Solicitante do ticket.
@@ -415,3 +416,15 @@ Cliente e equipe incluem ou retiram e-mails em cópia pelo próprio ticket (card
 - Cliente: enquanto o chamado aceita resposta (não Fechado nem Cancelado). Equipe: enquanto o chamado é editável.
 - Quem está em cópia recebe os e-mails do chamado e pode responder por e-mail (a resposta entra no chamado).
 - Cada troca vira uma ação interna do sistema ("Cópias alteradas por Fulano. Incluídos: … Retirados: …"), que só a equipe vê.
+
+## Aviso de chamado novo (18/12/2026, HD-36)
+
+Pedido do Felipe no piloto de teste: ele só soube do primeiro chamado do Cleiton porque o Cleiton avisou. Como toda a equipe pode classificar, os avisos nas telas (som, aviso flutuante, selo e pop-up do Windows) vão para todos os consultores e administradores. O **e-mail vai só para os administradores** (Felipe, 18/12/2026): e-mail a cada chamado para todos os consultores viraria ruído, e eles passariam a ignorar os e-mails.
+
+- **Quais chamados:** status Novo e sem responsável. Ficam de fora os migrados do Movidesk e, para cada pessoa, os que ela mesma abriu em nome de um cliente (`novidades.php`).
+- **Nas telas da equipe** (mesma consulta de minuto em minuto do aviso de resposta do cliente): som próprio, de três notas subindo (o "ding-dong" continua sendo da resposta do cliente), aviso flutuante "🆕 Chamado novo sem responsável" com link para o ticket, selo laranja no menu *Tickets* (o clique abre a lista *Sem responsável* quando não há resposta de cliente pendente) e o número somado no título da aba. O painel e a lista se atualizam sozinhos. Cada chamado toca uma vez por navegador (`hd_novos_avisados` no `localStorage`); o selo some quando alguém assume o chamado. Vale a mesma regra do navegador: o som só toca depois do primeiro clique na página.
+- **Pop-up do Windows** (notificação do navegador), para o chamado novo e para a resposta do cliente: aparece quando o helpdesk está aberto mas fora de foco (navegador minimizado ou atrás de outro programa, como o Protheus). O clique abre o ticket (ou a lista, se forem vários). A permissão é pedida no primeiro clique numa tela da equipe; quem recusou libera no cadeado da barra de endereço › Notificações. O Windows precisa permitir as notificações do navegador (Configurações › Sistema › Notificações) e o "Não incomodar" precisa estar desligado. Com o pop-up, o aviso conta como dado mesmo que o som da página ainda não tenha sido liberado, porque o pop-up tem som próprio.
+- **Por e-mail** (`notificar_chamado_novo_admin()` em `email.php`), para quem não está com o helpdesk aberto: um e-mail aos administradores ativos, menos quem abriu o chamado, com solicitante, empresa, serviço e categoria, o texto da abertura (prints ficam no chamado) e o botão "Abrir o ticket". Sem o endereço de resposta do chamado e sem `[#N]` no assunto (`Chamado #N · Novo chamado: … (Empresa)`), como o aviso de resposta do cliente. Entra no histórico do chamado, visível só para a equipe.
+  - Parâmetro `email_chamado_novo` (1 liga, 0 desliga), em Cadastros › Parâmetros. Migração 010 (a 011 só corrige o texto do parâmetro, para quem rodou a 010 na primeira versão, que mandava para toda a equipe).
+  - Uma falha ao montar o aviso vai só para o log: nunca impede a abertura do chamado.
+  - No modo teste com e-mails liberados, o aviso sai de verdade, porque o destinatário é da equipe.

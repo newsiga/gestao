@@ -253,7 +253,7 @@ CREATE TABLE fila_email (
     id INT AUTO_INCREMENT PRIMARY KEY,
     chamado_id INT NULL,
     acao_id INT NULL,
-    tipo ENUM('registrado','atribuido','interacao','resolvido','fechado_aviso','acesso','senha','resposta_cliente') NOT NULL,
+    tipo ENUM('registrado','atribuido','interacao','resolvido','fechado_aviso','acesso','senha','resposta_cliente','chamado_novo') NOT NULL,
     para VARCHAR(190) NOT NULL,
     cc TEXT NULL,
     assunto VARCHAR(255) NOT NULL,
@@ -336,4 +336,5 @@ INSERT INTO parametros (chave, valor, descricao) VALUES
 ('anexo_max_mb', '20', 'Tamanho máximo de cada anexo'),
 ('avisar_resposta_fechado', '1', 'Avisar por e-mail quem responde a chamado fechado'),
 ('email_atribuicao_minutos', '5', 'Minutos de espera antes do e-mail "consultor responsável" (troca rápida não gera dois e-mails)'),
-('email_resposta_cliente', '1', 'Avisar o responsável por e-mail quando o cliente responde (sem responsável: administradores)');
+('email_resposta_cliente', '1', 'Avisar o responsável por e-mail quando o cliente responde (sem responsável: administradores)'),
+('email_chamado_novo', '1', 'Avisar os administradores por e-mail quando entra chamado novo (os consultores são avisados nas telas)');
