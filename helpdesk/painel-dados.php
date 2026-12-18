@@ -30,12 +30,13 @@ function contar(PDO $db, string $filtro, array $params): array
 function mais_antigos(PDO $db, string $filtro, array $params, int $limite): array
 {
     $st = $db->prepare("SELECT c.id, c.assunto, c.status, c.justificativa, c.criado_em, c.ultima_acao_em, c.cliente_respondeu_em,
-                               e.nome AS empresa, r.nome AS responsavel,
+                               e.nome AS empresa, r.nome AS responsavel, s.nome AS solicitante,
                                DATEDIFF(CURDATE(), DATE(c.criado_em)) AS dias_aberto,
                                DATEDIFF(CURDATE(), DATE(COALESCE(c.ultima_acao_em, c.criado_em))) AS dias_parado
                         FROM chamados c
                         JOIN empresas e ON e.id = c.empresa_id
                         LEFT JOIN usuarios r ON r.id = c.responsavel_id
+                        LEFT JOIN usuarios s ON s.id = c.solicitante_id
                         WHERE c.status IN ('novo','em_atendimento','aguardando') AND $filtro
                         ORDER BY c.criado_em DESC, c.id DESC
                         LIMIT $limite");

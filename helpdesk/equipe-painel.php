@@ -73,7 +73,7 @@ function htmlAntigos() {
       <a href="equipe-chamado.php?id=${c.id}">
         <span class="antigo-txt">
           <span class="antigo-tit">#${c.id} · ${esc(c.assunto)} ${chipRespondeu(c)}</span>
-          <span class="suave">${esc(c.empresa)} · ${Number(c.dias_parado) ? "parado há " + textoDias(c.dias_parado) : "última ação hoje"}${listaAtual === 'todos' ? ' · ' + (c.responsavel ? esc(c.responsavel) : '<strong>sem responsável</strong>') : ''}</span>
+          <span class="suave">${esc(c.empresa)}${c.solicitante ? ' · ' + esc(c.solicitante) : ''} · ${Number(c.dias_parado) ? "parado há " + textoDias(c.dias_parado) : "última ação hoje"}${listaAtual === 'todos' ? ' · ' + (c.responsavel ? 'resp. ' + esc(c.responsavel) : '<strong>sem responsável</strong>') : ''}</span>
         </span>
         <span class="antigo-dir">${alertaIdade(idade(c))}${chipStatus(c.status, c.status_rotulo)}</span>
       </a>
