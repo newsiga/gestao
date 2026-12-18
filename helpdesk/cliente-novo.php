@@ -4,10 +4,10 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/layout.php';
 require_login();
 
-topo('Novo chamado', eh_equipe() ? 'tickets' : 'novo');
+topo('Novo ticket', eh_equipe() ? 'tickets' : 'novo');
 ?>
-<div><a class="btn sec btn-voltar" href="<?= eh_equipe() ? 'equipe-tickets.php' : 'cliente-painel.php' ?>"><span aria-hidden="true">←</span> Voltar aos chamados</a></div>
-<h1>Novo chamado</h1>
+<div><a class="btn sec btn-voltar" href="<?= eh_equipe() ? 'equipe-tickets.php' : 'cliente-painel.php' ?>"><span aria-hidden="true">←</span> Voltar aos tickets</a></div>
+<h1>Novo ticket</h1>
 
 <div id="msg" class="oculto"></div>
 
@@ -29,8 +29,8 @@ topo('Novo chamado', eh_equipe() ? 'tickets' : 'novo');
   <label class="campo">Anexos <span class="ajuda">Prints, XML, PDF, planilhas. Até 10 arquivos de até <span data-anexo-max>20</span> MB cada.</span>
     <input type="file" id="arquivos" multiple>
   </label>
-  <label class="campo">Em cópia <span class="ajuda">Opcional. E-mails de quem também acompanha o chamado, separados por vírgula.</span>
-    <input type="text" name="copias" id="copias" placeholder="nome@empresa.com.br">
+  <label class="campo">Em cópia <span class="ajuda">Opcional. E-mails de quem também acompanha o ticket: digite cada um e tecle Enter.</span>
+    <input type="text" name="copias" id="copias" data-emails="10" placeholder="nome@empresa.com.br">
   </label>
   <?php if (eh_equipe()): ?>
   <label class="campo" style="margin-top:-8px">Incluir em cópia uma pessoa da empresa
@@ -38,7 +38,7 @@ topo('Novo chamado', eh_equipe() ? 'tickets' : 'novo');
   </label>
   <?php endif; ?>
   <div style="display:flex;justify-content:flex-end;gap:12px">
-    <button type="submit" class="btn" id="enviar">Enviar chamado</button>
+    <button type="submit" class="btn" id="enviar">Enviar ticket</button>
   </div>
 </form>
 
@@ -72,6 +72,9 @@ async function iniciar() {
       const u = emp.value ? await getJson('listar-usuarios.php?tipo=cliente&empresa_id=' + emp.value) : { usuarios: [] };
       pessoas = u.usuarios.filter(p => p.status === 'ativo');
       s.innerHTML = opcoes(pessoas, '', 'Selecione');
+      // Etiqueta de quem é cadastrado mostra "Nome <e-mail>", como no Movidesk
+      const campoCopias = document.getElementById('copias');
+      if (campoCopias._emails) campoCopias._emails.nomes(Object.fromEntries(pessoas.map(p => [String(p.email).toLowerCase(), p.nome])));
       montarCopias();
     });
     document.getElementById('solicitante').addEventListener('change', montarCopias);
@@ -81,11 +84,16 @@ async function iniciar() {
       const email = ev.target.value;
       if (!email) return;
       const campo = document.getElementById('copias');
-      const lista = campo.value.split(/[,;\s]+/).filter(Boolean);
-      if (!lista.some(e => e.toLowerCase() === email.toLowerCase())) lista.push(email);
-      campo.value = lista.join(', ');
+      if (campo._emails) campo._emails.adicionar(email);
+      else {
+        const lista = campo.value.split(/[,;\s]+/).filter(Boolean);
+        if (!lista.some(e => e.toLowerCase() === email.toLowerCase())) lista.push(email);
+        campo.value = lista.join(', ');
+      }
       montarCopias();
     });
+    /* Retirar uma etiqueta devolve a pessoa à lista "Incluir em cópia". */
+    document.getElementById('copias').addEventListener('input', montarCopias);
   }
 }
 

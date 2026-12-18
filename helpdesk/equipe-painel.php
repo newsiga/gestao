@@ -24,7 +24,7 @@ topo('Painel', 'painel');
 <div class="painel-grade">
   <section class="cartao painel-bloco">
     <div class="bloco-cab">
-      <h2>Chamados pendentes</h2>
+      <h2>Tickets pendentes</h2>
       <div class="abas abas-mini" role="tablist" aria-label="De quem">
         <button type="button" role="tab" data-lista="meus" class="ativa" aria-selected="true">Meus</button>
         <button type="button" role="tab" data-lista="todos" aria-selected="false">Todos</button>
@@ -68,7 +68,7 @@ function htmlAntigos() {
   const lista = listaAtual === 'meus' ? painel.antigos_meus : painel.antigos_todos;
   // Idade só conta com o chamado na mão da Newsiga (Novo ou Em atendimento); aguardando cliente não alerta
   const idade = c => ['novo', 'em_atendimento'].includes(c.status) ? Number(c.dias_aberto) : 0;
-  if (!lista.length) return `<li class="vazio">${listaAtual === 'meus' ? 'Você não tem chamados pendentes.' : 'Nenhum chamado pendente.'}</li>`;
+  if (!lista.length) return `<li class="vazio">${listaAtual === 'meus' ? 'Você não tem tickets pendentes.' : 'Nenhum ticket pendente.'}</li>`;
   return lista.map(c => `<li class="${idade(c) >= IDADE_CRITICO ? 'velho critico' : idade(c) >= IDADE_ATENCAO ? 'velho' : ''}${c.cliente_respondeu_em ? ' respondeu' : ''}">
       <a href="equipe-chamado.php?id=${c.id}">
         <span class="antigo-txt">
@@ -82,8 +82,8 @@ function htmlAntigos() {
 
 function render() {
   const k = painel.kpi;
-  const frase = !k.meus ? 'Você não tem chamados pendentes.'
-    : `Você tem <strong>${k.meus} chamado${k.meus > 1 ? 's' : ''} pendente${k.meus > 1 ? 's' : ''}</strong>. O mais antigo está aberto há <strong class="${k.meu_mais_antigo >= IDADE_ATENCAO ? 'txt-critico' : ''}">${textoDias(k.meu_mais_antigo)}</strong>.`;
+  const frase = !k.meus ? 'Você não tem tickets pendentes.'
+    : `Você tem <strong>${k.meus} ticket${k.meus > 1 ? 's' : ''} pendente${k.meus > 1 ? 's' : ''}</strong>. O mais antigo está aberto há <strong class="${k.meu_mais_antigo >= IDADE_ATENCAO ? 'txt-critico' : ''}">${textoDias(k.meu_mais_antigo)}</strong>.`;
   document.getElementById('frase').innerHTML = frase;
 
   document.getElementById('kpis').innerHTML =
@@ -107,7 +107,7 @@ function render() {
         <div class="barra-cab"><span>${nome}</span><span><strong>${n}</strong> <span class="suave">· ${pct}%</span></span></div>
         <div class="barra-trilho" aria-hidden="true"><div class="barra-cheia" style="width:${Math.max(4, n * 100 / max)}%"></div></div>
       </div>`;
-  }).join('') : '<div class="vazio">Nenhum chamado pendente.</div>';
+  }).join('') : '<div class="vazio">Nenhum ticket pendente.</div>';
 
   // Ranking da equipe (Felipe, 12/12/2026): pendentes, novo, em atendimento, atrasados e resolvidos no mês
   // Coluna estreita: cabeçalhos curtos, com o nome completo no title

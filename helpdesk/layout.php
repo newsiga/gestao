@@ -17,8 +17,8 @@ function topo(string $titulo, string $ativo): void
         }
     } else {
         $links = [
-            'painel' => ['cliente-painel.php', 'Chamados'],
-            'novo'   => ['cliente-novo.php', 'Novo chamado'],
+            'painel' => ['cliente-painel.php', 'Tickets'],
+            'novo'   => ['cliente-novo.php', 'Novo ticket'],
             'ajuda'  => ['como-usar.php', 'Como usar'],
         ];
     }

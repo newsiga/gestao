@@ -12,9 +12,9 @@ exigir_post();
 
 $u = usuario();
 $chamado = ($id = post_int('chamado_id')) ? carregar_chamado($id) : null;
-if (!$chamado || !pode_ver_chamado($chamado)) responder(['erro' => 'Chamado não encontrado.'], 404);
+if (!$chamado || !pode_ver_chamado($chamado)) responder(['erro' => 'Ticket não encontrado.'], 404);
 if (eh_equipe()) exigir_editavel($chamado);
-elseif (in_array($chamado['status'], ['fechado', 'cancelado'], true)) responder(['erro' => 'Este chamado já foi encerrado.'], 422);
+elseif (in_array($chamado['status'], ['fechado', 'cancelado'], true)) responder(['erro' => 'Este ticket já foi encerrado.'], 422);
 
 $erros = [];
 $copias = ler_copias((string) ($_POST['copias'] ?? ''), $erros);

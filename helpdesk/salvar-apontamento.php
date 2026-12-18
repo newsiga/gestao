@@ -13,7 +13,7 @@ exigir_post();
 
 $u = usuario();
 $chamado = ($id = post_int('chamado_id')) ? carregar_chamado($id) : null;
-if (!$chamado) responder(['erro' => 'Chamado não encontrado.'], 404);
+if (!$chamado) responder(['erro' => 'Ticket não encontrado.'], 404);
 exigir_editavel($chamado);
 exigir_classificado($chamado);
 
@@ -23,7 +23,7 @@ if (!$acaoId) responder(['erro' => 'Todo apontamento precisa estar ligado a uma 
 $st = $db->prepare("SELECT 1 FROM chamado_acoes a JOIN usuarios u ON u.id = a.autor_id
                     WHERE a.id = ? AND a.chamado_id = ? AND u.tipo IN ('consultor','admin')");
 $st->execute([$acaoId, $chamado['id']]);
-if (!$st->fetchColumn()) responder(['erro' => 'Ação da equipe não encontrada neste chamado.'], 422);
+if (!$st->fetchColumn()) responder(['erro' => 'Ação da equipe não encontrada neste ticket.'], 422);
 
 try {
     $ap = ler_apontamento();

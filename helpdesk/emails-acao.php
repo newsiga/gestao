@@ -31,13 +31,13 @@ try {
         }
 
         $chamadoId = post_int('chamado_id');
-        if (!$chamadoId) responder(['erro' => 'Informe o número do chamado.'], 422);
+        if (!$chamadoId) responder(['erro' => 'Informe o número do ticket.'], 422);
         $p = json_decode($e['conteudo_bruto'], true) ?: [];
         $db->beginTransaction();
         [$status, $motivo, $cid, $acaoId] = processar_entrada($db, $p, (int) $e['id'], $chamadoId);
         if ($status !== 'processado') {
             $db->rollBack();
-            responder(['erro' => $motivo ?: 'Não foi possível gravar no chamado.'], 422);
+            responder(['erro' => $motivo ?: 'Não foi possível gravar no ticket.'], 422);
         }
         $db->prepare("UPDATE emails_recebidos SET status = 'processado', motivo = ?, chamado_id = ?, acao_id = ?, revisado_por = ? WHERE id = ?")
            ->execute(['Gravado na revisão', $cid, $acaoId, $u['id'], $e['id']]);

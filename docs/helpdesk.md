@@ -440,3 +440,9 @@ Pedido do Felipe depois da dúvida do Armando no piloto: quem monta um chamado c
 - Só texto puro entra: colar texto com formatação (Word, e-mail, página) entra como texto, e Ctrl+B, Ctrl+I e Ctrl+U não fazem nada. Arrastar uma imagem para a caixa funciona como colar.
 - Rascunho guardado com print e reaberto depois de recarregar a página mostra a marca como texto, porque a imagem colada só fica na memória da página (comportamento de antes).
 - Teste: página de teste no Edge em modo headless, com o `helpdesk.js` real (colar imagem e texto, retirar o print, rascunho, limpeza, campo obrigatório).
+
+## "Ticket", etiquetas em cópia e cópia automática da empresa (18/12/2026, sugestões do Armando)
+
+- **Ticket:** todo texto que o usuário vê diz "ticket" no lugar de "chamado". Nomes internos (tabelas, arquivos, endereço de resposta `chamado-N-…@`) não mudam. "Chamado TOTVS" continua.
+- **Em cópia com etiquetas:** o campo (data-emails, em `helpdesk.js`) transforma cada e-mail em etiqueta com ×. Enter, vírgula, ponto e vírgula, espaço, Tab ou sair do campo confirmam; colar uma lista, inclusive "Nome <email>", separa os endereços. Inválido fica em vermelho, com aviso, e o servidor também recusa. O campo original continua guardando a lista separada por vírgula, então o servidor não mudou. Na abertura pela equipe, a etiqueta de quem é cadastrado mostra "Nome <e-mail>".
+- **Sempre em cópia na empresa:** coluna `empresas.emails_copia` (migração 012), em Cadastros › Empresas. Na abertura de qualquer ticket da empresa (portal ou equipe), esses e-mails entram nas cópias do ticket, fora do limite de 10 digitados, menos o próprio solicitante. Sem a migração, a abertura segue normal, sem a cópia automática.

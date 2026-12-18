@@ -37,8 +37,8 @@ try {
     if (isset($db) && $db->inTransaction()) $db->rollBack();
     if ($e->getCode() === '23000') {
         responder(['erro' => $tabela === 'usuarios'
-            ? 'Este usuário já tem chamados ou ações. Em vez de excluir, mude a situação para Bloqueado.'
-            : 'Este cadastro está em uso (chamados, usuários ou serviços). Em vez de excluir, desmarque Ativo.'], 422);
+            ? 'Este usuário já tem tickets ou ações. Em vez de excluir, mude a situação para Bloqueado.'
+            : 'Este cadastro está em uso (tickets, usuários ou serviços). Em vez de excluir, desmarque Ativo.'], 422);
     }
     falha($e, 'Falha ao excluir');
 } catch (Throwable $e) {

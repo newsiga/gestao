@@ -118,7 +118,7 @@ function gravar_apontamento(PDO $db, int $chamadoId, ?int $acaoId, array $consul
                         WHERE consultor_id = ? AND data = ? AND inicio < ? AND fim > ? LIMIT 1 FOR UPDATE');
     $st->execute([$consultor['id'], $ap['data'], $ap['fim'], $ap['inicio']]);
     if ($outro = $st->fetch()) {
-        throw new InvalidArgumentException(sprintf('Já existe apontamento de %s das %s às %s no chamado #%d. Ajuste o horário.',
+        throw new InvalidArgumentException(sprintf('Já existe apontamento de %s das %s às %s no ticket #%d. Ajuste o horário.',
             $consultor['nome'], substr($outro['inicio'], 0, 5), substr($outro['fim'], 0, 5), $outro['chamado_id']));
     }
     $ins = $db->prepare('INSERT INTO apontamentos (chamado_id, acao_id, consultor_id, data, inicio, fim, minutos, tipo_hora_id) VALUES (?,?,?,?,?,?,?,?)');

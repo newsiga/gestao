@@ -8,7 +8,7 @@ require_once __DIR__ . '/api.php';
 $id = get_int('id');
 $chamado = $id ? carregar_chamado($id) : null;
 if (!$chamado || !pode_ver_chamado($chamado)) {
-    responder(['erro' => 'Chamado não encontrado.'], 404);
+    responder(['erro' => 'Ticket não encontrado.'], 404);
 }
 
 try {
@@ -102,5 +102,5 @@ try {
     }
     responder($r);
 } catch (Throwable $e) {
-    falha($e, 'Falha ao carregar o chamado');
+    falha($e, 'Falha ao carregar o ticket');
 }

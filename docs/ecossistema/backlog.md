@@ -106,5 +106,8 @@ Sugestões aprovadas pelo Felipe em 13/12/2026, na ordem de valor que ele deu.
 | — | **Aviso embaixo dos prints colados** (dúvida do Armando, piloto de teste). Substituído no mesmo dia pelo editor com o print no meio do texto (HD-37). | 18/12/2026 |
 | — | **Assinatura sem quebra no ticket:** "newsiga" saía partido em "newsig / a" na tela, porque a assinatura herdava a quebra de palavra do texto da ação; no e-mail estava certa. Vale também para os tickets já respondidos. | 18/12/2026 |
 | — | **Modo teste sem desviar o e-mail inteiro:** quem não está em `email_teste_liberados` só fica de fora; o solicitante e as cópias liberadas recebem (Armando não recebeu os e-mails do #9949 porque o tibecker@ em cópia não estava na lista). | 18/12/2026 |
+| — | **"Ticket" no lugar de "chamado"** em todos os textos que o usuário vê (e-mails, telas, mensagens, Como usar), como o sistema já chamava na tela do ticket (sugestão do Armando). "Chamado TOTVS" continua, por ser o chamado aberto na TOTVS. | 18/12/2026 |
+| — | **Em cópia com etiquetas, como no Movidesk:** cada e-mail vira uma etiqueta com × para retirar, conferida na hora; e-mail inválido fica em vermelho com aviso. Vale no novo ticket e em "Incluir ou retirar" do ticket (sugestão do Armando). | 18/12/2026 |
+| — | **Sempre em cópia na empresa:** e-mails cadastrados na empresa (ex.: o TI do cliente) entram em cópia em todo ticket novo dela. Precisa da migração 012 (sugestão do Armando). | 18/12/2026 |
 
 Item da lista antiga que mudou de lugar: o **aviso por e-mail ao responsável**, que estava em "Depois da produção", virou o HD-13 (Go-live) em 15/12/2026.

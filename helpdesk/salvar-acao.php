@@ -22,7 +22,7 @@ exigir_post();
 
 $u = usuario();
 $chamado = ($id = post_int('chamado_id')) ? carregar_chamado($id) : null;
-if (!$chamado || !pode_ver_chamado($chamado)) responder(['erro' => 'Chamado não encontrado.'], 404);
+if (!$chamado || !pode_ver_chamado($chamado)) responder(['erro' => 'Ticket não encontrado.'], 404);
 
 $equipe = eh_equipe();
 $publica = $equipe ? post_bool('publica') : 1;
@@ -37,7 +37,7 @@ $encerrado = in_array($chamado['status'], ['fechado', 'cancelado'], true);
 if ($equipe) exigir_editavel($chamado);
 if (!$texto) responder(['erro' => 'Escreva o texto da ação.'], 422);
 if ($encerrado && $publica) {
-    responder(['erro' => $equipe ? 'Chamado encerrado: só é possível registrar ação interna.' : 'Este chamado já foi encerrado. Abra um novo chamado.'], 422);
+    responder(['erro' => $equipe ? 'Ticket encerrado: só é possível registrar ação interna.' : 'Este ticket já foi encerrado. Abra um novo ticket.'], 422);
 }
 
 $apontamento = null;

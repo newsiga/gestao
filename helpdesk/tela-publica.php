@@ -16,9 +16,9 @@ function marca_publica(): void
     </div>
     <div class="login-marca-meio">
       <h1>Portal de Suporte</h1>
-      <p>Abra e acompanhe os seus chamados do Protheus com a equipe da Newsiga.</p>
+      <p>Abra e acompanhe os seus tickets do Protheus com a equipe da Newsiga.</p>
       <ul class="login-beneficios">
-        <?= $item('Abra chamados com prints e anexos') ?>
+        <?= $item('Abra tickets com prints e anexos') ?>
         <?= $item('Acompanhe o andamento e todo o histórico') ?>
         <?= $item('Responda pelo portal ou pelo próprio e-mail') ?>
       </ul>

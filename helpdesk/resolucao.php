@@ -40,7 +40,7 @@ if (!$ap || !$chamado) {
         . ($ap['resposta'] === 'concordo' ? 'Concordo' : 'Não concordo') . '). Obrigado!';
     $tipoMsg = 'ok';
 } elseif ($chamado['status'] !== 'resolvido') {
-    $mensagem = 'O chamado #' . (int) $chamado['id'] . ' não está mais aguardando a sua aprovação (status atual: '
+    $mensagem = 'O ticket #' . (int) $chamado['id'] . ' não está mais aguardando a sua aprovação (status atual: '
         . rotulo_status($chamado['status'], $chamado['justificativa']) . ').';
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && $resp) {
     try {
@@ -64,10 +64,10 @@ if (!$ap || !$chamado) {
             mudar_status($chamado, 'em_atendimento', null, null, 'Cliente não concordou com a resolução (link do e-mail)');
             marcar_cliente_respondeu((int) $chamado['id']);
             notificar_resposta_cliente($db, (int) $chamado['id'], $acaoComentario, 'nao_concordo');
-            $mensagem = 'Registramos que você não concorda com a resolução. O chamado #' . (int) $chamado['id'] . ' voltou para o consultor.';
+            $mensagem = 'Registramos que você não concorda com a resolução. O ticket #' . (int) $chamado['id'] . ' voltou para o consultor.';
         } else {
             registrar_historico((int) $chamado['id'], 'status', 'Resolvido', 'Resolvido', null, 'Cliente concordou com a resolução (link do e-mail)');
-            $mensagem = 'Obrigado! Registramos que você concorda com a resolução do chamado #' . (int) $chamado['id'] . '.';
+            $mensagem = 'Obrigado! Registramos que você concorda com a resolução do ticket #' . (int) $chamado['id'] . '.';
         }
         tocar_chamado((int) $chamado['id']);
         $db->commit();
@@ -88,7 +88,7 @@ $e = function (?string $s): string { return htmlspecialchars((string) $s, ENT_QU
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
-<title>Newsiga Suporte — Resolução do chamado</title>
+<title>Newsiga Suporte — Resolução do ticket</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="helpdesk.css?v=<?= filemtime(__DIR__ . '/helpdesk.css') ?>">
 <link rel="icon" href="favicon.svg?v=1" type="image/svg+xml">
@@ -97,9 +97,9 @@ $e = function (?string $s): string { return htmlspecialchars((string) $s, ENT_QU
   <div class="login-box publica-box">
     <div class="logo">newsiga<span>Suporte</span></div>
     <?php if ($mostrarForm): ?>
-      <h1 class="publica-titulo">Chamado #<?= (int) $chamado['id'] ?></h1>
+      <h1 class="publica-titulo">Ticket #<?= (int) $chamado['id'] ?></h1>
       <div class="suave"><?= $e($chamado['assunto']) ?></div>
-      <p>O chamado foi marcado como <strong>resolvido</strong>. Você concorda com a resolução?</p>
+      <p>O ticket foi marcado como <strong>resolvido</strong>. Você concorda com a resolução?</p>
       <form method="POST" class="publica-form">
         <input type="hidden" name="t" value="<?= $e($token) ?>">
         <label class="campo">Se não concordar, conte o que ainda falta <span class="ajuda">(opcional)</span>

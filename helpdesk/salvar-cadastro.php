@@ -81,7 +81,17 @@ try {
             $colunas += grade_tipo_hora($db, $id, $ativo);
             break;
         case 'servicos':   $colunas['ativo'] = $ativo; break;
-        case 'empresas':   $colunas['status'] = $ativo ? 'ativa' : 'inativa'; $colunas['crm_cliente_id'] = post_int('crm_cliente_id'); break;
+        case 'empresas':
+            $colunas['status'] = $ativo ? 'ativa' : 'inativa';
+            $colunas['crm_cliente_id'] = post_int('crm_cliente_id');
+            // Sempre em cópia (migração 012, Armando 18/12/2026): mesma validação dos e-mails em cópia do ticket
+            if (isset($_POST['emails_copia'])) {
+                $errosCopia = [];
+                $lista = ler_copias((string) $_POST['emails_copia'], $errosCopia);
+                if ($errosCopia) responder(['erro' => implode(' ', $errosCopia)], 422);
+                $colunas['emails_copia'] = $lista ? implode(',', $lista) : null;
+            }
+            break;
         case 'departamentos':
             $colunas['empresa_id'] = post_int('empresa_id');
             if (!$colunas['empresa_id']) responder(['erro' => 'Escolha a empresa do departamento.'], 422);

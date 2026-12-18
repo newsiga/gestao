@@ -50,6 +50,23 @@ try {
     $servico = $st->fetch();
     if (!$servico) responder(['erro' => 'Serviço inválido.'], 422);
 
+    /* Sempre em cópia da empresa (Armando, 18/12/2026): o TI do cliente entra em cópia em todo
+       ticket novo, mesmo que quem abriu não tenha digitado. Fica fora do limite de 10 digitados.
+       Sem a migração 012 a coluna não existe: segue sem a cópia automática, sem atrapalhar. */
+    try {
+        $st = $db->prepare('SELECT emails_copia FROM empresas WHERE id = ?');
+        $st->execute([$solic['empresa_id']]);
+        $st2 = $db->prepare('SELECT LOWER(email) FROM usuarios WHERE id = ?');
+        $st2->execute([$solic['id']]);
+        $emailSolic = (string) $st2->fetchColumn();
+        foreach (preg_split('/[\s,;]+/', (string) $st->fetchColumn(), -1, PREG_SPLIT_NO_EMPTY) as $e) {
+            $e = strtolower($e);
+            if ($e !== $emailSolic && filter_var($e, FILTER_VALIDATE_EMAIL)) $copias[$e] = true;
+        }
+    } catch (PDOException $e) {
+        error_log('[helpdesk] cópia automática da empresa: ' . $e->getMessage());
+    }
+
     $db->beginTransaction();
     $db->prepare("INSERT INTO chamados (empresa_id, departamento_id, solicitante_id, assunto, servico_id, categoria_id,
                   token_resposta, origem, ultima_acao_em) VALUES (?,?,?,?,?,?,?,?,NOW())")
@@ -75,5 +92,5 @@ try {
     responder(['sucesso' => true, 'id' => $chamadoId]);
 } catch (Throwable $e) {
     if (isset($db) && $db->inTransaction()) $db->rollBack();
-    falha($e, 'Falha ao abrir o chamado');
+    falha($e, 'Falha ao abrir o ticket');
 }

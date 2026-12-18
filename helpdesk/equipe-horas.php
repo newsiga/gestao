@@ -61,7 +61,7 @@ async function carregar() {
     const chamados = new Set(ap.map(a => a.chamado_id)).size;
     const todos = d.admin && !d.consultor_id;
     let kpis = `<div class="kpi"><span class="kpi-n">${hm(total)}</span><span class="kpi-r">Total no mês</span></div>
-      <div class="kpi"><span class="kpi-n">${chamados}</span><span class="kpi-r">Chamados</span></div>
+      <div class="kpi"><span class="kpi-n">${chamados}</span><span class="kpi-r">Tickets</span></div>
       <div class="kpi"><span class="kpi-n">${ap.length}</span><span class="kpi-r">Apontamentos</span></div>`;
     document.getElementById('kpis').innerHTML = kpis;
 
@@ -74,7 +74,7 @@ async function carregar() {
     if (!ap.length) { box.innerHTML = '<div class="vazio">Nenhuma hora apontada neste mês.</div>'; return; }
     box.innerHTML = `<table class="t"><thead><tr>
         <th scope="col">Data</th><th scope="col">Horário</th><th scope="col" class="num">Horas</th>
-        ${todos ? '<th scope="col">Consultor</th>' : ''}<th scope="col">Cliente</th><th scope="col">Chamado</th><th scope="col">Tipo de hora</th>
+        ${todos ? '<th scope="col">Consultor</th>' : ''}<th scope="col">Cliente</th><th scope="col">Ticket</th><th scope="col">Tipo de hora</th>
       </tr></thead><tbody>` + ap.map(a => `<tr>
         <td>${dataHora(a.data)}</td>
         <td class="suave">${String(a.inicio || '').slice(0, 5)}–${String(a.fim || '').slice(0, 5)}</td>

@@ -6,7 +6,7 @@ const URGENCIAS = { baixa: 'Baixa', media: 'Média', alta: 'Alta', urgente: 'Urg
 /* Aguardando o cliente (justificativa vazia = chamados antigos, também cliente). */
 function aguardaCliente(c) { return c.status === 'aguardando' && (!c.justificativa || c.justificativa === 'retorno_cliente'); }
 /* Rótulo do status no portal: "Aguardando seu retorno" para o dono do chamado; o gestor que vê
-   os chamados da empresa toda lê de quem é a vez ("Aguardando retorno de Fulano") (Felipe, 13/12/2026). */
+   os tickets da empresa toda lê de quem é a vez ("Aguardando retorno de Fulano") (Felipe, 13/12/2026). */
 function rotuloCliente(c) {
   if (!aguardaCliente(c)) return c.status_rotulo || STATUS[c.status];
   const eu = Number(document.querySelector('meta[name="eu"]')?.content);
@@ -201,7 +201,7 @@ function avisoChamadoAberto(urlChamado) {
   const div = document.createElement("div");
   div.className = "aviso verde";
   div.setAttribute("role", "status");
-  div.innerHTML = `<strong>Chamado #${n} registrado.</strong> <a href="${urlChamado}?id=${n}">Abrir o chamado</a>`;
+  div.innerHTML = `<strong>Ticket #${n} registrado.</strong> <a href="${urlChamado}?id=${n}">Abrir o ticket</a>`;
   document.querySelector(".wrap").prepend(div);
   history.replaceState(null, "", location.pathname);
 }
@@ -290,8 +290,8 @@ document.addEventListener('DOMContentLoaded', () => desenharAbas(window.ticketAt
    As telas da equipe consultam novidades.php a cada minuto. Resposta nova em ticket do
    usuário (ou sem responsável) toca um som, mostra um aviso e o número no menu Tickets e
    no título da aba. A marca some quando o responsável abre o ticket (chamado-dados.php).
-   Chamado novo sem responsável (Felipe, 18/12/2026): avisa toda a equipe, com som próprio
-   (três notas subindo), aviso e selo laranja no menu, até alguém assumir o chamado.
+   Ticket novo sem responsável (Felipe, 18/12/2026): avisa toda a equipe, com som próprio
+   (três notas subindo), aviso e selo laranja no menu, até alguém assumir o ticket.
    O navegador só libera som depois do primeiro clique ou tecla na página: até lá, o aviso
    sonoro fica pendente e toca no primeiro clique. */
 const RESP_CHAVE = 'hd_respostas_avisadas', NOVOS_CHAVE = 'hd_novos_avisados', RESP_INTERVALO = 60000;
@@ -331,7 +331,7 @@ function notificarSistema(titulo, itens, urlVarios) {
   } catch (e) { return false; }
 }
 /* Sons gerados pelo navegador (sem arquivo): "ding-dong" para resposta do cliente,
-   três notas subindo para chamado novo. */
+   três notas subindo para ticket novo. */
 const SOM_RESPOSTA = [[988, 0], [740, 0.2]];
 const SOM_NOVO = [[659, 0], [880, 0.16], [1175, 0.32]];
 function tocarAviso(notas = SOM_RESPOSTA) {
@@ -350,14 +350,14 @@ function tocarAviso(notas = SOM_RESPOSTA) {
 }
 /* Som + aviso na tela das respostas e dos chamados novos ainda não avisados neste navegador;
    só marca como avisados se o som tocou ou se o pop-up do Windows apareceu (ele tem som próprio).
-   Havendo chamado novo, toca o som de chamado novo. */
+   Havendo ticket novo, toca o som de ticket novo. */
 function avisarNovidades(d) {
   const respAvisadas = lerAvisados(RESP_CHAVE), novosAvisados = lerAvisados(NOVOS_CHAVE);
   const respostas = d.respostas.filter(r => respAvisadas[r.id] !== r.em);
   const novos = d.novos.filter(c => novosAvisados[c.id] !== c.em);
   if (!respostas.length && !novos.length) { somPendente = null; return; }
   const tocou = tocarAviso(novos.length ? SOM_NOVO : SOM_RESPOSTA);
-  const popNovos = notificarSistema(novos.length > 1 ? `🆕 ${novos.length} chamados novos sem responsável` : '🆕 Chamado novo sem responsável',
+  const popNovos = notificarSistema(novos.length > 1 ? `🆕 ${novos.length} tickets novos sem responsável` : '🆕 Ticket novo sem responsável',
     novos, 'equipe-tickets.php?escopo=sem_responsavel');
   const popResp = notificarSistema('💬 Cliente respondeu', respostas, 'equipe-tickets.php?status=cliente_respondeu');
   if (!tocou && !popNovos && !popResp) { somPendente = d; return; }
@@ -374,7 +374,7 @@ function avisarNovidades(d) {
   let box = document.getElementById('avisoRespostas');
   if (!box) { box = document.createElement('div'); box.id = 'avisoRespostas'; box.className = 'aviso-resp'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
   box.innerHTML = `<button type="button" aria-label="Fechar o aviso" data-fechar-aviso-resp>×</button>`
-    + (novos.length ? `<strong>🆕 ${novos.length > 1 ? novos.length + ' chamados novos' : 'Chamado novo'} sem responsável</strong>` + itens(novos) : '')
+    + (novos.length ? `<strong>🆕 ${novos.length > 1 ? novos.length + ' tickets novos' : 'Ticket novo'} sem responsável</strong>` + itens(novos) : '')
     + (respostas.length ? `<strong${novos.length ? ' class="aviso-resp-sep"' : ''}>💬 Cliente respondeu</strong>` + itens(respostas) : '');
   box.classList.toggle('novo', novos.length > 0);
   box.classList.remove('oculto');
@@ -398,7 +398,7 @@ async function vigiarRespostas() {
   const link = document.querySelector('.topo nav a[href^="equipe-tickets.php"]');
   if (link) {
     seloMenu(link, 'badge-resp', n, `${n} ticket(s) com resposta do cliente`);
-    seloMenu(link, 'badge-novo', nNovos, `${nNovos} chamado(s) novo(s) sem responsável`);
+    seloMenu(link, 'badge-novo', nNovos, `${nNovos} ticket(s) novo(s) sem responsável`);
     link.href = n ? 'equipe-tickets.php?status=cliente_respondeu' : nNovos ? 'equipe-tickets.php?escopo=sem_responsavel' : 'equipe-tickets.php';
   }
   avisarNovidades(d);
@@ -648,7 +648,7 @@ function corpoComPrints(html, anexos) {
 
 /* ---- Em cópia (Felipe, 13/12/2026) ----
    Cliente e equipe incluem ou tiram e-mails em cópia pelo próprio ticket (ticket extenso que
-   passa a envolver outros colaboradores). Quem está em cópia recebe os e-mails do chamado.
+   passa a envolver outros colaboradores). Quem está em cópia recebe os e-mails do ticket.
    Depois de gravar, recarrega a tela pela função carregar() da página. */
 function htmlCopias(chamadoId, copias, podeAlterar) {
   return `<div class="copias-box" data-copias="${chamadoId}" data-lista="${esc(copias.join(', '))}">
@@ -660,11 +660,11 @@ document.addEventListener('click', async ev => {
   const box = ev.target.closest('[data-copias]');
   if (!box) return;
   if (ev.target.closest('[data-alterar-copias]')) {
-    box.innerHTML = `<label class="campo copias-campo"><span class="ajuda">E-mails separados por vírgula (até 10). Eles recebem os e-mails deste chamado.</span>
-        <textarea rows="3" data-copias-texto>${esc(box.dataset.lista)}</textarea></label>
+    box.innerHTML = `<label class="campo copias-campo"><span class="ajuda">Digite cada e-mail e tecle Enter (até 10). Eles recebem os e-mails deste ticket.</span>
+        <textarea rows="3" data-copias-texto data-emails="10">${esc(box.dataset.lista)}</textarea></label>
       <div class="copias-msg suave oculto" role="alert"></div>
       <div class="copias-botoes"><button type="button" class="btn-mini" data-cancelar-copias>Cancelar</button><button type="button" class="btn" data-salvar-copias>Salvar</button></div>`;
-    box.querySelector('textarea').focus();
+    montarCampoEmails(box.querySelector('textarea')).focar();
   } else if (ev.target.closest('[data-cancelar-copias]')) {
     const lista = box.dataset.lista ? box.dataset.lista.split(', ') : [];
     box.outerHTML = htmlCopias(box.dataset.copias, lista, true);
@@ -681,3 +681,107 @@ document.addEventListener('click', async ev => {
     }
   }
 });
+
+/* ---------- Campo de e-mails em etiquetas (Em cópia) ----------
+   Sugestão do Armando (18/12/2026), como no Movidesk: cada e-mail digitado vira uma etiqueta
+   com × para retirar, conferida na hora. Enter, vírgula, ponto e vírgula, espaço, Tab ou sair
+   do campo confirmam; colar uma lista (até "Nome <email>") separa os endereços. E-mail inválido
+   fica em vermelho no campo, com aviso, e o servidor também recusa. O campo original
+   (data-emails) continua guardando a lista separada por vírgula, que é o que segue no envio. */
+const RE_EMAIL = /^[^\s@,;<>]+@[^\s@,;<>.]+(\.[^\s@,;<>.]+)+$/;
+function montarCampoEmails(el) {
+  if (el.dataset.emailsPronto) return el._emails;
+  el.dataset.emailsPronto = '1';
+  const max = Number(el.dataset.emails) || 10;
+  let emails = [];
+  const caixa = document.createElement('div');
+  caixa.className = 'emails-caixa';
+  const digitar = document.createElement('input');
+  digitar.type = 'text';
+  digitar.className = 'emails-digitar';
+  digitar.autocomplete = 'off';
+  digitar.placeholder = el.placeholder || 'nome@empresa.com.br';
+  digitar.setAttribute('aria-label', 'E-mail em cópia: digite e tecle Enter');
+  const msg = document.createElement('div');
+  msg.className = 'emails-msg oculto';
+  msg.setAttribute('role', 'alert');
+  el.hidden = true;
+  el.after(caixa, msg);
+  caixa.append(digitar);
+
+  const nomes = {};
+  const sincronizar = () => {
+    el.value = [...emails, digitar.value.trim()].filter(Boolean).join(', ');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const avisar = texto => { msg.textContent = texto; msg.classList.toggle('oculto', !texto); };
+  const desenhar = () => {
+    caixa.querySelectorAll('.email-chip').forEach(c => c.remove());
+    emails.forEach((e, i) => {
+      const chip = document.createElement('span');
+      chip.className = 'anexo-escolhido email-chip';
+      chip.title = e;
+      chip.innerHTML = `<span>${nomes[e] ? esc(nomes[e]) + ' &lt;' + esc(e) + '&gt;' : esc(e)}</span>`
+        + `<button type="button" aria-label="Retirar ${esc(e)}">×</button>`;
+      chip.querySelector('button').addEventListener('click', ev => {
+        ev.preventDefault(); ev.stopPropagation();
+        emails.splice(i, 1); desenhar(); sincronizar(); avisar(''); digitar.focus();
+      });
+      caixa.insertBefore(chip, digitar);
+    });
+    digitar.placeholder = emails.length ? '' : (el.placeholder || 'nome@empresa.com.br');
+  };
+  /* Confirma o texto: os e-mails válidos viram etiquetas; o que for inválido fica no campo. */
+  const confirmar = texto => {
+    const partes = String(texto).replace(/[^<>,;]*<([^<>]+)>/g, ' $1 ').split(/[\s,;]+/).filter(Boolean);
+    const ruins = []; let cheio = false;
+    partes.forEach(p => {
+      const e = p.toLowerCase().replace(/^mailto:/, '');
+      if (!RE_EMAIL.test(e)) { ruins.push(p); return; }
+      if (emails.includes(e)) return;
+      if (emails.length >= max) { cheio = true; return; }
+      emails.push(e);
+    });
+    digitar.value = ruins.join(' ');
+    digitar.classList.toggle('invalido', ruins.length > 0);
+    avisar(ruins.length ? `E-mail inválido: ${ruins.join(', ')}. Confira o endereço.` : cheio ? `No máximo ${max} e-mails em cópia.` : '');
+    desenhar(); sincronizar();
+  };
+
+  digitar.addEventListener('keydown', ev => {
+    const tem = digitar.value.trim() !== '';
+    if (['Enter', ',', ';', ' '].includes(ev.key) || (ev.key === 'Tab' && tem)) {
+      if (!tem) { if (ev.key !== 'Enter') ev.preventDefault(); return; }
+      ev.preventDefault();
+      confirmar(digitar.value);
+    } else if (ev.key === 'Backspace' && !tem && emails.length) {
+      emails.pop(); desenhar(); sincronizar(); avisar('');
+    }
+  });
+  digitar.addEventListener('paste', ev => {
+    const txt = (ev.clipboardData || window.clipboardData).getData('text');
+    if (!txt) return;
+    ev.preventDefault();
+    confirmar(digitar.value + ' ' + txt);
+  });
+  digitar.addEventListener('input', () => { digitar.classList.remove('invalido'); sincronizar(); });
+  digitar.addEventListener('blur', () => { if (digitar.value.trim()) confirmar(digitar.value); });
+  caixa.addEventListener('click', ev => { if (ev.target === caixa) digitar.focus(); });
+  /* Clique no rótulo do campo vai para a digitação, não para o campo escondido. */
+  const rotulo = el.closest('label');
+  if (rotulo) rotulo.addEventListener('click', ev => {
+    if (!ev.target.closest('.emails-caixa') && !ev.target.closest('select')) { ev.preventDefault(); digitar.focus(); }
+  });
+
+  confirmar(el.value);
+  avisar('');
+  el._emails = {
+    adicionar: e => confirmar(e),
+    nomes: mapa => { Object.assign(nomes, mapa); desenhar(); },
+    focar: () => digitar.focus(),
+  };
+  return el._emails;
+}
+function montarCamposEmails(raiz) { raiz.querySelectorAll('[data-emails]:not([data-emails-pronto])').forEach(montarCampoEmails); }
+document.addEventListener('DOMContentLoaded', () => montarCamposEmails(document));
+new MutationObserver(() => montarCamposEmails(document)).observe(document.documentElement, { childList: true, subtree: true });

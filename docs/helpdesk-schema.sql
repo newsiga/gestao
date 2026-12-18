@@ -8,6 +8,7 @@ CREATE TABLE empresas (
     nome VARCHAR(150) NOT NULL,
     crm_cliente_id INT NULL,
     movidesk_id VARCHAR(64) NULL,
+    emails_copia VARCHAR(1000) NULL,           -- em cópia automática em todo ticket novo da empresa (migração 012)
     status ENUM('ativa','inativa') NOT NULL DEFAULT 'ativa',
     criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uk_empresas_crm (crm_cliente_id)
@@ -19,6 +20,7 @@ CREATE TABLE departamentos (
     empresa_id INT NOT NULL,
     nome VARCHAR(150) NOT NULL,
     movidesk_id VARCHAR(64) NULL,
+    emails_copia VARCHAR(1000) NULL,           -- em cópia automática em todo ticket novo da empresa (migração 012)
     FOREIGN KEY (empresa_id) REFERENCES empresas(id)
 );
 
@@ -46,6 +48,7 @@ CREATE TABLE usuarios (
     ultimo_login_em DATETIME NULL,
     ultimo_chamado_em DATE NULL,          -- cliente: último chamado no Movidesk (6 meses) para escolher a quem mandar o acesso (migração 009)
     movidesk_id VARCHAR(64) NULL,
+    emails_copia VARCHAR(1000) NULL,           -- em cópia automática em todo ticket novo da empresa (migração 012)
     criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uk_usuarios_email (email),
     FOREIGN KEY (empresa_id) REFERENCES empresas(id),
@@ -158,6 +161,7 @@ CREATE TABLE chamado_acoes (
     origem ENUM('portal','equipe','email','sistema','movidesk') NOT NULL,
     email_recebido_id INT NULL,
     movidesk_id VARCHAR(64) NULL,
+    emails_copia VARCHAR(1000) NULL,           -- em cópia automática em todo ticket novo da empresa (migração 012)
     criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
     KEY ix_acoes_chamado (chamado_id, criado_em),
     FULLTEXT KEY ft_acoes_texto (texto_html),
@@ -192,6 +196,7 @@ CREATE TABLE apontamentos (
     minutos INT NOT NULL,
     tipo_hora_id INT NOT NULL,
     movidesk_id VARCHAR(64) NULL,
+    emails_copia VARCHAR(1000) NULL,           -- em cópia automática em todo ticket novo da empresa (migração 012)
     criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
     KEY ix_apont_data (data, consultor_id),
     FOREIGN KEY (chamado_id) REFERENCES chamados(id),

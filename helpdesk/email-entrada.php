@@ -192,26 +192,26 @@ function processar_entrada(PDO $db, array $p, int $emailId, ?int $forcarChamado 
 
     if ($forcarChamado) {
         $c = carregar_chamado($forcarChamado);
-        if (!$c) return ['em_revisao', 'Chamado escolhido não existe', null, null];
+        if (!$c) return ['em_revisao', 'Ticket escolhido não existe', null, null];
     } else {
         [$c] = entrada_chamado($p);
-        if (!$c) return ['em_revisao', 'Chamado não identificado', null, null];
+        if (!$c) return ['em_revisao', 'Ticket não identificado', null, null];
     }
     $cid = (int) $c['id'];
     $u = entrada_usuario($db, $rem);
 
     if (!$forcarChamado) {
         if ($u && $u['tipo'] !== 'cliente') return ['em_revisao', 'Resposta de consultor por e-mail (use o sistema, com apontamento)', $cid, null];
-        if (!entrada_pode_responder($db, $c, $rem, $u)) return ['em_revisao', 'Remetente sem acesso ao chamado', $cid, null];
+        if (!entrada_pode_responder($db, $c, $rem, $u)) return ['em_revisao', 'Remetente sem acesso ao ticket', $cid, null];
     }
 
     if (in_array($c['status'], ['fechado', 'cancelado'], true)) {
-        if ($forcarChamado) return ['em_revisao', 'Chamado encerrado não recebe mensagens', $cid, null];
+        if ($forcarChamado) return ['em_revisao', 'Ticket encerrado não recebe mensagens', $cid, null];
         if (parametro('avisar_resposta_fechado', '1') === '1') {
             notificar_fechado($db, $c, $rem);
-            return ['fechado_avisado', 'Chamado ' . mb_strtolower(STATUS[$c['status']]) . ': remetente avisado', $cid, null];
+            return ['fechado_avisado', 'Ticket ' . mb_strtolower(STATUS[$c['status']]) . ': remetente avisado', $cid, null];
         }
-        return ['descartado', 'Chamado ' . mb_strtolower(STATUS[$c['status']]), $cid, null];
+        return ['descartado', 'Ticket ' . mb_strtolower(STATUS[$c['status']]), $cid, null];
     }
 
     $texto = entrada_texto($p);

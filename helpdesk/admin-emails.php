@@ -32,7 +32,7 @@ topo('E-mails', 'emails');
 
 <script>
 let aba = 'revisao', dados = null;
-const ROT_REC = { processado: 'Gravado no chamado', em_revisao: 'Para revisão', descartado: 'Descartado', fechado_avisado: 'Chamado fechado: avisado', recebendo: 'Recebendo' };
+const ROT_REC = { processado: 'Gravado no ticket', em_revisao: 'Para revisão', descartado: 'Descartado', fechado_avisado: 'Ticket fechado: avisado', recebendo: 'Recebendo' };
 const ROT_FILA = { pendente: 'Na fila', enviado: 'Enviado', erro: 'Erro', suspenso: 'Não enviado (desligado)', cancelado: 'Cancelado' };
 const msg = document.getElementById('msg');
 
@@ -54,7 +54,7 @@ function desenhar() {
   const box = document.getElementById('lista');
   if (!dados.lista.length) { box.innerHTML = `<div class="vazio">${aba === 'revisao' ? 'Nenhuma resposta aguardando revisão.' : 'Nada por aqui ainda.'}</div>`; return; }
   if (aba === 'enviados') {
-    box.innerHTML = `<table><thead><tr><th>Quando</th><th>Tipo</th><th>Chamado</th><th>Para</th><th>Assunto</th><th>Situação</th><th></th></tr></thead><tbody>` +
+    box.innerHTML = `<table><thead><tr><th>Quando</th><th>Tipo</th><th>Ticket</th><th>Para</th><th>Assunto</th><th>Situação</th><th></th></tr></thead><tbody>` +
       dados.lista.map(e => `<tr>
         <td class="suave">${dataHora(e.enviado_em || e.criado_em, true)}</td>
         <td>${esc(dados.tipos[e.tipo] || e.tipo)}</td><td>${linkChamado(e.chamado_id)}</td>
@@ -67,7 +67,7 @@ function desenhar() {
           ${e.status === 'pendente' ? `<button type="button" class="btn perigo btn-mini" data-cancelar="${e.id}">Cancelar</button>` : ''}</td>
       </tr>`).join('') + '</tbody></table>';
   } else {
-    box.innerHTML = `<table><thead><tr><th>Recebido</th><th>De</th><th>Assunto</th><th>Chamado</th><th>Situação</th><th></th></tr></thead><tbody>` +
+    box.innerHTML = `<table><thead><tr><th>Recebido</th><th>De</th><th>Assunto</th><th>Ticket</th><th>Situação</th><th></th></tr></thead><tbody>` +
       dados.lista.map(e => `<tr>
         <td class="suave">${dataHora(e.recebido_em, true)}</td>
         <td>${esc(e.remetente)}</td>
@@ -112,9 +112,9 @@ async function verRecebido(id) {
     <div class="email-texto"><div class="suave mini">Resposta (sem o histórico citado)</div>${esc(e.texto_resposta || '(vazia)').replace(/\n/g, '<br>')}</div>
     <details><summary class="suave">Ver o e-mail completo</summary><pre class="email-completo">${esc(e.texto_completo)}</pre></details>
     ${revisar ? `<form id="formRevisao" class="form-revisao">
-        <label class="campo">Gravar no chamado nº<input type="number" name="chamado_id" min="1" value="${e.chamado_id || ''}" required></label>
+        <label class="campo">Gravar no ticket nº<input type="number" name="chamado_id" min="1" value="${e.chamado_id || ''}" required></label>
         <div class="suave mini">Entra como ação pública, com os anexos. Se o remetente não for um usuário cliente, a ação mostra o e-mail dele.</div>
-        <div class="botoes"><button type="submit" class="btn">Gravar no chamado</button>
+        <div class="botoes"><button type="submit" class="btn">Gravar no ticket</button>
           <button type="button" class="btn perigo" data-descartar="${e.id}">Descartar</button></div>
         <input type="hidden" name="recebido_id" value="${e.id}"></form>` : ''}`);
 }
@@ -150,7 +150,7 @@ document.addEventListener('submit', async ev => {
   try {
     const r = await postar('emails-acao.php', { acao: 'gravar', recebido_id: f.recebido_id.value, chamado_id: f.chamado_id.value });
     document.getElementById('dlg').close();
-    alerta(msg, `Resposta gravada no chamado #${r.chamado_id}.`, 'verde');
+    alerta(msg, `Resposta gravada no ticket #${r.chamado_id}.`, 'verde');
     await carregar();
   } catch (e) { erroNoFormRevisao(f, e.message); }
   btn.disabled = false;

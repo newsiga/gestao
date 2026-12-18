@@ -43,7 +43,7 @@ try {
         header('Content-Disposition: attachment; filename="horas-' . $mes . ($consultorId ? '-' . $consultorId : '') . '.csv"');
         $out = fopen('php://output', 'w');
         fwrite($out, "\xEF\xBB\xBF"); // BOM: o Excel abre os acentos certos
-        $cab = ['Data', 'Início', 'Fim', 'Horas', 'Duração', 'Consultor', 'Cliente', 'Chamado', 'Assunto', 'Tipo de hora'];
+        $cab = ['Data', 'Início', 'Fim', 'Horas', 'Duração', 'Consultor', 'Cliente', 'Ticket', 'Assunto', 'Tipo de hora'];
         fputcsv($out, $cab, ';');
         foreach ($linhas as $l) {
             $row = [date('d/m/Y', strtotime($l['data'])), substr((string) $l['inicio'], 0, 5), substr((string) $l['fim'], 0, 5),

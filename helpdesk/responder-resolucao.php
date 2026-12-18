@@ -12,8 +12,8 @@ $u = usuario();
 if (eh_equipe()) responder(['erro' => 'Só o cliente responde à resolução.'], 403);
 
 $chamado = ($id = post_int('chamado_id')) ? carregar_chamado($id) : null;
-if (!$chamado || !pode_ver_chamado($chamado)) responder(['erro' => 'Chamado não encontrado.'], 404);
-if ($chamado['status'] !== 'resolvido') responder(['erro' => 'O chamado não está resolvido.'], 422);
+if (!$chamado || !pode_ver_chamado($chamado)) responder(['erro' => 'Ticket não encontrado.'], 404);
+if ($chamado['status'] !== 'resolvido') responder(['erro' => 'O ticket não está resolvido.'], 422);
 
 $resposta = post_opcao('resposta', ['concordo', 'nao_concordo']);
 if (!$resposta) responder(['erro' => 'Resposta inválida.'], 422);

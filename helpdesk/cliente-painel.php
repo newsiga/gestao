@@ -5,16 +5,16 @@ require_login();
 if (eh_equipe()) { header('Location: /equipe-painel.php'); exit; }
 
 $primeiroNome = explode(' ', usuario()['nome'])[0];
-topo('Chamados', 'painel');
+topo('Tickets', 'painel');
 ?>
 <div class="linha-topo">
   <div>
     <h1>Olá, <?= htmlspecialchars($primeiroNome) ?></h1>
-    <div class="suave">Acompanhe e abra seus chamados.</div>
+    <div class="suave">Acompanhe e abra seus tickets.</div>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button type="button" class="btn sec oculto" id="btnAvisos">🔔 Avisos <span class="badge oculto" id="nAvisos"></span></button>
-    <a class="btn" href="cliente-novo.php">+ Novo chamado</a>
+    <a class="btn" href="cliente-novo.php">+ Novo ticket</a>
   </div>
 </div>
 <div class="aviso-novo oculto" id="avisoNovo" role="status"></div>
@@ -102,7 +102,7 @@ async function carregarLista() {
   box.innerHTML = esqueleto();
   try {
     const d = await getJson('listar-chamados.php?' + (hoje ? 'aba=todos&periodo=hoje' : 'aba=' + aba));
-    if (!d.chamados.length) { box.innerHTML = '<div class="vazio">Nenhum chamado aqui.</div>'; return; }
+    if (!d.chamados.length) { box.innerHTML = '<div class="vazio">Nenhum ticket aqui.</div>'; return; }
     // Perfil de gestão (vê os chamados da empresa toda): coluna com o dono do chamado (Felipe, 13/12/2026)
     box.innerHTML = `<table class="t"><thead><tr>
         <th scope="col">Nº</th><th scope="col">Assunto</th>${VE_EMPRESA ? '<th scope="col">Solicitante</th>' : ''}<th scope="col">Serviço · Categoria</th>

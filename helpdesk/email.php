@@ -16,13 +16,13 @@
 require_once __DIR__ . '/anexos.php';
 
 const EMAIL_TIPOS = [
-    'registrado'    => 'Chamado registrado',
+    'registrado'    => 'Ticket registrado',
     'atribuido'     => 'Consultor responsável',
     'interacao'     => 'Interação',
     'resolvido'     => 'Resolução (Concordo / Não concordo)',
-    'fechado_aviso' => 'Aviso de chamado fechado',
+    'fechado_aviso' => 'Aviso de ticket fechado',
     'resposta_cliente' => 'Aviso ao responsável: cliente respondeu',
-    'chamado_novo'  => 'Aviso ao administrador: chamado novo',
+    'chamado_novo'  => 'Aviso ao administrador: ticket novo',
     'acesso'        => 'Primeiro acesso',
     'senha'         => 'Redefinição de senha',
 ];
@@ -152,7 +152,7 @@ function citar_acao(string $html, array $excedentes, int $chamadoId): string
     $out = '<div style="border-left:3px solid #3F8C63;background:#f6f8f5;padding:10px 14px;margin:12px 0">' . $html . '</div>';
     if ($excedentes) {
         $out .= '<p style="font-size:13px;color:#6b756f">Arquivos grandes demais para o e-mail, disponíveis no portal: '
-            . h(implode(', ', $excedentes)) . ' · <a href="' . h(link_chamado_cliente($chamadoId)) . '" style="color:#123D32">abrir o chamado</a></p>';
+            . h(implode(', ', $excedentes)) . ' · <a href="' . h(link_chamado_cliente($chamadoId)) . '" style="color:#123D32">abrir o ticket</a></p>';
     }
     return $out;
 }
@@ -199,13 +199,13 @@ function notificar_registrado(PDO $db, int $chamadoId, int $acaoId): void
     if (!$d['para']) return;
     [$html, $anexos, $exc] = acao_para_email($db, $acaoId);
     $corpo = '<p>Olá, ' . h($d['nome']) . '.</p>'
-        . '<p>Recebemos o seu chamado <strong>#' . $c['id'] . ' · ' . h($c['assunto']) . '</strong>. '
+        . '<p>Recebemos o seu ticket <strong>#' . $c['id'] . ' · ' . h($c['assunto']) . '</strong>. '
         . 'Em breve ele será encaminhado a um consultor, e você receberá um aviso.</p>'
         . citar_acao($html, $exc, $chamadoId)
         . '<p>Para acrescentar informações, responda a este e-mail ou use o portal.</p>'
-        . botao_email(link_chamado_cliente($chamadoId), 'Acompanhar o chamado');
-    enfileirar_email($db, 'registrado', $chamadoId, $acaoId, $d['para'], $d['cc'], assunto_chamado($c, 'Chamado registrado'),
-        layout_email('Chamado registrado', $corpo, true), endereco_resposta($c), $anexos);
+        . botao_email(link_chamado_cliente($chamadoId), 'Acompanhar o ticket');
+    enfileirar_email($db, 'registrado', $chamadoId, $acaoId, $d['para'], $d['cc'], assunto_chamado($c, 'Ticket registrado'),
+        layout_email('Ticket registrado', $corpo, true), endereco_resposta($c), $anexos);
 }
 
 /**
@@ -226,10 +226,10 @@ function notificar_atribuido(PDO $db, int $chamadoId, ?int $consultorId): void
     $consultor = (string) $st->fetchColumn();
 
     $corpo = '<p>Olá, ' . h($d['nome']) . '.</p>'
-        . '<p>O seu chamado <strong>#' . $c['id'] . ' · ' . h($c['assunto']) . '</strong> foi encaminhado para '
+        . '<p>O seu ticket <strong>#' . $c['id'] . ' · ' . h($c['assunto']) . '</strong> foi encaminhado para '
         . '<strong>' . h($consultor) . '</strong>, que vai conduzir o atendimento.</p>'
         . '<p>Você será avisado por e-mail a cada nova interação.</p>'
-        . botao_email(link_chamado_cliente($chamadoId), 'Acompanhar o chamado');
+        . botao_email(link_chamado_cliente($chamadoId), 'Acompanhar o ticket');
     $minutos = max(0, (int) parametro('email_atribuicao_minutos', '5'));
     enfileirar_email($db, 'atribuido', $chamadoId, null, $d['para'], $d['cc'], '[#' . (int) $c['id'] . '] ' . $c['assunto'] . ' · Consultor: ' . $consultor,
         layout_email('Consultor responsável', $corpo, true), endereco_resposta($c), [], date('Y-m-d H:i:s', time() + $minutos * 60));
@@ -249,14 +249,14 @@ function notificar_interacao(PDO $db, int $chamadoId, int $acaoId, int $autorId)
     $aguardando = aguarda_cliente($c)
         ? '<p style="background:#fff7dd;border:1px solid #f0d98a;border-radius:6px;padding:10px 14px"><strong>Estamos aguardando o seu retorno.</strong> '
           . 'Responda a este e-mail para continuar o atendimento. Sem retorno em ' . (int) parametro('prazo_aguardando_dias', '5')
-          . ' dias, o chamado é encerrado automaticamente.</p>'
+          . ' dias, o ticket é encerrado automaticamente.</p>'
         : '';
     $corpo = '<p>Olá, ' . h($d['nome']) . '.</p>'
-        . '<p><strong>' . h($autor) . '</strong> respondeu ao chamado <strong>#' . $c['id'] . ' · ' . h($c['assunto']) . '</strong>:</p>'
+        . '<p><strong>' . h($autor) . '</strong> respondeu ao ticket <strong>#' . $c['id'] . ' · ' . h($c['assunto']) . '</strong>:</p>'
         . citar_acao($html, $exc, $chamadoId)
         . $aguardando
         . '<p>Para responder, basta responder a este e-mail.</p>'
-        . botao_email(link_chamado_cliente($chamadoId), 'Abrir o chamado');
+        . botao_email(link_chamado_cliente($chamadoId), 'Abrir o ticket');
     enfileirar_email($db, 'interacao', $chamadoId, $acaoId, $d['para'], $d['cc'], assunto_chamado($c, 'Nova interação'),
         layout_email('Nova interação', $corpo, true), endereco_resposta($c), $anexos);
 }
@@ -278,27 +278,27 @@ function notificar_resolvido(PDO $db, int $chamadoId, ?int $acaoId, int $autorId
     }
     $url = base_url() . '/resolucao.php?t=' . urlencode($token);
     $corpo = '<p>Olá, ' . h($d['nome']) . '.</p>'
-        . '<p><strong>' . h($autor) . '</strong> marcou o chamado <strong>#' . $c['id'] . ' · ' . h($c['assunto']) . '</strong> como <strong>resolvido</strong>.</p>'
+        . '<p><strong>' . h($autor) . '</strong> marcou o ticket <strong>#' . $c['id'] . ' · ' . h($c['assunto']) . '</strong> como <strong>resolvido</strong>.</p>'
         . $citacao
         . '<p>Você concorda com a resolução?</p>'
         . '<p>' . botao_email($url . '&r=concordo', 'Concordo') . botao_email($url . '&r=nao_concordo', 'Não concordo', '#b3261e') . '</p>'
-        . '<p style="font-size:13px;color:#6b756f">Se não concordar, o chamado volta para o consultor. Sem resposta, ele é fechado automaticamente em '
-        . (int) parametro('prazo_fechamento_dias', '5') . ' dias. Responder a este e-mail também reabre o chamado.</p>';
-    enfileirar_email($db, 'resolvido', $chamadoId, $acaoId, $d['para'], $d['cc'], assunto_chamado($c, 'Chamado resolvido'),
-        layout_email('Chamado resolvido', $corpo, true), endereco_resposta($c), $anexos);
+        . '<p style="font-size:13px;color:#6b756f">Se não concordar, o ticket volta para o consultor. Sem resposta, ele é fechado automaticamente em '
+        . (int) parametro('prazo_fechamento_dias', '5') . ' dias. Responder a este e-mail também reabre o ticket.</p>';
+    enfileirar_email($db, 'resolvido', $chamadoId, $acaoId, $d['para'], $d['cc'], assunto_chamado($c, 'Ticket resolvido'),
+        layout_email('Ticket resolvido', $corpo, true), endereco_resposta($c), $anexos);
 }
 
 /** 5. Resposta por e-mail a chamado Fechado ou Cancelado: avisa que é preciso abrir um novo. */
 function notificar_fechado(PDO $db, array $c, string $para): void
 {
     $corpo = '<p>Olá.</p>'
-        . '<p>Recebemos a sua mensagem sobre o chamado <strong>#' . $c['id'] . ' · ' . h($c['assunto']) . '</strong>, mas ele já está '
+        . '<p>Recebemos a sua mensagem sobre o ticket <strong>#' . $c['id'] . ' · ' . h($c['assunto']) . '</strong>, mas ele já está '
         . '<strong>' . h(mb_strtolower(STATUS[$c['status']] ?? $c['status'])) . '</strong> e não recebe mais mensagens. '
         . 'A sua resposta <strong>não foi registrada</strong>.</p>'
-        . '<p>Se o assunto continua, abra um novo chamado pelo portal e, se quiser, cite o número #' . $c['id'] . '.</p>'
-        . botao_email(base_url() . '/cliente-novo.php', 'Abrir um novo chamado');
-    enfileirar_email($db, 'fechado_aviso', (int) $c['id'], null, $para, [], assunto_chamado($c, 'Chamado encerrado'),
-        layout_email('Chamado encerrado', $corpo));
+        . '<p>Se o assunto continua, abra um novo ticket pelo portal e, se quiser, cite o número #' . $c['id'] . '.</p>'
+        . botao_email(base_url() . '/cliente-novo.php', 'Abrir um novo ticket');
+    enfileirar_email($db, 'fechado_aviso', (int) $c['id'], null, $para, [], assunto_chamado($c, 'Ticket encerrado'),
+        layout_email('Ticket encerrado', $corpo));
 }
 
 /**
@@ -314,7 +314,7 @@ function notificar_resposta_cliente(PDO $db, int $chamadoId, ?int $acaoId, strin
     try {
         montar_aviso_resposta_cliente($db, $chamadoId, $acaoId, $evento, $quem);
     } catch (Throwable $e) {
-        error_log('[helpdesk] aviso ao responsável, chamado ' . $chamadoId . ': ' . $e->getMessage());
+        error_log('[helpdesk] aviso ao responsável, ticket ' . $chamadoId . ': ' . $e->getMessage());
     }
 }
 
@@ -347,28 +347,28 @@ function montar_aviso_resposta_cliente(PDO $db, int $chamadoId, ?int $acaoId, st
         $st = $db->prepare('SELECT texto_html FROM chamado_acoes WHERE id = ?');
         $st->execute([$acaoId]);
         // Prints e imagens coladas ficam só no chamado: o aviso leva o texto e o link
-        $html = preg_replace('/\[(?:print|imagem)-[\w.-]+\]/', '<em>[imagem no chamado]</em>', (string) $st->fetchColumn());
+        $html = preg_replace('/\[(?:print|imagem)-[\w.-]+\]/', '<em>[imagem no ticket]</em>', (string) $st->fetchColumn());
         $st = $db->prepare('SELECT COUNT(*) FROM anexos WHERE acao_id = ? AND nome_original NOT REGEXP ?');
         $st->execute([$acaoId, '^(print|imagem)-']);
         $nAnexos = (int) $st->fetchColumn();
         $citacao = '<div style="border-left:3px solid #3F8C63;background:#f6f8f5;padding:10px 14px;margin:12px 0">' . $html . '</div>'
-            . ($nAnexos ? '<p style="font-size:13px;color:#6b756f">' . $nAnexos . ($nAnexos === 1 ? ' anexo' : ' anexos') . ' no chamado.</p>' : '');
+            . ($nAnexos ? '<p style="font-size:13px;color:#6b756f">' . $nAnexos . ($nAnexos === 1 ? ' anexo' : ' anexos') . ' no ticket.</p>' : '');
     }
 
     $semResponsavel = !$c['responsavel_id'];
     $acao = $evento === 'nao_concordo'
-        ? 'não concordou com a resolução do chamado'
-        : 'respondeu ao chamado';
+        ? 'não concordou com a resolução do ticket'
+        : 'respondeu ao ticket';
     $corpo = '<p><strong>' . h($quem) . '</strong> ' . $acao . ' <strong>#' . $c['id'] . ' · ' . h($c['assunto']) . '</strong>'
         . ($evento === 'nao_concordo' ? ', que voltou para Em atendimento' : '') . '.</p>'
-        . ($semResponsavel ? '<p style="background:#fff7dd;border:1px solid #f0d98a;border-radius:6px;padding:10px 14px">O chamado está <strong>sem responsável</strong>.</p>' : '')
+        . ($semResponsavel ? '<p style="background:#fff7dd;border:1px solid #f0d98a;border-radius:6px;padding:10px 14px">O ticket está <strong>sem responsável</strong>.</p>' : '')
         . $citacao
         . botao_email(base_url() . '/equipe-chamado.php?id=' . (int) $c['id'], 'Abrir o ticket')
-        . '<p style="font-size:13px;color:#6b756f">Responda pelo sistema: a resposta por e-mail não entra no chamado.</p>';
+        . '<p style="font-size:13px;color:#6b756f">Responda pelo sistema: a resposta por e-mail não entra no ticket.</p>';
     $titulo = $evento === 'nao_concordo' ? 'Cliente não concordou' : 'Cliente respondeu';
     // Assunto sem "[#id]": se o aviso for encaminhado ao endereço de entrada, não é confundido com resposta ao chamado
     enfileirar_email($db, 'resposta_cliente', (int) $c['id'], $acaoId, array_shift($para), $para,
-        'Chamado #' . (int) $c['id'] . ' · ' . $titulo . ': ' . $c['assunto'], layout_email($titulo, $corpo));
+        'Ticket #' . (int) $c['id'] . ' · ' . $titulo . ': ' . $c['assunto'], layout_email($titulo, $corpo));
 }
 
 /**
@@ -384,7 +384,7 @@ function notificar_chamado_novo_admin(PDO $db, int $chamadoId, int $acaoId, int 
     try {
         montar_aviso_chamado_novo($db, $chamadoId, $acaoId, $autorId);
     } catch (Throwable $e) {
-        error_log('[helpdesk] aviso de chamado novo ao administrador, chamado ' . $chamadoId . ': ' . $e->getMessage());
+        error_log('[helpdesk] aviso de ticket novo ao administrador, ticket ' . $chamadoId . ': ' . $e->getMessage());
     }
 }
 
@@ -407,23 +407,23 @@ function montar_aviso_chamado_novo(PDO $db, int $chamadoId, int $acaoId, int $au
     $st = $db->prepare('SELECT texto_html FROM chamado_acoes WHERE id = ?');
     $st->execute([$acaoId]);
     // Prints e imagens coladas ficam só no chamado: o aviso leva o texto e o link
-    $html = preg_replace('/\[(?:print|imagem)-[\w.-]+\]/', '<em>[imagem no chamado]</em>', (string) $st->fetchColumn());
+    $html = preg_replace('/\[(?:print|imagem)-[\w.-]+\]/', '<em>[imagem no ticket]</em>', (string) $st->fetchColumn());
     $st = $db->prepare('SELECT COUNT(*) FROM anexos WHERE acao_id = ? AND nome_original NOT REGEXP ?');
     $st->execute([$acaoId, '^(print|imagem)-']);
     $nAnexos = (int) $st->fetchColumn();
 
     $classif = implode(' › ', array_filter([$c['servico'], $c['categoria']]));
-    $corpo = '<p><strong>' . h($c['solicitante']) . '</strong> (' . h($c['empresa']) . ') abriu o chamado '
+    $corpo = '<p><strong>' . h($c['solicitante']) . '</strong> (' . h($c['empresa']) . ') abriu o ticket '
         . '<strong>#' . (int) $c['id'] . ' · ' . h($c['assunto']) . '</strong>' . ($classif ? ', em ' . h($classif) : '') . '.</p>'
-        . '<p style="background:#fff7dd;border:1px solid #f0d98a;border-radius:6px;padding:10px 14px">O chamado está <strong>sem responsável</strong>: '
+        . '<p style="background:#fff7dd;border:1px solid #f0d98a;border-radius:6px;padding:10px 14px">O ticket está <strong>sem responsável</strong>: '
         . 'quem for atender, classifique e assuma no sistema.</p>'
         . '<div style="border-left:3px solid #3F8C63;background:#f6f8f5;padding:10px 14px;margin:12px 0">' . $html . '</div>'
-        . ($nAnexos ? '<p style="font-size:13px;color:#6b756f">' . $nAnexos . ($nAnexos === 1 ? ' anexo' : ' anexos') . ' no chamado.</p>' : '')
+        . ($nAnexos ? '<p style="font-size:13px;color:#6b756f">' . $nAnexos . ($nAnexos === 1 ? ' anexo' : ' anexos') . ' no ticket.</p>' : '')
         . botao_email(base_url() . '/equipe-chamado.php?id=' . (int) $c['id'], 'Abrir o ticket')
-        . '<p style="font-size:13px;color:#6b756f">Responda pelo sistema: a resposta por e-mail não entra no chamado.</p>';
+        . '<p style="font-size:13px;color:#6b756f">Responda pelo sistema: a resposta por e-mail não entra no ticket.</p>';
     // Assunto sem "[#id]": se o aviso for encaminhado ao endereço de entrada, não é confundido com resposta ao chamado
     enfileirar_email($db, 'chamado_novo', (int) $c['id'], $acaoId, array_shift($para), $para,
-        'Chamado #' . (int) $c['id'] . ' · Novo chamado: ' . $c['assunto'] . ' (' . $c['empresa'] . ')', layout_email('Novo chamado', $corpo));
+        'Ticket #' . (int) $c['id'] . ' · Novo ticket: ' . $c['assunto'] . ' (' . $c['empresa'] . ')', layout_email('Novo ticket', $corpo));
 }
 
 /** 6 e 7. Link para criar (primeiro acesso) ou redefinir a senha. */
@@ -437,7 +437,7 @@ function email_link_senha(PDO $db, array $usuario, string $token, string $tipo):
         $li = fn(string $t) => '<li style="margin:0 0 6px">' . $t . '</li>';
         $h3 = fn(string $t) => '<h3 style="font-size:16px;margin:22px 0 8px;color:#0C2A23">' . $t . '</h3>';
         $corpo = '<p>Olá, ' . h($usuario['nome']) . '. Boas-vindas à equipe de atendimento!</p>'
-            . '<p>Criamos o seu acesso ao <strong>Helpdesk da Newsiga</strong>, onde você atende os chamados dos clientes e aponta as suas horas.</p>'
+            . '<p>Criamos o seu acesso ao <strong>Helpdesk da Newsiga</strong>, onde você atende os tickets dos clientes e aponta as suas horas.</p>'
             . $h3('Dados de acesso')
             . '<p style="margin:0 0 4px"><strong>Endereço:</strong> <a href="' . h(base_url()) . '">' . h($site) . '</a></p>'
             . '<p style="margin:0 0 12px"><strong>Login:</strong> ' . h($usuario['email']) . '</p>'
@@ -446,11 +446,11 @@ function email_link_senha(PDO $db, array $usuario, string $token, string $tipo):
             . 'Se passar do prazo, use "Esqueci a senha" na tela de entrada.</p>'
             . $h3('No dia a dia')
             . '<ul style="padding-left:20px;margin:0">'
-            . $li('<strong>Painel:</strong> os seus chamados pendentes, do mais novo para o mais antigo. Chamado aberto há 15 dias ou mais fica destacado.')
+            . $li('<strong>Painel:</strong> os seus tickets pendentes, do mais novo para o mais antigo. Ticket aberto há 15 dias ou mais fica destacado.')
             . $li('<strong>Tickets:</strong> a lista completa, com filtros. Deixe o helpdesk aberto: quando um cliente responde, toca um aviso sonoro e o ticket fica destacado até você abri-lo.')
             . $li('<strong>Toda ação tem apontamento de horas</strong> (data, início, fim e tipo de hora). Ação pública vai por e-mail ao cliente; a interna, só a equipe vê.')
             . $li('<strong>Você decide o status</strong> ao enviar a ação: Em atendimento, Aguardando retorno do cliente ou Resolvido. Responder não muda o status sozinho.')
-            . $li('<strong>Responda sempre pelo sistema.</strong> Resposta de consultor por e-mail não entra no chamado (fica sem apontamento) e vai para revisão.')
+            . $li('<strong>Responda sempre pelo sistema.</strong> Resposta de consultor por e-mail não entra no ticket (fica sem apontamento) e vai para revisão.')
             . $li('<strong>Horas:</strong> acompanhe as suas horas do mês, com planilha para baixar.')
             . $li('<strong>Acessos dos clientes:</strong> ficam no menu <strong>Acessos</strong>. '
                 . 'Se preferir, abra direto pelo ticket, no link de acessos do card <strong>Solicitante</strong>.')
@@ -459,7 +459,7 @@ function email_link_senha(PDO $db, array $usuario, string $token, string $tipo):
             . '<ul style="padding-left:20px;margin:0">'
             . $li('Aguardando retorno do cliente sem resposta em ' . (int) parametro('prazo_aguardando_dias', '5') . ' dias corridos: vira Resolvido.')
             . $li('Resolvido sem interação em ' . (int) parametro('prazo_fechamento_dias', '5') . ' dias corridos: vira Fechado e não aceita mais respostas.')
-            . $li('Se o cliente responder um chamado Aguardando ou Resolvido, ele volta para Em atendimento (e você é avisado).')
+            . $li('Se o cliente responder um ticket Aguardando ou Resolvido, ele volta para Em atendimento (e você é avisado).')
             . '</ul>'
             . '<p>O que o cliente vê está em ' . '<a href="' . h(base_url() . '/como-usar.php') . '">Como usar o portal</a>: vale conhecer para orientar quem tiver dúvida.</p>'
             . '<p>Qualquer dúvida, fale com o Felipe.</p>';
@@ -476,37 +476,37 @@ function email_link_senha(PDO $db, array $usuario, string $token, string $tipo):
             . '<p>A partir de <strong>1º de janeiro de 2027</strong>, o atendimento da Newsiga passa a ser feito pelo nosso novo '
             . '<strong>Portal de Suporte</strong>, que substitui o Movidesk. Criamos o seu acesso: é o canal oficial para registro e '
             . 'acompanhamento dos seus atendimentos relacionados ao Protheus.</p>'
-            . '<p>Os chamados que estavam em andamento no Movidesk já estão no portal, com o mesmo número e todo o histórico. '
-            . 'Você também pode continuar respondendo os e-mails dos chamados normalmente.</p>'
+            . '<p>Os tickets que estavam em andamento no Movidesk já estão no portal, com o mesmo número e todo o histórico. '
+            . 'Você também pode continuar respondendo os e-mails dos tickets normalmente.</p>'
             . $h3('Dados de acesso')
             . '<p style="margin:0 0 4px"><strong>Endereço:</strong> <a href="' . h(base_url()) . '">' . h($site) . '</a></p>'
             . '<p style="margin:0 0 12px"><strong>Login:</strong> ' . h($usuario['email']) . '</p>'
             . '<p>' . botao_email($url, 'Criar minha senha') . '</p>'
             . '<p style="font-size:13px;color:#6b756f">O link vale por 72 horas e só pode ser usado uma vez. '
             . 'Se passar do prazo, use "Esqueci a senha" na tela de entrada.</p>'
-            . $h3('Como abrir um chamado')
+            . $h3('Como abrir um ticket')
             . '<ol style="padding-left:20px;margin:0">'
-            . $li('Entre no portal e clique em <strong>Novo chamado</strong>.')
+            . $li('Entre no portal e clique em <strong>Novo ticket</strong>.')
             . $li('Escolha o <strong>Serviço</strong> e a <strong>Categoria</strong> do assunto.')
             . $li('Escreva um <strong>Assunto</strong> curto e descreva o problema em <strong>Mensagem</strong>. Prints podem ser colados direto no texto (Ctrl+V).')
             . $li('Se precisar, inclua anexos e, em <strong>Em cópia</strong>, quem também acompanha.')
-            . $li('Clique em <strong>Enviar chamado</strong>.')
+            . $li('Clique em <strong>Enviar ticket</strong>.')
             . '</ol>'
-            . '<p>Quanto mais detalhes, mais rápido identificamos e resolvemos. Um assunto por chamado.</p>'
+            . '<p>Quanto mais detalhes, mais rápido identificamos e resolvemos. Um assunto por ticket.</p>'
             . $h3('Como funcionam os status')
             . '<ul style="padding-left:20px;margin:0">'
-            . $li('Quando o consultor responde e fica <strong>Aguardando o seu retorno</strong>, o chamado passa para <strong>Resolvido</strong> se não houver resposta em ' . $prazoAg . ' dias corridos.')
-            . $li('Em <strong>Resolvido</strong>, se você responder (pelo portal ou pelo e-mail), o chamado volta para <strong>Em atendimento</strong>.')
-            . $li('Sem interação em ' . $prazoFe . ' dias corridos, o chamado resolvido é <strong>Fechado</strong> e não recebe mais respostas. Para continuar o assunto, abra um novo chamado.')
+            . $li('Quando o consultor responde e fica <strong>Aguardando o seu retorno</strong>, o ticket passa para <strong>Resolvido</strong> se não houver resposta em ' . $prazoAg . ' dias corridos.')
+            . $li('Em <strong>Resolvido</strong>, se você responder (pelo portal ou pelo e-mail), o ticket volta para <strong>Em atendimento</strong>.')
+            . $li('Sem interação em ' . $prazoFe . ' dias corridos, o ticket resolvido é <strong>Fechado</strong> e não recebe mais respostas. Para continuar o assunto, abra um novo ticket.')
             . '</ul>'
-            . '<p>Você pode responder pelo portal ou respondendo os e-mails do chamado. Chamados novos são abertos só pelo portal.</p>'
+            . '<p>Você pode responder pelo portal ou respondendo os e-mails do ticket. Tickets novos são abertos só pelo portal.</p>'
             . '<p>' . botao_email(base_url() . '/como-usar.php', 'Ver o passo a passo completo', '#3F8C63') . '</p>'
             . $h3('Por que usar o portal')
             . '<ul style="padding-left:20px;margin:0">'
             . $li('organiza e prioriza as demandas;') . $li('mantém o histórico dos atendimentos;')
             . $li('dá mais agilidade ao suporte;') . $li('evita que solicitações se percam no WhatsApp ou no e-mail.')
             . '</ul>'
-            . '<p>Em caso de dúvida no acesso ou na abertura do chamado, é só nos acionar.</p>';
+            . '<p>Em caso de dúvida no acesso ou na abertura do ticket, é só nos acionar.</p>';
     } else {
         $titulo = 'Redefinição de senha';
         $corpo = '<p>Olá, ' . h($usuario['nome']) . '.</p>'

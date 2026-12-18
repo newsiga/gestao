@@ -54,7 +54,7 @@ function processar(PDO $db, string $sql, int $dias, string $novo, string $motivo
             $db->commit();
         } catch (Throwable $e) {
             if ($db->inTransaction()) $db->rollBack();
-            registrar("ERRO no chamado #$id: " . $e->getMessage());
+            registrar("ERRO no ticket #$id: " . $e->getMessage());
         }
     }
     return $feitos;

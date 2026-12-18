@@ -335,7 +335,7 @@ function renderTela() {
               <button type="submit" class="btn">Enviar</button>
             </div>
           </div>
-        </form>` : `<div class="cartao tk-travado"><strong>Ticket ${esc(c.status_rotulo.toLowerCase())}.</strong> Não aceita mais ações, apontamentos nem alterações.${c.status === 'resolvido' ? ' Para continuar o atendimento, reabra pelo campo Status, na lateral. Se o cliente responder ou não concordar com a resolução, o ticket também volta para Em atendimento.' : c.status === 'fechado' ? ' Ticket fechado não pode ser reaberto: o cliente deve abrir um novo chamado.' : ''}</div>`}
+        </form>` : `<div class="cartao tk-travado"><strong>Ticket ${esc(c.status_rotulo.toLowerCase())}.</strong> Não aceita mais ações, apontamentos nem alterações.${c.status === 'resolvido' ? ' Para continuar o atendimento, reabra pelo campo Status, na lateral. Se o cliente responder ou não concordar com a resolução, o ticket também volta para Em atendimento.' : c.status === 'fechado' ? ' Ticket fechado não pode ser reaberto: o cliente deve abrir um novo ticket.' : ''}</div>`}
 
         <div class="tk-visualizar" role="group" aria-label="Visualizar">
           <span>Visualizar:</span>
@@ -430,7 +430,7 @@ raiz.addEventListener('click', ev => {
   if (t.closest('[data-ap-cancelar]')) { formApAberto = null; render(); return; }
   const excluir = t.closest('[data-ap-excluir]');
   if (excluir) {
-    if (!confirm('Excluir este apontamento? A exclusão fica registrada no histórico do chamado.')) return;
+    if (!confirm('Excluir este apontamento? A exclusão fica registrada no histórico do ticket.')) return;
     excluir.disabled = true;
     postar('excluir-apontamento.php', { id: excluir.dataset.apExcluir })
       .then(() => { msg.classList.add('oculto'); return carregar(); })
@@ -462,7 +462,7 @@ raiz.addEventListener('change', async ev => {
       catch (e) { alerta(msg, e.message); t.value = 'resolvido'; t.disabled = false; }
       return;
     }
-    if (novo === 'cancelado' && !confirm('Cancelar este chamado?')) { t.value = chaveStatus(dados.chamado); return; }
+    if (novo === 'cancelado' && !confirm('Cancelar este ticket?')) { t.value = chaveStatus(dados.chamado); return; }
     // Já há texto na resposta: o status escolhido no topo vai para o "Status depois" e sai junto com a ação (Felipe, 12/12/2026)
     const fa = document.getElementById('formAcao');
     const opDepois = fa?.elements['novo_status']?.querySelector(`option[value="${novo}"]`);
@@ -578,7 +578,7 @@ raiz.addEventListener('submit', async ev => {
   }
 });
 
-if (parametroUrl('novo')) alerta(msg, 'Chamado aberto em nome do cliente.', 'verde');
+if (parametroUrl('novo')) alerta(msg, 'Ticket aberto em nome do cliente.', 'verde');
 carregar();
 </script>
 <dialog id="dlgEmail" class="dlg-email">

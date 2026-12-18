@@ -602,3 +602,10 @@ button.link.perigo { color: var(--erro); }
 .copias-campo textarea { width: 100%; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; }
 .copias-botoes { display: flex; gap: 8px; align-self: flex-end; }
 .ficha .copias-box span { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 400; }
+/* Campo de e-mails em etiquetas, como o Movidesk (Armando, 18/12/2026) */
+.emails-caixa { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid #C9D1CB; border-radius: 8px; background: #fff; min-height: 44px; cursor: text; font-weight: 400; width: 100%; box-sizing: border-box; }
+.emails-caixa:focus-within { outline: 2px solid var(--primaria); outline-offset: 1px; }
+.campo .emails-caixa input.emails-digitar, .emails-digitar { flex: 1 1 180px; min-width: 140px; border: 0; outline: 0; padding: 6px 4px; min-height: 0; background: transparent; font: inherit; font-size: 14px; color: var(--texto); }
+.emails-digitar.invalido { color: var(--erro); text-decoration: underline wavy var(--erro); text-underline-offset: 3px; }
+.email-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.emails-msg { font-size: 13px; font-weight: 400; color: var(--erro); margin-top: 4px; }

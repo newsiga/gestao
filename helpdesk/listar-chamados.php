@@ -124,5 +124,5 @@ try {
     }
     responder(['sucesso' => true, 'total' => $total, 'pagina' => $pagina, 'por_pagina' => $porPagina, 'chamados' => $linhas]);
 } catch (Throwable $e) {
-    falha($e, 'Falha ao listar os chamados');
+    falha($e, 'Falha ao listar os tickets');
 }

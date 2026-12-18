@@ -49,7 +49,7 @@ function mais_antigos(PDO $db, string $filtro, array $params, int $limite): arra
 try {
     $db = getDb();
     if (eh_equipe()) {
-        $diasCritico = 15;   // destaque de chamado antigo (Felipe, 12/12/2026: 15+ dias)
+        $diasCritico = 15;   // destaque de ticket antigo (Felipe, 12/12/2026: 15+ dias)
         $r = [];
 
         $k = $db->prepare("SELECT
@@ -58,7 +58,7 @@ try {
                 SUM(" . SQL_AGUARDA_CLIENTE . ") AS aguardando,
                 SUM(status = 'aguardando' AND justificativa = 'chamado_totvs') AS aguardando_totvs,
                 SUM(DATE(criado_em) = CURDATE()) AS abertos_hoje,
-                -- Idade só conta com o chamado na mão da Newsiga: Novo ou Em atendimento (Felipe, 12/12/2026)
+                -- Idade só conta com o ticket na mão da Newsiga: Novo ou Em atendimento (Felipe, 12/12/2026)
                 SUM(status IN ('novo','em_atendimento') AND criado_em <= NOW() - INTERVAL ? DAY) AS mais_antigos,
                 SUM(responsavel_id = ?) AS meus,
                 MAX(CASE WHEN responsavel_id = ? AND status IN ('novo','em_atendimento') THEN DATEDIFF(CURDATE(), DATE(criado_em)) END) AS meu_mais_antigo

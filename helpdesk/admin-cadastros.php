@@ -44,8 +44,10 @@ function textoGrade(c) {
   return `${nomes}, ${c.hora_inicio} às ${c.hora_fim}`;
 }
 const simples = {
-  empresas:      { extra: c => `<label class="campo">Id do cliente no CRM<input type="number" name="crm_cliente_id" value="${esc(c.crm_cliente_id ?? '')}"></label>`, ativo: true },
-  departamentos: { ajuda: 'Setor do usuário dentro da empresa cliente. Permite mostrar ao cliente quais departamentos abrem chamados.', extra: c => `<label class="campo">Empresa<select name="empresa_id" required>${opcoes(cad.empresas, c.empresa_id, 'Selecione')}</select></label>`, ativo: false },
+  empresas:      { extra: c => `<label class="campo">Id do cliente no CRM<input type="number" name="crm_cliente_id" value="${esc(c.crm_cliente_id ?? '')}"></label>
+    <label class="campo" style="grid-column:1/-1">Sempre em cópia <span class="ajuda">Opcional. Entram em cópia em todo ticket novo da empresa, como o TI do cliente. Digite cada e-mail e tecle Enter.</span>
+      <input type="text" name="emails_copia" data-emails="10" value="${esc(c.emails_copia ?? '')}" placeholder="ti@empresa.com.br"></label>`, ativo: true },
+  departamentos: { ajuda: 'Setor do usuário dentro da empresa cliente. Permite mostrar ao cliente quais departamentos abrem tickets.', extra: c => `<label class="campo">Empresa<select name="empresa_id" required>${opcoes(cad.empresas, c.empresa_id, 'Selecione')}</select></label>`, ativo: false },
   servicos:      { ativo: true },
   categorias:    { ativo: true },
   tipos_hora:    { ativo: true, ajuda: 'O tipo de hora do apontamento é automático, pela grade: o consultor não escolhe. Apontamento que cruza o limite de uma faixa é dividido. O horário fora de todas as grades fica com o tipo padrão. O fim da faixa não entra: 08:00 às 18:00 vale até 17:59.', extra: c => {
@@ -81,7 +83,7 @@ function formUsuario(u = {}) {
     <div class="grade-campos ${tipo === 'cliente' ? '' : 'oculto'}" id="uCliente">
       <label class="campo">Empresa<select name="empresa_id" id="uEmpresa">${opcoes(cad.empresas, u.empresa_id, 'Selecione')}</select></label>
       <label class="campo">Departamento<select name="departamento_id" id="uDepto">${opcoes(cad.departamentos.filter(d => String(d.empresa_id) === String(u.empresa_id)), u.departamento_id, '—')}</select></label>
-      <label class="check"><input type="checkbox" name="ve_chamados_empresa" value="1" ${Number(u.ve_chamados_empresa) ? 'checked' : ''}><span>Vê todos os chamados da empresa</span></label>
+      <label class="check"><input type="checkbox" name="ve_chamados_empresa" value="1" ${Number(u.ve_chamados_empresa) ? 'checked' : ''}><span>Vê todos os tickets da empresa</span></label>
     </div>
     <div class="${tipo === 'cliente' ? 'oculto' : ''}" id="uEquipe">
       <div class="campo">Assinatura <span class="ajuda">Cole aqui a assinatura do e-mail ("Copiar assinatura" ou o código HTML). Vai no fim de cada resposta pública ao cliente, como no Movidesk.</span>
@@ -166,7 +168,7 @@ function render() {
 /* Usuários clientes agrupados por empresa, como os departamentos (Felipe, 16/12/2026): um bloco
    recolhido por empresa, com a tabela dentro, e busca por nome, e-mail, empresa ou departamento. */
 let buscaUsuario = '';
-let soRecentes = false; // só quem abriu chamado nos últimos 6 meses (HD-06)
+let soRecentes = false; // só quem abriu ticket nos últimos 6 meses (HD-06)
 const SEIS_MESES = new Date(Date.now() - 183 * 864e5).toISOString().slice(0, 10);
 function recente(u) { return u.ultimo_chamado && u.ultimo_chamado > '1900-01-01' && u.ultimo_chamado >= SEIS_MESES; }
 function dataCurta(d) { return d && d > '1900-01-01' ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '—'; }
@@ -198,17 +200,17 @@ function htmlUsuariosClientes(linhasU) {
     const semSenha = todos.filter(([u]) => u.status === 'ativo' && !Number(u.tem_senha)).length;
     const bloqueados = todos.filter(([u]) => u.status !== 'ativo').length;
     const recentes = todos.filter(([u]) => recente(u)).length;
-    const resumo = [`${todos.length} usuário${todos.length > 1 ? 's' : ''}`, recentes ? `${recentes} com chamado em 6 meses` : '', semSenha ? `${semSenha} sem senha` : '', bloqueados ? `${bloqueados} bloqueado${bloqueados > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+    const resumo = [`${todos.length} usuário${todos.length > 1 ? 's' : ''}`, recentes ? `${recentes} com ticket em 6 meses` : '', semSenha ? `${semSenha} sem senha` : '', bloqueados ? `${bloqueados} bloqueado${bloqueados > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
     return `<details class="grupo-depto"${q || soRecentes ? ' open' : ''}>
       <summary><strong>${esc(nome)}</strong> <span class="suave">· ${resumo}</span></summary>
-      <table class="t"><thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Departamento</th><th scope="col">Situação</th><th scope="col">Último chamado</th><th scope="col">Último acesso</th><th scope="col">Acesso</th></tr></thead><tbody>
-      ${itens.map(([u, i]) => `<tr><td><a href="#" data-editar="${i}" class="assunto">${esc(u.nome)}</a>${Number(u.ve_chamados_empresa) ? ' <span class="suave mini" title="Vê todos os chamados da empresa">· gestor</span>' : ''}</td><td>${esc(u.email)}</td>
+      <table class="t"><thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Departamento</th><th scope="col">Situação</th><th scope="col">Último ticket</th><th scope="col">Último acesso</th><th scope="col">Acesso</th></tr></thead><tbody>
+      ${itens.map(([u, i]) => `<tr><td><a href="#" data-editar="${i}" class="assunto">${esc(u.nome)}</a>${Number(u.ve_chamados_empresa) ? ' <span class="suave mini" title="Vê todos os tickets da empresa">· gestor</span>' : ''}</td><td>${esc(u.email)}</td>
         <td>${esc(u.departamento || '—')}</td><td>${situacaoUsuario(u)}</td><td class="suave">${dataCurta(u.ultimo_chamado)}</td><td class="suave">${dataHora(u.ultimo_login_em, true)}</td><td>${celulaAcesso(u)}</td></tr>`).join('')}
       </tbody></table>
     </details>`;
   }).join('');
   return `<input type="search" id="buscaUsuario" class="busca-mini" placeholder="Buscar nome, e-mail, empresa ou departamento…" aria-label="Buscar usuário" value="${esc(buscaUsuario)}">`
-    + `<label class="chk-recentes"><input type="checkbox" id="soRecentes"${soRecentes ? ' checked' : ''}> Só quem abriu chamado nos últimos 6 meses</label>`
+    + `<label class="chk-recentes"><input type="checkbox" id="soRecentes"${soRecentes ? ' checked' : ''}> Só quem abriu ticket nos últimos 6 meses</label>`
     + (blocos || '<div class="vazio">Nada encontrado.</div>');
 }
 

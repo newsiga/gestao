@@ -43,42 +43,42 @@ $dias = fn(int $n) => $n === 1 ? '1 dia corrido' : "$n dias corridos";
   </section>
 
   <section class="cartao">
-    <h2>2. Abrir um chamado</h2>
+    <h2>2. Abrir um ticket</h2>
     <ol>
-      <li>No menu, clique em <strong>Novo chamado</strong>.</li>
+      <li>No menu, clique em <strong>Novo ticket</strong>.</li>
       <li>Escolha o <strong>Serviço</strong> e a <strong>Categoria</strong> do assunto.</li>
       <li>Em <strong>Assunto</strong>, escreva um título curto e claro.</li>
       <li>Em <strong>Mensagem</strong>, descreva o problema: rotina, passos e a mensagem de erro. Você pode colar prints direto no texto com <strong>Ctrl+V</strong>.</li>
       <li>Se precisar, inclua <strong>anexos</strong> (XML, PDF, planilhas: até 10 arquivos de 20 MB) e, em <strong>Em cópia</strong>, o e-mail de quem também acompanha.</li>
-      <li>Clique em <strong>Enviar chamado</strong>. Você recebe um e-mail com o número do chamado.</li>
+      <li>Clique em <strong>Enviar ticket</strong>. Você recebe um e-mail com o número do ticket.</li>
     </ol>
-    <p class="suave">Um assunto por chamado. Se surgir outro assunto, abra outro chamado: assim cada um tem o seu histórico e nada se perde.</p>
+    <p class="suave">Um assunto por ticket. Se surgir outro assunto, abra outro ticket: assim cada um tem o seu histórico e nada se perde.</p>
   </section>
 
   <section class="cartao">
     <h2>3. Acompanhar e responder</h2>
     <ul>
-      <li>No <strong>painel</strong> ficam os seus chamados: <strong>Pendentes</strong>, <strong>Aguardando minha aprovação</strong> e <strong>Encerrados</strong>.</li>
-      <li>A cada resposta do consultor você recebe um e-mail. Responda pelo portal ou <strong>respondendo o próprio e-mail</strong>: a resposta entra no chamado.</li>
-      <li>Chamados são abertos <strong>só pelo portal</strong>. E-mail novo enviado para endereços da Newsiga não abre chamado.</li>
+      <li>No <strong>painel</strong> ficam os seus tickets: <strong>Pendentes</strong>, <strong>Aguardando minha aprovação</strong> e <strong>Encerrados</strong>.</li>
+      <li>A cada resposta do consultor você recebe um e-mail. Responda pelo portal ou <strong>respondendo o próprio e-mail</strong>: a resposta entra no ticket.</li>
+      <li>Tickets são abertos <strong>só pelo portal</strong>. E-mail novo enviado para endereços da Newsiga não abre ticket.</li>
     </ul>
   </section>
 
   <section class="cartao">
-    <h2>4. Status do chamado</h2>
+    <h2>4. Status do ticket</h2>
     <table class="t status-ajuda">
       <thead><tr><th scope="col">Status</th><th scope="col">O que significa</th></tr></thead>
       <tbody>
-        <tr><td><span class="chip novo">Novo</span></td><td>Chamado recebido, aguardando o início do atendimento.</td></tr>
-        <tr><td><span class="chip em_atendimento">Em atendimento</span></td><td>Um consultor está trabalhando no chamado.</td></tr>
+        <tr><td><span class="chip novo">Novo</span></td><td>Ticket recebido, aguardando o início do atendimento.</td></tr>
+        <tr><td><span class="chip em_atendimento">Em atendimento</span></td><td>Um consultor está trabalhando no ticket.</td></tr>
         <tr><td><span class="chip aguardando">Aguardando » Retorno do cliente</span></td><td>O consultor respondeu e aguarda o seu retorno: um teste, uma informação ou a confirmação da solução.
-          <strong>Sem resposta em <?= $dias($prazoAguardando) ?>, o chamado passa para Resolvido.</strong></td></tr>
+          <strong>Sem resposta em <?= $dias($prazoAguardando) ?>, o ticket passa para Resolvido.</strong></td></tr>
         <tr><td><span class="chip aguardando totvs">Aguardando » Chamado TOTVS</span></td><td>Depende de um retorno da TOTVS. O prazo acima não vale enquanto isso.</td></tr>
         <tr><td><span class="chip resolvido">Resolvido</span></td><td>Solução apresentada. Você pode <strong>concordar ou não</strong> com ela pelo portal ou pelos botões do e-mail.
-          Se responder ou não concordar, o chamado <strong>volta para Em atendimento</strong>.
-          <strong>Sem interação em <?= $dias($prazoFechamento) ?>, o chamado é Fechado.</strong></td></tr>
+          Se responder ou não concordar, o ticket <strong>volta para Em atendimento</strong>.
+          <strong>Sem interação em <?= $dias($prazoFechamento) ?>, o ticket é Fechado.</strong></td></tr>
         <tr><td><span class="chip fechado">Fechado</span></td><td>Encerrado em definitivo: não recebe mais respostas, nem pelo portal nem por e-mail.
-          Para continuar o assunto, <strong>abra um novo chamado</strong> e cite o número do anterior.</td></tr>
+          Para continuar o assunto, <strong>abra um novo ticket</strong> e cite o número do anterior.</td></tr>
       </tbody>
     </table>
   </section>
@@ -91,7 +91,7 @@ $dias = fn(int $n) => $n === 1 ? '1 dia corrido' : "$n dias corridos";
       <li>Dá mais agilidade ao suporte.</li>
       <li>Evita que solicitações se percam no WhatsApp ou no e-mail.</li>
     </ul>
-    <p class="suave">Dúvidas no acesso ou na abertura de chamados? Fale com o seu consultor.</p>
+    <p class="suave">Dúvidas no acesso ou na abertura de tickets? Fale com o seu consultor.</p>
   </section>
 </main>
 </body>

@@ -20,7 +20,7 @@ exigir_post();
 
 $u = usuario();
 $chamado = ($id = post_int('chamado_id')) ? carregar_chamado($id) : null;
-if (!$chamado) responder(['erro' => 'Chamado não encontrado.'], 404);
+if (!$chamado) responder(['erro' => 'Ticket não encontrado.'], 404);
 $status = post_opcao('status', array_keys(STATUS_EQUIPE));
 $db = getDb();
 
@@ -37,7 +37,7 @@ if ($chamado['status'] === 'resolvido') {
         responder(['sucesso' => true]);
     } catch (Throwable $e) {
         if ($db->inTransaction()) $db->rollBack();
-        falha($e, 'Falha ao reabrir o chamado');
+        falha($e, 'Falha ao reabrir o ticket');
     }
 }
 
@@ -64,5 +64,5 @@ try {
     responder(['erro' => $e->getMessage()], 422);
 } catch (Throwable $e) {
     if ($db->inTransaction()) $db->rollBack();
-    falha($e, 'Falha ao atualizar o chamado');
+    falha($e, 'Falha ao atualizar o ticket');
 }
