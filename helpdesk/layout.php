@@ -36,6 +36,7 @@ function topo(string $titulo, string $ativo): void
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="helpdesk.css?v=<?= $v('helpdesk.css') ?>">
+<link rel="icon" href="favicon.svg?v=1" type="image/svg+xml">
 <script src="helpdesk.js?v=<?= $v('helpdesk.js') ?>"></script>
 </head>
 <body>

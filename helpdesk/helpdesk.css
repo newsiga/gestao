@@ -125,6 +125,14 @@ h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 12px;
   .login-split .login-box { margin: 20px 16px 32px; padding: 24px; box-shadow: 0 8px 24px rgba(12, 42, 35, .08); }
 }
 
+/* Bloco de código nas ações e botão Código (17/12/2026) */
+pre.codigo { position: relative; padding-right: 72px !important; }
+.copiar-codigo { position: absolute; top: 6px; right: 6px; font: inherit; font-family: Inter, system-ui, sans-serif; font-size: 12px; font-weight: 600; color: var(--link); background: #fff; border: 1px solid var(--borda); border-radius: 6px; padding: 4px 8px; cursor: pointer; }
+.copiar-codigo:hover { border-color: var(--link); }
+.barra-texto { display: flex; justify-content: flex-end; margin-top: -4px; }
+.btn-codigo { font: inherit; font-size: 12px; font-weight: 600; color: var(--suave); background: #fff; border: 1px solid var(--borda); border-radius: 6px; padding: 5px 10px; cursor: pointer; font-family: Consolas, Menlo, monospace; }
+.btn-codigo:hover { color: var(--link); border-color: var(--link); }
+
 /* Esqueleto de carregamento no lugar do "Carregando…" (17/12/2026) */
 .esqueleto { padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; }
 .esqueleto .esq-linha { display: flex; gap: 16px; align-items: center; }

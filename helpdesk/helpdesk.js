@@ -311,6 +311,40 @@ document.addEventListener('DOMContentLoaded', () => {
   setInterval(vigiarRespostas, RESP_INTERVALO);
 });
 
+/* ---- Bloco de código (17/12/2026) ----
+   Botão "Código" junto do texto: põe o trecho selecionado entre linhas com ```; o servidor mostra em
+   fonte de largura fixa (texto_para_html). Na exibição, cada bloco ganha o botão Copiar. */
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-codigo]');
+  if (!b) return;
+  const caixa = b.closest('form') || document;
+  const t = caixa.querySelector('textarea[data-colar-prints]');
+  if (!t) return;
+  const ini = t.selectionStart, fim = t.selectionEnd;
+  const antes = t.value.slice(0, ini), sel = t.value.slice(ini, fim), depois = t.value.slice(fim);
+  const quebraAntes = antes && !antes.endsWith('\n') ? '\n' : '';
+  const quebraDepois = depois && !depois.startsWith('\n') ? '\n' : '';
+  t.value = antes + quebraAntes + '```\n' + (sel || '') + '\n```' + quebraDepois + depois;
+  const cursor = (antes + quebraAntes + '```\n').length + (sel ? sel.length : 0);
+  t.focus(); t.setSelectionRange(cursor, cursor);
+  t.dispatchEvent(new Event('input', { bubbles: true }));
+});
+function prepararCodigos(raiz) {
+  raiz.querySelectorAll('pre.codigo:not([data-copiar])').forEach(pre => {
+    pre.dataset.copiar = '1';
+    const texto = pre.textContent;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'copiar-codigo'; b.textContent = 'Copiar';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(texto); b.textContent = 'Copiado!'; }
+      catch (e) { b.textContent = 'Não copiou'; }
+      setTimeout(() => { b.textContent = 'Copiar'; }, 1600);
+    });
+    pre.appendChild(b);
+  });
+}
+new MutationObserver(() => prepararCodigos(document)).observe(document.documentElement, { childList: true, subtree: true });
+
 /* ---- Prints colados no corpo da mensagem (Felipe, 12/12/2026) ----
    Ctrl+V de uma imagem num textarea com data-colar-prints: a imagem vira anexo
    e o texto recebe a marca [print-...png] no ponto do cursor. Ao exibir a ação,

@@ -316,6 +316,7 @@ function renderTela() {
           ${bloqueado ? `<div class="tk-bloqueio" id="bloqueioClass" role="status">Ticket ainda não classificado. Preencha na lateral: <strong>${esc(nomesFalta)}</strong>.</div>` : ''}
           <label class="sr" for="txtAcao">Texto da ação</label>
           <textarea id="txtAcao" name="texto" rows="5" required data-colar-prints placeholder="${interna ? 'Anotação interna…' : 'Escreva a resposta ao cliente…'}">${esc(rascunho)}</textarea>
+          <div class="barra-texto"><button type="button" class="btn-codigo" data-codigo title="Selecione o trecho (SQL, código, log) e clique para mostrar em bloco de código">{ } Código</button></div>
           ${!interna && ASSINATURA_HTML ? `<div class="tk-assinatura">
             <label class="check"><input type="checkbox" id="chkAssinatura" ${incluirAssinatura ? 'checked' : ''}><span>Incluir assinatura</span></label>
             <div class="assinatura-email ${incluirAssinatura ? '' : 'apagada'}" id="previaAssinatura">${ASSINATURA_HTML}</div>

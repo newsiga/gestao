@@ -25,7 +25,35 @@ function aguarda_cliente(array $c): bool
 /** Texto digitado vira HTML seguro (sem tags do usuário). */
 function texto_para_html(string $texto): string
 {
-    return nl2br(htmlspecialchars($texto, ENT_QUOTES, 'UTF-8'), false);
+    // Blocos de código entre linhas com ``` (botão "Código" das telas, 17/12/2026): fonte de largura fixa,
+    // espaços preservados e estilo em linha, para sair igual no e-mail. Bloco sem fechamento vai até o fim.
+    $partes = [];
+    $codigo = null;
+    $texto_ = [];
+    foreach (preg_split('/\r\n|\r|\n/', $texto) as $linha) {
+        if (preg_match('/^\s*```/', $linha)) {
+            if ($codigo === null) {
+                if ($texto_) $partes[] = nl2br(htmlspecialchars(implode("\n", $texto_), ENT_QUOTES, 'UTF-8'), false);
+                $texto_ = [];
+                $codigo = [];
+            } else {
+                $partes[] = bloco_codigo_html(implode("\n", $codigo));
+                $codigo = null;
+            }
+            continue;
+        }
+        if ($codigo !== null) $codigo[] = $linha; else $texto_[] = $linha;
+    }
+    if ($codigo !== null) $partes[] = bloco_codigo_html(implode("\n", $codigo));
+    if ($texto_) $partes[] = nl2br(htmlspecialchars(implode("\n", $texto_), ENT_QUOTES, 'UTF-8'), false);
+    return implode('', $partes);
+}
+
+function bloco_codigo_html(string $codigo): string
+{
+    return '<pre class="codigo" style="background:#F4F6F2;border:1px solid #D6DBD5;border-radius:6px;padding:10px 12px;margin:8px 0;'
+        . 'font-family:Consolas,Menlo,monospace;font-size:13px;line-height:1.45;white-space:pre-wrap;word-break:break-word">'
+        . htmlspecialchars(trim($codigo, "\n"), ENT_QUOTES, 'UTF-8') . '</pre>';
 }
 
 /**

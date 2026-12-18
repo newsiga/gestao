@@ -52,6 +52,7 @@ function render() {
         ${linhaDoTempo()}
         ${dados.pode_responder ? `<form class="cartao" id="formResp" style="display:flex;flex-direction:column;gap:12px">
             <label class="campo">Mensagem<textarea name="texto" rows="4" required data-colar-prints placeholder="${primeiraMsg ? 'Acrescente informações ao seu chamado.' : 'Escreva sua mensagem.'}"></textarea></label>
+            <div class="barra-texto"><button type="button" class="btn-codigo" data-codigo title="Selecione o trecho (SQL, código, log) e clique para mostrar em bloco de código">{ } Código</button></div>
             <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center">
               <label class="tk-anexar"><input type="file" id="arquivos" multiple aria-label="Anexar arquivos"><span aria-hidden="true">📎</span> <span id="nArquivos">Anexar arquivos</span> <span class="suave mini">até ${anexoMaxMb()} MB cada</span></label>
               <button type="submit" class="btn">Enviar mensagem</button>

@@ -20,6 +20,7 @@ $dias = fn(int $n) => $n === 1 ? '1 dia corrido' : "$n dias corridos";
 <title>Newsiga Suporte — Como usar o portal</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="helpdesk.css?v=<?= filemtime(__DIR__ . '/helpdesk.css') ?>">
+<link rel="icon" href="favicon.svg?v=1" type="image/svg+xml">
 </head>
 <body>
 <header class="topo">
