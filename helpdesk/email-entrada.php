@@ -71,6 +71,40 @@ function entrada_cortar_citacao(string $t): string
     return trim($t);
 }
 
+/**
+ * Desfaz a quebra automática de linha do texto do e-mail (o Gmail quebra perto de 78 colunas).
+ * Só junta quando a linha estava no limite E o HTML do mesmo e-mail mostra as duas pontas
+ * seguidas na mesma linha; quebra feita pela pessoa, lista e parágrafo ficam como estão.
+ */
+function entrada_juntar_linhas(string $t, string $html): string
+{
+    if ($html === '' || strpos($t, "\n") === false) return $t;
+    $limpar = static fn (string $s): string => trim(preg_replace('/[\s\x{00A0}]+/u', ' ', str_replace('*', '', $s)) ?? '');
+    $h = preg_replace('#<(style|script|head)\b.*?</\1>#is', '', $html) ?? '';
+    $h = preg_replace('/\s+/', ' ', $h) ?? '';
+    $h = preg_replace('#<br\s*/?>|</?(?:p|div|li|ul|ol|tr|td|table|h[1-6]|blockquote)\b[^>]*>#i', "\n", $h) ?? '';
+    $h = html_entity_decode(strip_tags($h), ENT_QUOTES, 'UTF-8');
+    $noHtml = "\n" . implode("\n", array_map($limpar, explode("\n", $h))) . "\n";
+
+    $linhas = explode("\n", $t);
+    $saida = [array_shift($linhas)];
+    $anterior = $saida[0]; // linha original: a largura é a dela, não a da linha já juntada
+    foreach ($linhas as $l) {
+        $a = $limpar($anterior); $b = $limpar($l);
+        $junta = false;
+        if ($a !== '' && $b !== '') {
+            $pb = explode(' ', $b);
+            $largura = mb_strlen(rtrim($anterior)) + 1 + mb_strlen($pb[0]);
+            $emenda = implode(' ', array_slice(explode(' ', $a), -4)) . ' ' . implode(' ', array_slice($pb, 0, 4));
+            $junta = $largura > 70 && strpos($noHtml, $emenda) !== false;
+        }
+        if ($junta) $saida[count($saida) - 1] = rtrim($saida[count($saida) - 1]) . ' ' . ltrim($l);
+        else $saida[] = $l;
+        $anterior = $l;
+    }
+    return implode("\n", $saida);
+}
+
 /** Texto da resposta, sem o histórico citado. */
 function entrada_texto(array $p): string
 {
@@ -89,7 +123,8 @@ function entrada_texto(array $p): string
         }
         $t = trim(preg_replace('/^>.*$/m', '', $t));
     }
-    return trim(preg_replace("/\n{3,}/", "\n\n", str_replace("\r", '', $t)));
+    $t = entrada_juntar_linhas(str_replace("\r", '', $t), (string) ($p['HtmlBody'] ?? ''));
+    return trim(preg_replace("/\n{3,}/", "\n\n", $t));
 }
 
 /** Tipos de imagem que a tela mostra no meio do texto, com a extensão do nome gravado. */
